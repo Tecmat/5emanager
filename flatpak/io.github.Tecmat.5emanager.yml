@@ -29,10 +29,11 @@ modules:
       # dipendenze + build della web app
       - npm ci --no-audit --no-fund
       - npm run build -w @dnd5e/web
-      # server Node impacchettato in un unico file ESM (il main parte solo se argv[1] contiene server/src/index)
+      # server Node impacchettato in un unico file ESM (il main parte solo se argv[1] contiene server/src/index).
+      # Il banner createRequire serve perché le dipendenze CJS (ws) fanno require dinamico in bundle ESM.
       - mkdir -p /app/lib/5emanager/server/src /app/share/5emanager/web /app/bin
-      - npx esbuild packages/server/src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=/app/lib/5emanager/server/src/index.mjs --log-level=warning
-      - cp -r packages/server/public /app/lib/5emanager/public
+      - npx esbuild packages/server/src/index.ts --bundle --platform=node --format=esm --target=node20 "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" --outfile=/app/lib/5emanager/server/src/index.mjs --log-level=warning
+      - cp -r packages/server/public /app/lib/5emanager/server/public
       - cp -r apps/web/dist/. /app/share/5emanager/web/
       # launcher + desktop + metainfo + icone
       - install -Dm755 flatpak/emanager.sh /app/bin/emanager
