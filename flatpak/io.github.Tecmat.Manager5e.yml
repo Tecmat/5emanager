@@ -23,6 +23,9 @@ modules:
     buildsystem: simple
     build-options:
       append-path: /usr/lib/sdk/node22/bin
+      # la build ha bisogno di rete (npm ci): la sandbox di flatpak-builder di default non ce l'ha
+      build-args:
+        - --share=network
       env:
         XDG_CACHE_HOME: /run/build/5emanager/cache
     build-commands:
