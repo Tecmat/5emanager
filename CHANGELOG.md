@@ -2,10 +2,10 @@
 
 Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); le novità vengono mostrate anche in-app al cambio di versione (`apps/web/src/news.ts`).
 
-## [0.2.3] — 2026-11-28
+## [0.2.4] — 2026-11-28
 
 ### Aggiunto
-- **Fix CI**: config NSIS Tauri corretta, flatpak-builder in modalità `--user`, app-id Flatpak valido `io.github.Tecmat.Manager5e` (i segmenti non possono iniziare con una cifra).
+- **Fix CI**: config NSIS Tauri corretta, flatpak-builder in modalità `--user`, app-id Flatpak valido `io.github.Tecmat.Manager5e` e source `path: ..` (root del repo).
 - **Docker: update senza `git pull`** — il tag dell'immagine è ora `${DND5E_SERVER_TAG:-latest}` nei compose (`docker/.env.example` documenta la variabile): `docker compose pull && docker compose up -d` scarica la nuova release da GHCR senza toccare il clone.
 - **Flatpak** — `flatpak/` con manifest, launcher, desktop/metainfo/icone; workflow `.github/workflows/flatpak.yml` che a ogni release pubblica `5emanager-<versione>.flatpak` (single-file) e il repo OSTree; guida in `docs/FLATPAK.md` (build locale, repo proprio, sottomissione Flathub).
 - **Installer Windows (NSIS)** — `bundle.windows.nsis` in `src-tauri/tauri.conf.json` (installazione per utente, IT/EN); la release ora include `5e.Manager_<versione>_x64-setup.exe` oltre allo zip portatile.
@@ -48,6 +48,6 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 - Sicurezza: rate limit, audit log, hardening HTTPS (`security.txt`, allowlist admin), moderazione.
 - Test: suite vitest (core/server/web) + e2e Playwright in CI; immagini Docker su GHCR.
 
-[0.2.3]: https://github.com/Tecmat/5emanager/releases/tag/v0.2.3
+[0.2.4]: https://github.com/Tecmat/5emanager/releases/tag/v0.2.4
 [0.2.0]: https://github.com/Tecmat/5emanager/releases/tag/v0.2.0
 [0.1.97]: https://github.com/Tecmat/5emanager/releases/tag/v0.1.97

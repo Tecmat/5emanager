@@ -43,6 +43,7 @@ modules:
       - install -Dm644 apps/web/public/icon-512.png /app/share/icons/hicolor/512x512/apps/io.github.Tecmat.Manager5e.png
       - install -Dm644 apps/web/public/icon-192.png /app/share/icons/hicolor/192x192/apps/io.github.Tecmat.Manager5e.png
     sources:
-      # build locale dalla checkout; per Flathub si passa a type: git + tag (vedi docs/FLATPAK.md)
+      # path relativo al MANIFEST (flatpak/), quindi '..' = root del repo; .flatpakignore sta lì
+      # per Flathub si passa a type: git + tag (vedi docs/FLATPAK.md)
       - type: dir
-        path: .
+        path: ..
