@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "5e Manager",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "identifier": "com.tecmat.emanager",
   "build": {
     "beforeDevCommand": "npm run dev -w @dnd5e/web",
@@ -26,12 +26,18 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["icons/icon.png", "icons/icon.ico", "icons/icon.icns"],
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ],
     "windows": {
       "nsis": {
-        "installerTitle": "5e Manager",
         "installMode": "currentUser",
-        "languages": ["Italian", "English"],
+        "languages": [
+          "Italian",
+          "English"
+        ],
         "displayLanguageSelector": true
       }
     }
