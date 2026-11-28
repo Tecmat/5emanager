@@ -71,8 +71,7 @@ jobs:
       - run: rustup target add x86_64-pc-windows-msvc
       - run: npm ci
       - run: npm run build -w @dnd5e/web
-      # exe nudo (le risorse web sono embedded nel binario) → zip portatile, niente installatore
-      # (su Windows i bundle validi sono solo msi/nsis: disattivo il bundling via --config)
+      # exe nudo (le risorse web sono embedded nel binario) -> zip portatile
       - shell: pwsh
         run: |
           npm run tauri:build -- --target x86_64-pc-windows-msvc --config '{"bundle":{"active":false}}'
@@ -80,13 +79,25 @@ jobs:
           $exe = Get-ChildItem -Recurse src-tauri/target -Filter '*.exe' | Where-Object { $_.FullName -match 'release' -and $_.Name -notmatch 'build|rustc|\.dll' } | Select-Object -First 1
           if (-not $exe) { throw "exe non trovato" }
           Compress-Archive -Path "$($exe.DirectoryName)\*" -DestinationPath "$env:GITHUB_WORKSPACE\5e.Manager-windows-portable.zip"
+      # installer NSIS (*-setup.exe) per l'installazione vera e propria (config in src-tauri/tauri.conf.json -> bundle.windows.nsis)
+      - shell: pwsh
+        run: |
+          npm run tauri:build -- --target x86_64-pc-windows-msvc --config '{"bundle":{"active":true,"targets":["nsis"]}}'
+          if ($LASTEXITCODE -ne 0) { throw "tauri build (nsis) fallito" }
+          $setup = Get-ChildItem -Recurse src-tauri/target -Filter '*-setup.exe' | Where-Object { $_.FullName -match 'bundle[\\/]nsis' } | Select-Object -First 1
+          if (-not $setup) { throw "setup nsis non trovato" }
+          Copy-Item $setup.FullName "$env:GITHUB_WORKSPACE\$($setup.Name)"
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-windows-portable
-          path: 5e.Manager-windows-portable.zip
+          name: desktop-windows
+          path: |
+            5e.Manager-windows-portable.zip
+            *-setup.exe
       - uses: softprops/action-gh-release@v2
         with:
-          files: 5e.Manager-windows-portable.zip
+          files: |
+            5e.Manager-windows-portable.zip
+            *-setup.exe
 
   desktop-macos:
     runs-on: macos-latest

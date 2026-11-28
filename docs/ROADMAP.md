@@ -50,6 +50,9 @@ Prossimo blocco di lavoro, in ordine di valore/costo. Ogni voce indica dove si i
 - ✅ **Coerenza UI/UX: niente più form account duplicati** (v0.1.88): la card "Server" in Home ora è compatta (picker server + stato: tag utente/ruolo/libreria/modalità + Vai a Campagna / Il mio account / Pannello admin; se non loggato, solo hint + pulsante Account) — login/registrazione/2FA/passkey/esci vivono solo nella tab Account
 - ✅ **Rifiniture estetiche** (v0.1.88): icone allineate nei titoli card, striscia dorata della card che si accende on-hover, hover righe tabella più leggibile, ::selection e scrollbar tematizzate, bordo inferiore delle sezioni Home
 
+- ✅ **Docker: update senza `git pull`** (v0.2.1): tag immagine `${DND5E_SERVER_TAG:-latest}` nei compose + `DND5E_SERVER_TAG` in `.env.example` + docs; `docker compose pull && docker compose up -d` prende la nuova release da GHCR
+- ✅ **Flatpak** (v0.2.1): manifest `flatpak/io.github.Tecmat.5emanager.yml` + launcher + desktop/metainfo/icone, CI `.github/workflows/flatpak.yml` (bundle single-file + repo OSTree su release), guida `docs/FLATPAK.md` (anche sottomissione Flathub)
+- ✅ **Windows installer NSIS** (v0.2.1): `bundle.windows.nsis` in `tauri.conf.json` (currentUser, IT/EN) + job release che produce `*-setup.exe` oltre allo zip portatile
 - ✅ **Versionamento delle schede** (v0.2.0): snapshot persistenti per scheda (auto max 1/ora, manuali con etichetta, automatico prima del level-up) + ripristino/elimina — `versions.ts`, `VersionsCard.tsx`, hook in `store.tsx`
 - ✅ **E2E multiplayer** (v0.2.0): server di gioco in CI (porta 3999) + host via UI e player via WS: join, scheda, XP del master — `e2e/multiplayer.spec.ts`, `playwright.config.ts`
 - ✅ **Audit dati SRD in CI** (v0.2.0): validazione completa + conteggi (12 classi, ≥3 archetipi/classe, ≥100 incantesimi) — `packages/data-srd/test/audit.test.ts`

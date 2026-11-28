@@ -1,0 +1,47 @@
+app-id: io.github.Tecmat.5emanager
+runtime: org.freedesktop.Platform
+runtime-version: "24.08"
+sdk: org.freedesktop.Sdk
+
+command: emanager
+
+finish-args:
+  - --share=network          # il server locale ascolta su 127.0.0.1
+  - --share=ipc
+  - --socket=fallback-x11
+  - --talk-name=org.freedesktop.portal.Desktop   # xdg-open apre il browser dell'host via portal
+
+add-extensions:
+  org.freedesktop.Sdk.Extension.node20:
+    directory: node20
+    version: "20"
+    autodelete: true
+    no-autodownload: false
+
+modules:
+  - name: 5emanager
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/node20/bin
+      env:
+        XDG_CACHE_HOME: /run/build/5emanager/cache
+    build-commands:
+      # dipendenze + build della web app
+      - npm ci --no-audit --no-fund
+      - npm run build -w @dnd5e/web
+      # server Node impacchettato in un unico file ESM (il main parte solo se argv[1] contiene server/src/index)
+      - mkdir -p /app/lib/5emanager/server/src /app/share/5emanager/web /app/bin
+      - npx esbuild packages/server/src/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=/app/lib/5emanager/server/src/index.mjs --log-level=warning
+      - cp -r packages/server/public /app/lib/5emanager/public
+      - cp -r apps/web/dist/. /app/share/5emanager/web/
+      # launcher + desktop + metainfo + icone
+      - install -Dm755 flatpak/emanager.sh /app/bin/emanager
+      - install -Dm644 flatpak/io.github.Tecmat.5emanager.desktop /app/share/applications/io.github.Tecmat.5emanager.desktop
+      - install -Dm644 flatpak/io.github.Tecmat.5emanager.metainfo.xml /app/share/metainfo/io.github.Tecmat.5emanager.metainfo.xml
+      - mkdir -p /app/share/icons/hicolor/512x512/apps /app/share/icons/hicolor/192x192/apps
+      - install -Dm644 apps/web/public/icon-512.png /app/share/icons/hicolor/512x512/apps/io.github.Tecmat.5emanager.png
+      - install -Dm644 apps/web/public/icon-192.png /app/share/icons/hicolor/192x192/apps/io.github.Tecmat.5emanager.png
+    sources:
+      # build locale dalla checkout; per Flathub si passa a type: git + tag (vedi docs/FLATPAK.md)
+      - type: dir
+        path: .

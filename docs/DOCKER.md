@@ -22,6 +22,11 @@ docker compose pull && docker compose up -d      # dalla root del clone (docker-
 # oppure: cd docker && docker compose pull && docker compose up -d
 ```
 
+**Questo è il comando di update: non serve `git pull`** — il compose usa il tag `latest` di GHCR
+(o una versione fissa via `DND5E_SERVER_TAG` in `.env`, es. `DND5E_SERVER_TAG=0.2.0`):
+`docker compose pull` scarica la nuova immagine e `up -d` la riavvia. `git pull` + `--build` servono
+solo se modifichi tu il codice sorgente.
+
 L'immagine è pubblica: niente `docker login`, niente build locale. Però: `docker compose up -d --build`
 ricompila dal sorgente locale (utile se modifichi il codice).
 
@@ -153,7 +158,8 @@ sudo systemctl enable --now caddy
 - **Primo admin**: con zero account apri `/setup` e crea il primo admin; poi pannello `/admin` col token.
   In alternativa imposta `DND5E_ADMIN_USER` prima del primo avvio.
 - **Aggiornamenti**: `/admin` → "⬇️ Aggiorna la webapp del server ora" (scarica `web-dist.zip` dalla
-  release GitHub con backup/rollback). Per il container: `git pull && docker compose up -d --build`.
+  release GitHub con backup/rollback). Per il container: update ufficiale senza `git pull` = `docker compose pull && docker compose up -d`;
+`git pull && docker compose up -d --build` solo se hai modificato il sorgente.
 - **Backup dati**: `tar czf backup-data.tgz -C docker data` (campagne, account incl. TOTP/passkey, librerie).
 - **Sicurezza**: mantenere `DND5E_ADMIN_TOKEN` segreto, **non esporre mai la 3001 su Internet senza TLS**,
   limita `/admin` se necessario (allowlist IP nel proprio proxy), proteggi `docker/data` (hash password, secret TOTP, chiavi pubbliche passkey).
@@ -179,7 +185,8 @@ sudo systemctl enable --now caddy
 docker compose logs -f 5emanager        # log del server
 docker compose ps                       # stato
 docker compose down                     # ferma
-docker compose up -d --build            # rebuild dopo un git pull
+docker compose up -d --build            # rebuild dopo un git pull (solo con modifiche locali al codice)
+docker compose pull && docker compose up -d   # update ufficiale senza git pull (tag latest GHCR)
 # backup dei dati (campagne+account+librerie):
 tar czf backup-data.tgz -C docker data
 ```

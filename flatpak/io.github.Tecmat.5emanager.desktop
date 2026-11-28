@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=5e Manager
+GenericName=Gestore personaggi D&D 5e
+Comment=Schede, campagne e multiplayer per D&D 5e (server locale)
+Exec=emanager
+Icon=io.github.Tecmat.5emanager
+Terminal=false
+Type=Application
+Categories=Game;RolePlaying;
+Keywords=dnd;dungeons;dragons;5e;character;sheet;rpg;campaign;
+StartupWMClass=5emanager

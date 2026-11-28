@@ -2,6 +2,13 @@
 
 Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); le novità vengono mostrate anche in-app al cambio di versione (`apps/web/src/news.ts`).
 
+## [Unreleased]
+
+### Aggiunto
+- **Docker: update senza `git pull`** — il tag dell'immagine è ora `${DND5E_SERVER_TAG:-latest}` nei compose (`docker/.env.example` documenta la variabile): `docker compose pull && docker compose up -d` scarica la nuova release da GHCR senza toccare il clone.
+- **Flatpak** — `flatpak/` con manifest, launcher, desktop/metainfo/icone; workflow `.github/workflows/flatpak.yml` che a ogni release pubblica `5emanager-<versione>.flatpak` (single-file) e il repo OSTree; guida in `docs/FLATPAK.md` (build locale, repo proprio, sottomissione Flathub).
+- **Installer Windows (NSIS)** — `bundle.windows.nsis` in `src-tauri/tauri.conf.json` (installazione per utente, IT/EN); la release ora include `5e.Manager_<versione>_x64-setup.exe` oltre allo zip portatile.
+
 ## [0.2.0] — 2026-11-28
 
 ### Aggiunto

@@ -1,0 +1,20 @@
+# escluso dal sorgente del build Flatpak (type: dir sul root del repo)
+.git
+.gitignore
+node_modules
+**/node_modules
+apps/web/dist
+apps/web/android
+src-tauri
+src-tauri/target
+docker
+docker-compose.yml
+docker-compose.*.yml
+e2e
+test-results
+docs-private
+flatpak-repo
+*.log
+*.zip
+*.flatpak
+.github

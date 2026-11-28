@@ -17,7 +17,7 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-    image: ghcr.io/tecmat/5emanager-server:latest
+    image: ghcr.io/tecmat/5emanager-server:${DND5E_SERVER_TAG:-latest}
     # default: pull da GHCR se l'immagine non c'è in locale; --build la ricostruisce dal sorgente
     container_name: 5emanager-server
     restart: unless-stopped
