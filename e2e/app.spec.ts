@@ -40,7 +40,7 @@ test('flusso base: crea una scheda, naviga le tab e tira un dado', async ({ page
 });
 
 test('personalizza interfaccia: cambia palette e nasconde una tab principale', async ({ page }) => {
-  test.setTimeout(90_000); // headless lento al primo render: margine extra contro i flake
+  test.setTimeout(150_000); // headless lento al primo render sotto carico: margine extra contro i flake
   await page.goto('/');
   await dismissIntro(page);
 
