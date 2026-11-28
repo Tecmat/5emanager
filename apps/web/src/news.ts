@@ -14,6 +14,17 @@ export const NEWS_SEEN_KEY = 'dnd5e.newsSeen.v1';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: '0.2.1',
+    it: [
+      'Distribuzione: build Flatpak (file singolo + repo OSTree nella release) e installer Windows NSIS (`*-setup.exe`) nella stessa release GitHub.',
+      'Docker: gli aggiornamenti ora si fanno con `docker compose pull && docker compose up -d` senza `git pull` (tag `latest` di default, fissabile con `DND5E_SERVER_TAG`).',
+    ],
+    en: [
+      'Distribution: Flatpak build (single-file + OSTree repo in the release) and Windows NSIS installer (`*-setup.exe`) in the same GitHub release.',
+      'Docker: updates now via `docker compose pull && docker compose up -d` without `git pull` (default `latest` tag, pinnable with `DND5E_SERVER_TAG`).',
+    ],
+  },
+  {
     version: '0.2.0',
     it: [
       'Versionamento delle schede: snapshot automatici (max 1/ora), "Salva versione" manuale e snapshot prima del level-up, con ripristino ed eliminazione.',
