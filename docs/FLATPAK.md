@@ -20,13 +20,13 @@ A ogni tag `v*` (e manualmente da Actions → Flatpak → Run workflow) il workf
 ```bash
 # 1) file singolo (più semplice)
 flatpak install ./5emanager-0.2.0.flatpak
-flatpak run io.github.Tecmat.5emanager
+flatpak run io.github.Tecmat.Manager5e
 
 # 2) da un repo OSTree (utile per gli aggiornamenti automatici)
 #    pubblica il contenuto di 5emanager-repo-<versione>.tar.gz su un hosting statico
 #    (es. un branch gh-pages del repo), poi:
 flatpak remote-add --if-not-exists --user 5emanager https://<host>/<percorso-repo>/
-flatpak install --user 5emanager io.github.Tecmat.5emanager
+flatpak install --user 5emanager io.github.Tecmat.Manager5e
 flatpak update   # aggiornamenti futuri dal repo
 ```
 
@@ -39,8 +39,8 @@ Variabili utili all'avvio: `DND5E_PORT=3002 emanager` (cambia porta), `emanager 
 sudo apt-get install flatpak flatpak-builder
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.freedesktop.Sdk.Extension.node20//24.08
-flatpak-builder --user --install --force-clean build-dir flatpak/io.github.Tecmat.5emanager.yml
-flatpak run io.github.Tecmat.5emanager
+flatpak-builder --user --install --force-clean build-dir flatpak/io.github.Tecmat.Manager5e.yml
+flatpak run io.github.Tecmat.Manager5e
 ```
 
 Il manifest usa `type: dir` (build dalla checkout corrente). Per la sottomissione a Flathub
@@ -56,9 +56,9 @@ sources:
 ## Pubblicazione su Flathub
 
 1. Fork di `flathub/flathub` (o `flathub/<app-id>` per app nuove: crea il repo con il manifest).
-2. Copia `flatpak/io.github.Tecmat.5emanager.yml` (con source git+tag) e metainfo/icone nel repo.
+2. Copia `flatpak/io.github.Tecmat.Manager5e.yml` (con source git+tag) e metainfo/icone nel repo.
 3. Apri una PR: la buildbot di Flathub compila e testa il pacchetto.
-4. A merge, l'app è su Flathub: `flatpak install flathub io.github.Tecmat.5emanager`.
+4. A merge, l'app è su Flathub: `flatpak install flathub io.github.Tecmat.Manager5e`.
 
 Note: Flathub richiede che le dipendenze di build siano sorgenti (per Node ci sono
 `flatpak-node-generator` / `npm-sources.json`); la build via `npm ci` in CI va bene per il repo
@@ -66,7 +66,7 @@ proprio, per Flathub valuta il generator. Vedi le [linee guida Flathub](https://
 
 ## Struttura
 
-- `flatpak/io.github.Tecmat.5emanager.yml` — manifest
+- `flatpak/io.github.Tecmat.Manager5e.yml` — manifest
 - `flatpak/emanager.sh` — launcher (server su 127.0.0.1 + apertura browser)
 - `flatpak/*.desktop`, `flatpak/*.metainfo.xml` — desktop e metadati
 - `.flatpakignore` — esclude node_modules/dist/etc. dal sorgente del build

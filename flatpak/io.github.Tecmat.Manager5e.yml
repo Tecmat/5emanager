@@ -1,4 +1,4 @@
-app-id: io.github.Tecmat.5emanager
+app-id: io.github.Tecmat.Manager5e
 runtime: org.freedesktop.Platform
 runtime-version: "24.08"
 sdk: org.freedesktop.Sdk
@@ -37,11 +37,11 @@ modules:
       - cp -r apps/web/dist/. /app/share/5emanager/web/
       # launcher + desktop + metainfo + icone
       - install -Dm755 flatpak/emanager.sh /app/bin/emanager
-      - install -Dm644 flatpak/io.github.Tecmat.5emanager.desktop /app/share/applications/io.github.Tecmat.5emanager.desktop
-      - install -Dm644 flatpak/io.github.Tecmat.5emanager.metainfo.xml /app/share/metainfo/io.github.Tecmat.5emanager.metainfo.xml
+      - install -Dm644 flatpak/io.github.Tecmat.Manager5e.desktop /app/share/applications/io.github.Tecmat.Manager5e.desktop
+      - install -Dm644 flatpak/io.github.Tecmat.Manager5e.metainfo.xml /app/share/metainfo/io.github.Tecmat.Manager5e.metainfo.xml
       - mkdir -p /app/share/icons/hicolor/512x512/apps /app/share/icons/hicolor/192x192/apps
-      - install -Dm644 apps/web/public/icon-512.png /app/share/icons/hicolor/512x512/apps/io.github.Tecmat.5emanager.png
-      - install -Dm644 apps/web/public/icon-192.png /app/share/icons/hicolor/192x192/apps/io.github.Tecmat.5emanager.png
+      - install -Dm644 apps/web/public/icon-512.png /app/share/icons/hicolor/512x512/apps/io.github.Tecmat.Manager5e.png
+      - install -Dm644 apps/web/public/icon-192.png /app/share/icons/hicolor/192x192/apps/io.github.Tecmat.Manager5e.png
     sources:
       # build locale dalla checkout; per Flathub si passa a type: git + tag (vedi docs/FLATPAK.md)
       - type: dir

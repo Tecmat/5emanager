@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.Tecmat.5emanager</id>
-  <launchable type="desktop-id">io.github.Tecmat.5emanager.desktop</launchable>
+  <id>io.github.Tecmat.Manager5e</id>
+  <launchable type="desktop-id">io.github.Tecmat.Manager5e.desktop</launchable>
   <name>5e Manager</name>
   <summary>Gestore di personaggi e campagne per D&amp;D 5e</summary>
   <metadata_license>CC0-1.0</metadata_license>

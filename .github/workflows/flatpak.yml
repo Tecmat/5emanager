@@ -35,13 +35,13 @@ jobs:
 
       - name: Build (flatpak-builder)
         run: |
-          flatpak-builder --force-clean --user --repo=flatpak-repo build-dir flatpak/io.github.Tecmat.5emanager.yml
+          flatpak-builder --force-clean --user --repo=flatpak-repo build-dir flatpak/io.github.Tecmat.Manager5e.yml
 
       - name: Single-file bundle + OSTree repo tar
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           [ -n "$VERSION" ] || VERSION="dev"
-          flatpak build-bundle flatpak-repo "5emanager-${VERSION}.flatpak" io.github.Tecmat.5emanager
+          flatpak build-bundle flatpak-repo "5emanager-${VERSION}.flatpak" io.github.Tecmat.Manager5e
           tar -czf "5emanager-repo-${VERSION}.tar.gz" -C flatpak-repo .
           ls -la 5emanager-*.flatpak 5emanager-repo-*.tar.gz
 
