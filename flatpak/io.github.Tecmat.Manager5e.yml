@@ -12,9 +12,9 @@ finish-args:
   - --talk-name=org.freedesktop.portal.Desktop   # xdg-open apre il browser dell'host via portal
 
 add-extensions:
-  org.freedesktop.Sdk.Extension.node20:
-    directory: node20
-    version: "20"
+  org.freedesktop.Sdk.Extension.node22:
+    directory: node22
+    version: "22"
     autodelete: true
     no-autodownload: false
 
@@ -22,7 +22,7 @@ modules:
   - name: 5emanager
     buildsystem: simple
     build-options:
-      append-path: /usr/lib/sdk/node20/bin
+      append-path: /usr/lib/sdk/node22/bin
       env:
         XDG_CACHE_HOME: /run/build/5emanager/cache
     build-commands:
@@ -32,7 +32,7 @@ modules:
       # server Node impacchettato in un unico file ESM (il main parte solo se argv[1] contiene server/src/index).
       # Il banner createRequire serve perché le dipendenze CJS (ws) fanno require dinamico in bundle ESM.
       - mkdir -p /app/lib/5emanager/server/src /app/share/5emanager/web /app/bin
-      - npx esbuild packages/server/src/index.ts --bundle --platform=node --format=esm --target=node20 "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" --outfile=/app/lib/5emanager/server/src/index.mjs --log-level=warning
+      - npx esbuild packages/server/src/index.ts --bundle --platform=node --format=esm --target=node22 "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" --outfile=/app/lib/5emanager/server/src/index.mjs --log-level=warning
       - cp -r packages/server/public /app/lib/5emanager/server/public
       - cp -r apps/web/dist/. /app/share/5emanager/web/
       # launcher + desktop + metainfo + icone

@@ -14,7 +14,7 @@ export const NEWS_SEEN_KEY = 'dnd5e.newsSeen.v1';
 
 export const NEWS: NewsEntry[] = [
   {
-    version: '0.2.4',
+    version: '0.2.5',
     it: [
       'Distribuzione: build Flatpak (file singolo + repo OSTree nella release) e installer Windows NSIS (`*-setup.exe`) nella stessa release GitHub.',
       'Docker: gli aggiornamenti ora si fanno con `docker compose pull && docker compose up -d` senza `git pull` (tag `latest` di default, fissabile con `DND5E_SERVER_TAG`).',

@@ -38,7 +38,7 @@ Variabili utili all'avvio: `DND5E_PORT=3002 emanager` (cambia porta), `emanager 
 ```bash
 sudo apt-get install flatpak flatpak-builder
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.freedesktop.Sdk.Extension.node20//24.08
+flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.freedesktop.Sdk.Extension.node22//24.08
 flatpak-builder --user --install --force-clean build-dir flatpak/io.github.Tecmat.Manager5e.yml
 flatpak run io.github.Tecmat.Manager5e
 ```
