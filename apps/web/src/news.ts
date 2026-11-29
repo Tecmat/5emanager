@@ -14,7 +14,7 @@ export const NEWS_SEEN_KEY = 'dnd5e.newsSeen.v1';
 
 export const NEWS: NewsEntry[] = [
   {
-    version: '0.3.0',
+    version: '0.2.10',
     it: [
       'Flatpak ora è l\'app desktop nativa (come l\'AppImage): finestra propria, niente browser — multiplayer P2P LAN integrato o server remoto configurabile in Campagna.',
       'Tema e palette sono ora per-account sulla webapp del server (Docker): il tuo tema non cambia più agli altri utenti dello stesso browser; login e admin seguono il tema dell\'app.',

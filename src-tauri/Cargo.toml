@@ -1,6 +1,6 @@
 [package]
 name = "emanager"
-version = "0.3.0"
+version = "0.2.10"
 description = "Gestore di schede D&D 5e — desktop (Tauri v2)"
 edition = "2021"
 
