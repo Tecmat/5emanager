@@ -73,7 +73,7 @@ function makeJwt() {
 }
 
 async function getAccessToken() {
-  const res = await fetch('https://oauth2.googleapis.com/token', {
+  const res = await fetch(TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -88,7 +88,9 @@ async function getAccessToken() {
   return body.access_token;
 }
 
-const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3';
+// URL sovrascrivibili via env solo per test con mock locale (default: produzione)
+const API = (process.env.PLAY_API_BASE || 'https://androidpublisher.googleapis.com/androidpublisher/v3').replace(/\/$/, '');
+const TOKEN_URL = process.env.OAUTH_TOKEN_URL || 'https://oauth2.googleapis.com/token';
 
 async function api(token, method, path, body, raw) {
   const res = await fetch(`${API}/applications/${encodeURIComponent(pkg)}/${path}`, {
@@ -97,7 +99,8 @@ async function api(token, method, path, body, raw) {
       Authorization: `Bearer ${token}`,
       'Content-Type': raw ? 'application/octet-stream' : 'application/json',
     },
-    body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
+    // raw=true: body e' il bundle AAB (Buffer) da inviare così com'è
+    body: raw ? body : (body !== undefined ? JSON.stringify(body) : undefined),
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`${method} ${path} -> HTTP ${res.status}: ${text.slice(0, 500)}`);
