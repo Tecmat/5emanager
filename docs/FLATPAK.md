@@ -4,8 +4,11 @@ La build Flatpak produce un pacchetto che puoi installare in locale, distribuire
 (`.flatpak`) o pubblicare come **repo OSTree** (da aggiungere con `flatpak remote-add`), fino alla
 sottomissione su [Flathub](https://flathub.org).
 
-Il pacchetto avvia il **server locale** (web app + WebSocket multiplayer) su `127.0.0.1:3001`
-e apre la pagina nel browser di sistema. I dati persistono in `~/.local/share/5emanager`.
+Il pacchetto è l'**app desktop nativa** (Tauri/WebKitGTK), come l'AppImage: si apre in una
+finestra propria, senza browser e senza server da avviare a mano. Il multiplayer usa il **P2P
+sulla rete locale** (integrato nell'app: host e giocatori si trovano da soli) oppure un
+**server remoto** configurabile nell'app (tab Campagna). I dati persistono in
+`~/.var/app/io.github.Tecmat.Manager5e`.
 
 ## Cosa produce la CI
 
@@ -51,15 +54,19 @@ flatpak update
 #    estrailo su un tuo hosting statico e usa quell'URL nel remote-add.
 ```
 
-Variabili utili all'avvio: `DND5E_PORT=3002 emanager` (cambia porta), `emanager --no-browser`
-(niente apertura automatica del browser).
+Nessuna variabile da impostare: l'app si avvia con un click dall'icona. Per il multiplayer
+online con un tuo server (es. Docker su un NAS), basta inserire l'URL del server in
+**Campagna → Server remoto** dentro l'app.
 
 ## Build locale
 
 ```bash
 sudo apt-get install flatpak flatpak-builder
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 org.freedesktop.Sdk.Extension.node22//24.08
+flatpak install -y flathub \
+  org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 \
+  org.freedesktop.Sdk.Extension.node22//24.08 org.freedesktop.Sdk.Extension.rust-stable//24.08
+# la build scarica da rete (apt + npm ci + cargo): serve --share=network (già nel manifest)
 flatpak-builder --user --install --force-clean build-dir flatpak/io.github.Tecmat.Manager5e.yml
 flatpak run io.github.Tecmat.Manager5e
 ```
@@ -81,17 +88,20 @@ sources:
 3. Apri una PR: la buildbot di Flathub compila e testa il pacchetto.
 4. A merge, l'app è su Flathub: `flatpak install flathub io.github.Tecmat.Manager5e`.
 
-Note: Flathub richiede che le dipendenze di build siano sorgenti (per Node ci sono
-`flatpak-node-generator` / `npm-sources.json`); la build via `npm ci` in CI va bene per il repo
-proprio, per Flathub valuta il generator. Il repo OSTree della CI e' gia' firmato GPG
-(commit + summary, vedi sopra), come richiesto dalle linee guida. Vedi le
+Note: Flathub richiede che la build sia offline e riproducibile da sorgenti: per il manifest
+con source `git`+tag servono le sorgenti vendored di npm (`flatpak-node-generator` /
+`npm-sources.json`) e di cargo (`flatpak-cargo-generator` / `cargo-sources.json`); la build via
+`npm ci` + `cargo build` con `--share=network` va bene per il repo proprio e per la CI.
+Il repo OSTree della CI e' gia' firmato GPG (commit + summary, vedi sopra), come richiesto
+dalle linee guida. Vedi le
 [linee guida Flathub](https://docs.flathub.org/docs/for-app-authors/submission).
 
 ## Struttura
 
-- `flatpak/io.github.Tecmat.Manager5e.yml` — manifest
-- `flatpak/emanager.sh` — launcher (server su 127.0.0.1 + apertura browser)
+- `flatpak/io.github.Tecmat.Manager5e.yml` — manifest: compila la web app (`npm run build`) e il
+  binario Tauri (`cargo build --release`, estensione `rust-stable`, dev WebKitGTK via apt) e
+  installa `/app/bin/emanager` + desktop + metainfo + icone
 - `flatpak/*.desktop`, `flatpak/*.metainfo.xml` — desktop e metadati
-- `.flatpakignore` — esclude node_modules/dist/etc. dal sorgente del build
-- il server viene impacchettato con esbuild in un unico `.mjs` in `/app/lib/5emanager/server/src/`
-  (il nome conserva il marker `server/src/index` che fa partire il main)
+- `.flatpakignore` — esclude node_modules/dist/target/etc. dal sorgente del build
+- runtime: `org.freedesktop.Platform//24.08` (include già WebKitGTK 4.1), estensioni node22 e
+  rust-stable solo in build; `finish-args` danno rete (P2P/server), Wayland/X11, notifiche e portal

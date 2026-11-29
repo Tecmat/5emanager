@@ -279,7 +279,8 @@ function isPublicPath(path: string): boolean {
     path === '/api/setup' || path === '/setup' || path === '/setup.html' ||
     path === '/invite' || path === '/invite.html' || path === '/api/invite' ||
     path === '/version.json' || path === '/api/update' || path === '/api/update/asset' ||
-    path === '/.well-known/security.txt'
+    path === '/.well-known/security.txt' ||
+    path === '/theme.js'
   );
 }
 const STATIC_DIR = process.env.DND5E_STATIC_DIR ?? join(process.cwd(), 'apps', 'web', 'dist');
@@ -386,6 +387,18 @@ function serveStaticNext(req: IncomingMessage, res: ServerResponse): void {
     } else {
       res.writeHead(404);
       res.end('admin page non trovata');
+    }
+    return;
+  }
+  // script tema condiviso dalle pagine statiche (login/admin/setup/invite): packages/server/public/theme.js
+  if (rawPath === '/theme.js') {
+    const p = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'theme.js');
+    if (req.method === 'GET' && existsSync(p)) {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(readFileSync(p));
+    } else {
+      res.writeHead(404);
+      res.end('not found');
     }
     return;
   }

@@ -1,8 +1,10 @@
 import type { ReactElement } from 'react';
 import {
-  ArrowLeft, Backpack, Bell, BookOpen, Check, Dices, DoorOpen, Eye, FlaskConical, Globe, Home,
-  Key, Lock, Map as MapIcon, Monitor, Moon, Pencil, Play, Plus, QrCode, Radar, RefreshCw, Save,
-  Search, Signal, Sun, Swords, Undo2, User, Users, Wand2, Wifi, WifiOff, X,
+  ArrowLeft, Backpack, Bell, BookOpen, Camera, Check, Clock, Cloud, Coins, Dices, DoorOpen, Download,
+  Eye, FlaskConical, Globe, Hand, Heart, Home, Key, Lock, Mail, Map as MapIcon, MapPin, Monitor, Moon,
+  Pencil, Play, Plus, QrCode, Radar, RefreshCw, Save, ScrollText, Search, Send, Settings, Shield,
+  Signal, Skull, Sparkles, Star, Sun, Swords, TriangleAlert, Undo2, User, Users, Volume2, VolumeX,
+  Wand2, Wifi, WifiOff, X,
   type LucideIcon,
 } from 'lucide-react';
 import { useUISettings } from './uiSettings.js';
@@ -41,7 +43,26 @@ export type IconName =
   | 'signal'
   | 'refresh'
   | 'search'
-  | 'save';
+  | 'save'
+  | 'shield'
+  | 'skull'
+  | 'clock'
+  | 'star'
+  | 'warn'
+  | 'sparkles'
+  | 'cloud'
+  | 'mail'
+  | 'send'
+  | 'download'
+  | 'coins'
+  | 'hand'
+  | 'pin'
+  | 'heart'
+  | 'scroll'
+  | 'camera'
+  | 'gear'
+  | 'volume'
+  | 'mute';
 
 const PATHS: Record<IconName, ReactElement> = {
   home: (
@@ -285,6 +306,121 @@ const PATHS: Record<IconName, ReactElement> = {
       <path d="M7 3v5h8" />
     </>
   ),
+  shield: (
+    <>
+      <path d="M12 2.5 19 5.5v5.2c0 4.6-3 7.9-7 9.8-4-1.9-7-5.2-7-9.8V5.5l7-3Z" />
+    </>
+  ),
+  skull: (
+    <>
+      <circle cx="12" cy="10" r="6.5" />
+      <path d="M9 16.5V19a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-2.5" />
+      <circle cx="9.5" cy="10" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="14.5" cy="10" r="1.2" fill="currentColor" stroke="none" />
+      <path d="M12 13v2.5" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2" />
+    </>
+  ),
+  star: <path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.1L12 17l-5.6 3 1.2-6.1L3 9.6l6.3-.8L12 3Z" />,
+  warn: (
+    <>
+      <path d="M12 3 2.5 20h19L12 3Z" />
+      <path d="M12 10v4.5" />
+      <circle cx="12" cy="17.2" r="0.9" fill="currentColor" stroke="none" />
+    </>
+  ),
+  sparkles: (
+    <>
+      <path d="M12 4l1.7 4.3L18 10l-4.3 1.7L12 16l-1.7-4.3L6 10l4.3-1.7L12 4Z" />
+      <path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" />
+    </>
+  ),
+  cloud: (
+    <>
+      <path d="M7 18a4.5 4.5 0 1 1 .8-8.9A6 6 0 0 1 19 11a3.5 3.5 0 0 1-1 7H7Z" />
+    </>
+  ),
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
+    </>
+  ),
+  send: (
+    <>
+      <path d="M22 2 11 13" />
+      <path d="M22 2 15 22l-4-9-9-4 20-7Z" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 3v12" />
+      <path d="m7 10 5 5 5-5" />
+      <path d="M4 21h16" />
+    </>
+  ),
+  coins: (
+    <>
+      <circle cx="9" cy="9" r="6" />
+      <path d="M14.5 5.5a6 6 0 1 1-9 9" />
+      <path d="M9 7v4" />
+      <path d="M7.5 8.5h3" />
+    </>
+  ),
+  hand: (
+    <>
+      <path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11" />
+      <path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V11" />
+      <path d="M14 11V6a1.5 1.5 0 0 1 3 0v7" />
+      <path d="M17 13v-1.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1c-3 0-5-1.5-6.5-4L4 14.5c-.8-1.2.8-2.7 2-1.7L8 14" />
+    </>
+  ),
+  pin: (
+    <>
+      <path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </>
+  ),
+  heart: <path d="M12 20.5C6 16.5 3 13.3 3 9.6A4.6 4.6 0 0 1 7.6 5c1.8 0 3.4 1 4.4 2.5A5.4 5.4 0 0 1 16.4 5 4.6 4.6 0 0 1 21 9.6c0 3.7-3 6.9-9 10.9Z" />,
+  scroll: (
+    <>
+      <path d="M6 3h11a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8" />
+      <path d="M6 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h2" />
+      <path d="M9 8h6" />
+      <path d="M9 12h6" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+      <circle cx="12" cy="13.5" r="3.5" />
+    </>
+  ),
+  gear: (
+    <>
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7" />
+    </>
+  ),
+  volume: (
+    <>
+      <path d="M11 5 6.5 9H3v6h3.5L11 19V5Z" />
+      <path d="M15 9a4.2 4.2 0 0 1 0 6" />
+      <path d="M17.5 6.5a8 8 0 0 1 0 11" />
+    </>
+  ),
+  mute: (
+    <>
+      <path d="M11 5 6.5 9H3v6h3.5L11 19V5Z" />
+      <path d="m15 9 6 6" />
+      <path d="m21 9-6 6" />
+    </>
+  ),
 };
 
 /** set di icone open source Lucide (licenza ISC — vedi README, sezione Licenze) */
@@ -357,122 +493,55 @@ const LUCIDE: Record<IconName, LucideIcon> = {
   x: X, wifi: Wifi, offline: WifiOff, check: Check, back: ArrowLeft, book: BookOpen, bell: Bell,
   monitor: Monitor, radar: Radar, play: Play, users: Users, qr: QrCode, dice: Dices, key: Key,
   door: DoorOpen, signal: Signal, refresh: RefreshCw, search: Search, save: Save,
+  shield: Shield, skull: Skull, clock: Clock, star: Star, warn: TriangleAlert, sparkles: Sparkles,
+  cloud: Cloud, mail: Mail, send: Send, download: Download, coins: Coins, hand: Hand, pin: MapPin,
+  heart: Heart, scroll: ScrollText,
+  camera: Camera, gear: Settings, volume: Volume2, mute: VolumeX,
 };
 
-/** gradienti "candy" (stile KDE/Breeze colorato) per icona: tile arrotondato colorato + glifo bianco */
-const CANDY: Partial<Record<IconName, [string, string]>> = {
-  home: ['#f7b731', '#fc5c65'],
-  user: ['#a29bfe', '#6c5ce7'],
-  wand: ['#a29bfe', '#6c5ce7'],
-  bag: ['#fd9644', '#e17055'],
-  swords: ['#e17055', '#d63031'],
-  map: ['#00b894', '#00cec9'],
-  flask: ['#00b894', '#55efc4'],
-  globe: ['#0984e3', '#74b9ff'],
-  plus: ['#00b894', '#55efc4'],
-  pencil: ['#fdcb6e', '#e17055'],
-  undo: ['#636e72', '#b2bec3'],
-  moon: ['#6c5ce7', '#a29bfe'],
-  sun: ['#fdcb6e', '#f39c12'],
-  lock: ['#636e72', '#2d3436'],
-  eye: ['#0984e3', '#74b9ff'],
-  x: ['#d63031', '#e17055'],
-  wifi: ['#0984e3', '#74b9ff'],
-  offline: ['#636e72', '#b2bec3'],
-  check: ['#00b894', '#55efc4'],
-  back: ['#636e72', '#b2bec3'],
-  book: ['#e17055', '#fdcb6e'],
-  bell: ['#fdcb6e', '#f39c12'],
-  monitor: ['#6c5ce7', '#a29bfe'],
-  radar: ['#00cec9', '#0984e3'],
-  play: ['#00b894', '#55efc4'],
-  users: ['#0984e3', '#6c5ce7'],
-  qr: ['#2d3436', '#636e72'],
-  dice: ['#d63031', '#fd9644'],
-  key: ['#e17055', '#fdcb6e'],
-  door: ['#00b894', '#00cec9'],
-  signal: ['#a29bfe', '#e84393'],
-  save: ['#0984e3', '#74b9ff'],
-  refresh: ['#0984e3', '#74b9ff'],
-  search: ['#0984e3', '#74b9ff'],
-};
+
 
 export default function Icon({ name, size = 16, className = '', candy = false }: { name: IconName; size?: number; className?: string; candy?: boolean }) {
   const { iconSet } = useUISettings();
   const paths = iconSet === 'rpg' ? (RPG[name] ?? PATHS[name]) : PATHS[name];
-  if (iconSet === 'lucide') {
-    const L = LUCIDE[name] ?? Search;
-    if (candy) {
-      const g = CANDY[name] ?? ['#636e72', '#b2bec3'];
-      const pad = Math.max(2, Math.round(size * 0.18));
-      const box = size + pad * 2;
-      return (
-        <span
-          className={`candy-icon${className ? ` ${className}` : ''}`}
-          style={{
-            display: 'inline-flex', width: box, height: box, borderRadius: Math.round(box * 0.3),
-            background: `linear-gradient(135deg, ${g[0]}, ${g[1]})`, boxShadow: '0 1px 4px rgba(0,0,0,.35)',
-            alignItems: 'center', justifyContent: 'center', flex: 'none',
-          }}
-          aria-hidden="true"
-        >
-          <L size={size} color="#fff" strokeWidth={2} />
-        </span>
-      );
-    }
-    return <L size={size} strokeWidth={1.8} className={`icon${className ? ` ${className}` : ''}`} aria-hidden="true" />;
-  }
+  const cls = `icon${className ? ` ${className}` : ''}`;
+  const inner =
+    iconSet === 'lucide' ? (
+      (() => {
+        const L = LUCIDE[name] ?? Search;
+        return <L size={size} strokeWidth={1.8} className={cls} aria-hidden="true" />;
+      })()
+    ) : (
+      <svg
+        className={cls}
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={iconSet === 'rpg' ? 2.1 : 1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {paths}
+      </svg>
+    );
   if (candy) {
-    const g = CANDY[name] ?? ['#636e72', '#b2bec3'];
+    // tile colorata: dimensioni inline (dipendono da size), colori/allineamento dalla classe CSS
+    // .candy-icon (gradiente accent->accent2 del tema, glifo centrato)
     const pad = Math.max(2, Math.round(size * 0.18));
     const box = size + pad * 2;
     return (
       <span
         className={`candy-icon${className ? ` ${className}` : ''}`}
-        style={{
-          display: 'inline-flex',
-          width: box,
-          height: box,
-          borderRadius: Math.round(box * 0.3),
-          background: `linear-gradient(135deg, ${g[0]}, ${g[1]})`,
-          boxShadow: '0 1px 4px rgba(0,0,0,.35)',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flex: 'none',
-        }}
+        style={{ width: box, height: box }}
         aria-hidden="true"
       >
-        <svg
-          width={size}
-          height={size}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#fff"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          focusable="false"
-        >
-          {paths}
-        </svg>
+        {inner}
       </span>
     );
   }
-  return (
-    <svg
-      className={`icon${className ? ` ${className}` : ''}`}
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={iconSet === 'rpg' ? 2.1 : 1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {paths}
-    </svg>
-  );
+  return inner;
 }

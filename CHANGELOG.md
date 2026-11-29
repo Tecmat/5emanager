@@ -13,6 +13,15 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 ### Sicurezza
 - Nessuna chiave o credenziale è nel repository: i workflow referenziano solo `${{ secrets.* }}` (verificato con scan del tree); le chiavi vanno inserite solo in Settings → Secrets → Actions del repo.
 
+### Corretto
+- **Tema condiviso su server Docker**: le impostazioni UI erano in una chiave localStorage per browser, quindi il tema di un utente cambiava a tutti gli account usati nello stesso browser. Ora sulla webapp servita dal server con login sono salvate per account (`dnd5e.ui.v1::<username>`, con migrazione una-tantum dalla chiave base) — `setUISettingsAccount` agganciato a login/logout/`/api/me`; test in `apps/web/test/uiSettings.test.ts`.
+- **Login/admin/setup/invite senza tema**: nuove pagine statiche leggono ora le stesse impostazioni dell'app tramite `theme.js` (servito come path pubblico `/theme.js`), con palette sincronizzate da test (`packages/server/test/theme-sync.test.ts`).
+- **Icone "candy" disallineate**: la tile colorata ora è una classe CSS (`.candy-icon`) con gradiente del tema (accent→accent2) e glifo centrato, niente più stili inline fuori asse.
+
+### Cambiato
+- **Icone**: 20 nuove icone (shield, skull, clock, star, warn, sparkles, cloud, mail, send, download, coins, hand, pin, heart, scroll, camera, gear, volume, mute) e conversione delle emoji principali dell'interfaccia (titoli card, bottoni, badge) in icone coerenti con il set scelto.
+- **Flatpak = app desktop nativa** (come l'AppImage): il manifest compila ora il binario Tauri (`cargo build --release` con estensione `rust-stable`, dev WebKitGTK via apt dello SDK) invece di avviare server+browser; `finish-args` con Wayland/X11, rete (P2P/server remoto), notifiche e portal; dati in `~/.var/app/io.github.Tecmat.Manager5e`; `flatpak/emanager.sh` rimosso.
+
 ## [0.2.9] — 2026-11-29
 
 ### Aggiunto

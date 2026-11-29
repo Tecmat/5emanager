@@ -157,7 +157,7 @@ export default function UpdateButton() {
               </span>
             ) : (
               <button onClick={() => window.open(info.pageUrl, '_blank')} title={t('up.pageTitle', 'Apri la pagina della release su GitHub')}>
-                {t('up.page', '📄 Release')}
+                {<Icon name="scroll" size={14} />}{t('up.page', '📄 Release')}
               </button>
             ))}
           </div>
@@ -195,11 +195,11 @@ export default function UpdateButton() {
           )}
           {status === 'ready' && info?.available && (
             <div className="row" style={{ marginTop: 8 }}>
-              {platform === 'web' && <button className="primary" onClick={apply} disabled={busy}>{t('up.updateNow', '🔄 Aggiorna ora')}</button>}
+              {platform === 'web' && <button className="primary" onClick={apply} disabled={busy}>{<Icon name="refresh" size={14} />}{t('up.updateNow', '🔄 Aggiorna ora')}</button>}
               {platform === 'desktop' && (
                 <>
                   <button className="primary" onClick={apply} disabled={busy}>
-                    {t('up.downloadInstall', '⬇️ Scarica e installa')}
+                    {<Icon name="download" size={14} />}{t('up.downloadInstall', '⬇️ Scarica e installa')}
                   </button>
                   {downloaded && <button className="primary" onClick={restart}>{t('up.restartNow', '▶ Riavvia ora')}</button>}
                 </>

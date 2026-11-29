@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { rollDice, type AdvantageMode, type DiceRollResult } from '@dnd5e/core';
 import { useStore } from './store.js';
 import { getUISettings } from './uiSettings.js';
+import Icon from './icons.js';
 
 const MACROS_KEY = 'dnd5e.macros.v1';
 const SOUND_KEY = 'dnd5e.diceSound.v1';
@@ -95,7 +96,7 @@ export default function DiceRoller() {
 
   return (
     <div className="card">
-      <h3>{t('dr.title', '🎲 Tira dado')}</h3>
+      <h3>{<Icon name="dice" size={14} />}{t('dr.title', '🎲 Tira dado')}</h3>
       <div className="row">
         <input value={expr} onChange={(e) => setExpr(e.target.value)} style={{ width: 110 }} placeholder="2d6+3" />
         <select value={mode} onChange={(e) => setMode(e.target.value as AdvantageMode)} style={{ width: 130 }}>
@@ -103,15 +104,15 @@ export default function DiceRoller() {
           <option value="advantage">{t('dr.advantage', 'Vantaggio')}</option>
           <option value="disadvantage">{t('dr.disadvantage', 'Svantaggio')}</option>
         </select>
-        <button className={`primary ${rolling ? 'rolling' : ''}`} onClick={roll}>🎲 {t('dr.roll', 'Tira')}</button>
+        <button className={`primary ${rolling ? 'rolling' : ''}`} onClick={roll}><Icon name="dice" size={14} /> {t('dr.roll', 'Tira')}</button>
         <button onClick={toggleSound} title={soundOn ? t('dr.soundOff', 'Disattiva il suono del dado') : t('dr.soundOn', 'Attiva il suono del dado')} aria-label={soundOn ? t('dr.soundOff', 'Disattiva il suono del dado') : t('dr.soundOn', 'Attiva il suono del dado')}>
-          {soundOn ? '🔊' : '🔇'}
+          {soundOn ? <Icon name="volume" size={14} /> : <Icon name="mute" size={14} />}
         </button>
         <button
           title={t('dr.macroAdd', 'Salva espressione come macro')}
           onClick={() => { const e = expr.trim(); if (e && !macros.includes(e)) saveMacros([...macros, e]); }}
         >
-          + 📌
+          + <Icon name="plus" size={12} />
         </button>
       </div>
       {macros.length > 0 && (
@@ -125,7 +126,7 @@ export default function DiceRoller() {
                 onClick={(e) => { e.stopPropagation(); saveMacros(macros.filter((x) => x !== m)); }}
                 aria-label={`✕ ${m}`}
               >
-                ✕
+                <Icon name="x" size={12} />
               </button>
             </span>
           ))}
@@ -142,8 +143,8 @@ export default function DiceRoller() {
           return (
           <div key={i} className={`muted dice-row${crit ? ' crit' : ''}${fumble ? ' fumble' : ''}`} style={{ fontSize: 12 }}>
             <b className="dice-total" style={{ color: 'var(--text)', fontSize: 14 }}>{r.total}</b>{' '}
-            {crit && <span className="tag custom">★ {t('dr.crit', 'Critico!')}</span>}
-            {fumble && <span className="tag" style={{ borderColor: '#b04040', color: '#e08080' }}>✗ {t('dr.fumble', 'Fallimento critico')}</span>}{' '}
+            {crit && <span className="tag custom"><Icon name="star" size={12} /> {t('dr.crit', 'Critico!')}</span>}
+            {fumble && <span className="tag" style={{ borderColor: '#b04040', color: '#e08080' }}><Icon name="x" size={12} /> {t('dr.fumble', 'Fallimento critico')}</span>}{' '}
             {r.expr} → [{r.rolls.join(', ')}]{r.dropped.length ? ` (${tf('dr.dropped', 'scartati: {list}', { list: r.dropped.join(', ') })})` : ''}{r.mod ? ` ${r.mod > 0 ? '+' : ''}${r.mod}` : ''}
             {r.mode !== 'none' ? ` · ${r.mode === 'advantage' ? t('dr.adv', 'vantaggio') : t('dr.dis', 'svantaggio')}` : ''}
             {r.rolls.length === 0 && r.total === 0 && r.expr === expr ? ` — ${t('dr.invalid', 'espressione non valida')}` : ''}

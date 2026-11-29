@@ -6,9 +6,10 @@ import { NetProvider } from './netStore.js';
 import { initDeepLinks } from './deepLink.js';
 import { requestStartupPermissions } from './permissions.js';
 import { detectPlatform } from './update.js';
-import { applyUISettings, loadUISettings, UI_KEY } from './uiSettings.js';
+import { applyUISettings, clearAllUISettings, loadUISettings } from './uiSettings.js';
 import '@fontsource-variable/cinzel'; // font display "epico" (OFL), woff2 self-hosted nel bundle
 import './styles.css';
+import Icon from './icons.js';
 
 /**
  * ErrorBoundary globale: se un componente crasha in render (es. schermo nero su desktop),
@@ -29,21 +30,21 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: string |
       return (
         <main style={{ maxWidth: 680, margin: '60px auto', padding: 16 }}>
           <div className="card">
-            <h2>⚠️ Errore imprevisto</h2>
+            <h2><Icon name="warn" size={16} /> Errore imprevisto</h2>
             <div className="error" style={{ whiteSpace: 'pre-wrap' }}>{this.state.error}</div>
             <div className="muted" style={{ margin: '10px 0' }}>
               Le schede salvate sono al sicuro (IndexedDB). Se l'errore si ripete, annota il messaggio qui sopra.
             </div>
             <div className="row" style={{ gap: 8 }}>
-              <button className="primary" onClick={() => window.location.reload()}>🔄 Ricarica l'app</button>
+              <button className="primary" onClick={() => window.location.reload()}><Icon name="refresh" size={14} /> Ricarica l'app</button>
               <button
                 title="Cancella solo le impostazioni dell'interfaccia (tema/palette/tab) e ricarica: non tocca le schede (sono in IndexedDB)"
                 onClick={() => {
-                  try { localStorage.removeItem(UI_KEY); localStorage.removeItem('dnd5e-theme'); } catch { /* ignora */ }
+                  try { clearAllUISettings(); } catch { /* ignora */ }
                   window.location.href = window.location.pathname; // senza query
                 }}
               >
-                🧹 Ripristina impostazioni UI
+                <Icon name="undo" size={14} /> Ripristina impostazioni UI
               </button>
             </div>
           </div>
@@ -67,8 +68,7 @@ void requestStartupPermissions();
 // Utile se dopo un update l'app non mostra le tab (su Windows prima si debíaa cancellare AppData/Local/com.tecmat.5emanager).
 try {
   if (new URLSearchParams(window.location.search).has('resetui')) {
-    localStorage.removeItem(UI_KEY);
-    localStorage.removeItem('dnd5e-theme');
+    clearAllUISettings();
   }
 } catch { /* ignora */ }
 

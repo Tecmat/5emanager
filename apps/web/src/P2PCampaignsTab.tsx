@@ -52,7 +52,7 @@ export default function P2PCampaignsTab({ onPlay }: { onPlay: (id: string) => vo
   return (
     <div className="grid" style={{ maxWidth: 860 }}>
       <div className="card">
-        <h3><Icon name="save" candy size={16} /> {t('p2p.tabTitle', '💾 Campagne P2P salvate su questo dispositivo')}</h3>
+        <h3><Icon name="save" candy size={16} /> {<Icon name="save" size={14} />}{t('p2p.tabTitle', '💾 Campagne P2P salvate su questo dispositivo')}</h3>
         <div className="muted" style={{ marginBottom: 8 }}>
           {t('p2p.tabHint', 'Snapshot automatici delle campagne che hai hostato (senza password, max 20). Da qui: riprendi, rinomina, sincronizza col server remoto, elimina.')}
         </div>

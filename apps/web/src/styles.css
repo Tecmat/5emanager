@@ -334,7 +334,17 @@ input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--a
 
 /* ---- rifiniture estetiche v0.1.88 ---- */
 /* icone nei titoli delle card allineate al testo */
-.card h3 svg, .home-h svg { margin-right: 6px; vertical-align: -2px; }
+.card h3 svg, .card h3 .candy-icon, .home-h svg, .home-h .candy-icon { margin-right: 6px; vertical-align: -2px; }
+/* tile "candy" delle icone: gradiente del tema (accent -> accent2), glifo perfettamente centrato */
+.candy-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  border-radius: calc(var(--radius, 8px) + 3px);
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  vertical-align: -4px;
+}
+.candy-icon svg, .candy-icon .icon { display: block; }
 /* la striscia dorata in cima alla card si accende al passaggio */
 .card:hover { border-top-color: var(--accent); }
 /* righe tabella: hover più leggibile */

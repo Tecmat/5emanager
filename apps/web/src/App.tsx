@@ -297,7 +297,7 @@ export default function App() {
           <span className="muted">{t('app.sheets', 'Gestore schede')}{sheets.length > 1 ? ` · ${sheets.length} ${t('app.sheetsCount', 'schede')}` : ''}</span>
           <button onClick={() => setLang(lang === 'it' ? 'en' : 'it')} title="IT / EN" aria-label="IT / EN"><Icon name="globe" size={14} /> {lang.toUpperCase()}</button>
           <button onClick={toggleTheme} title={t('app.theme', 'Cambia tema')} aria-label={t('app.theme', 'Cambia tema')}>{effTheme === 'dark' ? <Icon name="moon" size={14} /> : <Icon name="sun" size={14} />}</button>
-          {!online && <span className="tag custom" title={t('app.noNet', 'Senza rete: l\'app funziona dalla cache (PWA offline)')}>⚠️ {t('app.noNetShort', 'senza rete')}</span>}
+          {!online && <span className="tag custom" title={t('app.noNet', 'Senza rete: l\'app funziona dalla cache (PWA offline)')}><Icon name="warn" size={14} /> {t('app.noNetShort', 'senza rete')}</span>}
           <button onClick={() => setPaletteOpen(true)} title={t('cmd.open', 'Comandi rapidi (Ctrl+K)')} aria-label={t('cmd.open', 'Comandi rapidi')}>
             <Icon name="search" size={14} /> <span className="kbd">⌘K</span>
           </button>
@@ -315,7 +315,7 @@ export default function App() {
         )}
         {reminderBanner && (
           <div className="card" style={{ marginBottom: 10, borderColor: 'var(--accent)' }}>
-            🔔 <b>{reminderBanner.text}</b>
+            <Icon name="bell" size={14} /> <b>{reminderBanner.text}</b>
             <span className="muted"> — {new Date(reminderBanner.at).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}</span>
             <button style={{ marginLeft: 8 }} onClick={() => setReminderBanner(null)}>{t('app.dismiss', 'Ok')}</button>
           </div>
@@ -323,7 +323,7 @@ export default function App() {
         {news && (
           <div className="modal-bg" onClick={dismissNews}>
             <div className="modal" onClick={(e) => e.stopPropagation()}>
-              <h2>✨ {tf('app.newsTitle', 'Novità della v{version}', { version: news.version })}</h2>
+              <h2><Icon name="sparkles" size={16} /> {tf('app.newsTitle', 'Novità della v{version}', { version: news.version })}</h2>
               <ul style={{ paddingLeft: 18, lineHeight: 1.6 }}>
                 {(lang === 'it' ? news.it : news.en).map((item, i) => <li key={i}>{item}</li>)}
               </ul>

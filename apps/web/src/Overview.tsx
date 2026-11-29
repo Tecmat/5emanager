@@ -41,6 +41,7 @@ import VersionsCard from './VersionsCard.js';
 import DiceRoller from './DiceRoller.js';
 import { printSheet } from './pdf.js';
 import { detectPlatform } from './update.js';
+import Icon from './icons.js';
 
 const RULE_LABELS: [keyof HouseRules, string][] = [
   ['bypassSpellLimit', 'Ignora limite incantesimi appresi'],
@@ -285,7 +286,7 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
               : <div className="portrait-ph">nessun<br />ritratto</div>}
             <div>
               <div className="row">
-                <button onClick={() => portraitRef.current?.click()}>📷 {char.portrait ? t('ov.changePortrait', 'Cambia ritratto') : t('ov.uploadPortrait', 'Carica ritratto')}</button>
+                <button onClick={() => portraitRef.current?.click()}><Icon name="camera" size={14} /> {char.portrait ? t('ov.changePortrait', 'Cambia ritratto') : t('ov.uploadPortrait', 'Carica ritratto')}</button>
                 {char.portrait && (
                   <button className="danger" onClick={() => setChar({ ...char, portrait: undefined, updatedAt: new Date().toISOString() })}>{t('ov.remove', 'Rimuovi')}</button>
                 )}
@@ -339,7 +340,7 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
               onClick={() => setChar({ ...char, inspiration: !char.inspiration, updatedAt: new Date().toISOString() })}
               title={t('ov.inspTitle', 'Attiva/disattiva ispirazione')}
             >
-              ⭐ {char.inspiration ? t('ov.inspirationOn', 'Ispirazione attiva') : t('ov.inspiration', 'Ispirazione')}
+              <Icon name="star" size={13} /> {char.inspiration ? t('ov.inspirationOn', 'Ispirazione attiva') : t('ov.inspiration', 'Ispirazione')}
             </button>
           </div>
           <div className={`hpbar${hpPct <= 25 ? ' low' : ''}`} style={{ marginTop: 8 }} title={tf('ov.hp', 'PF {cur}/{max}{temp}', { cur: char.hp.current, max: hpMax, temp: '' })}>
@@ -350,7 +351,7 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
             <div className="row" style={{ marginTop: 6 }}>
               {spellcastingInfoAll(char, reg).map((si) => (
                 <span key={si.classId} className="tag" title={tf('ov.spellTagTitle', 'Incantesimi di {cls} (caratteristica {ab})', { cls: reg.classes.get(si.classId)?.name ?? si.classId, ab: si.ability.toUpperCase() })}>
-                  {tf('ov.spellTag', '🔮 {cls}: attacco {atk} · CD {dc}', { cls: reg.classes.get(si.classId)?.name ?? si.classId, atk: fmt(si.attackBonus), dc: si.saveDC })}
+                  {<Icon name="wand" size={14} />}{tf('ov.spellTag', '🔮 {cls}: attacco {atk} · CD {dc}', { cls: reg.classes.get(si.classId)?.name ?? si.classId, atk: fmt(si.attackBonus), dc: si.saveDC })}
                 </span>
               ))}
             </div>
@@ -367,12 +368,12 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
             <div className="row" style={{ marginTop: 8 }}>
               <b>{t('ov.deathSaves', 'Tiri della morte')}</b>
               {[0, 1, 2].map((i) => (
-                <button key={'s' + i} className={i < (char.deathSaves?.successes ?? 0) ? 'primary' : ''} onClick={() => setChar(recordDeathSave(char, true))} title={t('ov.deathSuccess', 'Successo')}>✓</button>
+                <button key={'s' + i} className={i < (char.deathSaves?.successes ?? 0) ? 'primary' : ''} onClick={() => setChar(recordDeathSave(char, true))} title={t('ov.deathSuccess', 'Successo')}><Icon name="check" size={14} /></button>
               ))}
               {[0, 1, 2].map((i) => (
-                <button key={'f' + i} className="danger" style={{ opacity: i < (char.deathSaves?.failures ?? 0) ? 1 : 0.45 }} onClick={() => setChar(recordDeathSave(char, false))} title={t('ov.deathFail', 'Fallimento')}>✗</button>
+                <button key={'f' + i} className="danger" style={{ opacity: i < (char.deathSaves?.failures ?? 0) ? 1 : 0.45 }} onClick={() => setChar(recordDeathSave(char, false))} title={t('ov.deathFail', 'Fallimento')}><Icon name="x" size={14} /></button>
               ))}
-              {isDead(char) ? <span className="error">{t('ov.dead', '💀 morto')}</span> : <span className="muted">{t('ov.deathHint', '3 ✓ = risveglio a 1 PF · 3 ✗ = morto')}</span>}
+              {isDead(char) ? <span className="error">{<Icon name="skull" size={14} />}{t('ov.dead', '💀 morto')}</span> : <span className="muted">{t('ov.deathHint', '3 ✓ = risveglio a 1 PF · 3 ✗ = morto')}</span>}
             </div>
           )}
           <div className="row" style={{ marginTop: 10 }}>
@@ -479,7 +480,7 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
       <div className="grid cols2">
         <DiceRoller />
         <div className="card">
-          <h3>🩸 {t('ov.conditions', '🧸 Condizioni attive')}</h3>
+<h3>{<Icon name="warn" size={14} />}{t('ov.conditions', '🧸 Condizioni attive')}</h3>
           <div>
             {CONDITIONS.map((c) => {
               const on = char.conditions.includes(c.id);
@@ -502,7 +503,7 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
 
       <div className="grid cols2">
         <div className="card">
-          <h3>⚙️ {t('ov.houseRules', '⚙️ Selettore regole (house-rules: eludi le regole)')}</h3>
+          <h3>{<Icon name="gear" size={14} />}{t('ov.houseRules', '⚙️ Selettore regole (house-rules: eludi le regole)')}</h3>
           {RULE_LABELS.map(([key, label]) => (
             <div key={key}>
               <label style={{ margin: '6px 0 0', color: 'var(--text)' }}>
@@ -519,7 +520,7 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
           <div className="muted" style={{ marginTop: 8 }}>{t('ov.houseRulesHint', 'Utile per testare o per campagne con regole della casa.')}</div>
         </div>
         <div className="card">
-          <h3>🔓 {t('ov.mechanics', '🍓 Meccaniche sbloccate (scalano col livello)')}</h3>
+          <h3>{<Icon name="lock" size={14} />}{t('ov.mechanics', '🍓 Meccaniche sbloccate (scalano col livello)')}</h3>
           {unlockedMechanics(char, reg).length === 0 && <div className="muted">Nessuna.</div>}
           {unlockedMechanics(char, reg).map((m) => (
             <div key={m.id} style={{ marginBottom: 6 }}>
@@ -560,20 +561,20 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
             <button className="danger" onClick={() => { if (confirm(t('ov.deleteConfirm', 'Eliminare questa scheda?'))) resetChar(); }}>{t('ov.deleteSheet', 'Elimina scheda')}</button>
           </div>
           <div className="row" style={{ marginTop: 8 }}>
-            <button onClick={exportLibrary} title={t('ov.exportLibTitle', 'Tutte le schede + i contenuti custom in un file')}>{tf('ov.exportLib', '📦 Esporta libreria ({n} schede)', { n: sheets.length })}</button>
+            <button onClick={exportLibrary} title={t('ov.exportLibTitle', 'Tutte le schede + i contenuti custom in un file')}>{<Icon name="bag" size={14} />}{tf('ov.exportLib', '📦 Esporta libreria ({n} schede)', { n: sheets.length })}</button>
             <label style={{ margin: 0, width: 'auto' }} className="row">
               <input type="file" accept="application/json" onChange={importLibrary} style={{ width: 'auto' }} /> {t('ov.importLib', 'Importa libreria')}
             </label>
           </div>
           <div className="row" style={{ marginTop: 8 }}>
-            <button onClick={() => printSheet(char, reg)} title={t('ov.exportPdfTitle', 'Apre una versione stampabile della scheda: dal browser usa Ctrl+P → Salva come PDF')}>{t('ov.exportPdf', '🖨 Esporta PDF')}</button>
+            <button onClick={() => printSheet(char, reg)} title={t('ov.exportPdfTitle', 'Apre una versione stampabile della scheda: dal browser usa Ctrl+P → Salva come PDF')}>{<Icon name="scroll" size={14} />}{t('ov.exportPdf', '🖨 Esporta PDF')}</button>
           </div>
           <div className="row" style={{ marginTop: 8 }}>
             {!lock.enabled ? (
-              <button onClick={setupLock} title={t('ov.lockSetTitle', "Richiedi una password locale all'apertura dell'app (protegge le schede offline)")}>{t('ov.lockSet', '🔐 Imposta blocco app')}</button>
+              <button onClick={setupLock} title={t('ov.lockSetTitle', "Richiedi una password locale all'apertura dell'app (protegge le schede offline)")}>{<Icon name="lock" size={14} />}{t('ov.lockSet', '🔐 Imposta blocco app')}</button>
             ) : (
               <>
-                <span className="tag custom">{t('ov.lockOn', '🔐 blocco app attivo')}</span>
+                <span className="tag custom">{<Icon name="lock" size={14} />}{t('ov.lockOn', '🔐 blocco app attivo')}</span>
                 <button onClick={changeLock}>{t('ov.lockChange', 'Cambia password')}</button>
                 <button className="danger" onClick={disableLock}>{t('ov.lockOff', 'Disabilita blocco')}</button>
               </>
@@ -584,7 +585,7 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
       </div>
 
       <div className="card" style={{ marginTop: 12 }}>
-        <h3>{t('ov.journal', '📖 Diario di sessione')}</h3>
+        <h3>{<Icon name="book" size={14} />}{t('ov.journal', '📖 Diario di sessione')}</h3>
         <div className="row" style={{ marginBottom: 8 }}>
           <input
             value={journalText}

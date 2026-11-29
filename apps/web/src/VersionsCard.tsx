@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Character } from '@dnd5e/core';
 import { useStore } from './store.js';
 import { deleteVersion, listVersions, type SheetVersion } from './versions.js';
+import Icon from './icons.js';
 
 /**
  * Card "Versioni della scheda": elenco degli snapshot persistenti (auto + manuali)
@@ -36,7 +37,7 @@ export default function VersionsCard() {
 
   return (
     <div className="card">
-      <h3>{t('vc.title', '🕘 Versioni della scheda')}</h3>
+      <h3>{<Icon name="clock" size={14} />}{t('vc.title', '🕘 Versioni della scheda')}</h3>
       <div className="row" style={{ marginBottom: 6 }}>
         <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t('vc.labelPh', 'etichetta (opz.)')} style={{ width: 200 }} />
         <button onClick={save}>{t('vc.save', 'Salva versione ora')}</button>
@@ -51,7 +52,7 @@ export default function VersionsCard() {
           </span>
           <span className="row">
             <button onClick={() => restore(v)} title={t('vc.restoreTitle', 'Ripristina questa versione')}>{t('vc.restore', 'Ripristina')}</button>
-            <button className="danger" onClick={() => remove(v)} title={t('vc.deleteTitle', 'Elimina questa versione')}>✕</button>
+            <button className="danger" onClick={() => remove(v)} title={t('vc.deleteTitle', 'Elimina questa versione')}><Icon name="x" size={12} /></button>
           </span>
         </div>
       ))}

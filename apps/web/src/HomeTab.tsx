@@ -168,10 +168,10 @@ export default function HomeTab({ onCreate, onOnline, onOpenSheet, onAccount }: 
           <>
             <div className="row" style={{ marginBottom: 8 }}>
               <button disabled={!local.length} onClick={() => { for (const c of local) act({ kind: 'saveCharacter', character: c }); }} title={t('home.remoteSaveAllTitle', 'Carica tutte le schede locali sulla libreria dell\'account')}>
-                {t('home.remoteSaveAll', '💾 Salva tutte le locali sull\'account')}
+                {<Icon name="save" size={14} />}{t('home.remoteSaveAll', '💾 Salva tutte le locali sull\'account')}
               </button>
               <button disabled={!auth.characters.length} onClick={() => importSheets(auth.characters)} title={t('home.remoteDownloadAllTitle', 'Scarica tutta la libreria remoto in locale (merge per id)')}>
-                {t('home.remoteDownloadAll', '⬇️ Scarica tutta la libreria in locale')}
+                {<Icon name="download" size={14} />}{t('home.remoteDownloadAll', '⬇️ Scarica tutta la libreria in locale')}
               </button>
             </div>
             {auth.characters.length === 0 ? (
@@ -181,7 +181,7 @@ export default function HomeTab({ onCreate, onOnline, onOpenSheet, onAccount }: 
                 <div key={c.id} className="row" style={{ justifyContent: 'space-between', gap: 8, padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
                   <span><b>{c.name}</b> <span className="muted">(liv {totalLevel(c)})</span></span>
                   <span className="row">
-                    <button onClick={() => importSheets([c])} title={t('home.remoteDownloadTitle', 'Importa questa scheda in locale')}>{t('home.remoteDownload', '⬇️ locale')}</button>
+                    <button onClick={() => importSheets([c])} title={t('home.remoteDownloadTitle', 'Importa questa scheda in locale')}>{<Icon name="download" size={14} />}{t('home.remoteDownload', '⬇️ locale')}</button>
                     <button
                       className="danger"
                       aria-label={t('home.remoteDelete', 'Elimina dall\'account')}

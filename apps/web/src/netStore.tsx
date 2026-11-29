@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { Campaign, Character, PlayerInfo, SavedCampaignSnapshot } from '@dnd5e/core';
 import { NetClient, defaultWsUrl, isServerWebapp, toWsUrl } from './net.js';
 import { checkServerSession, logoutServerSession } from './serverSession.js';
+import { setUISettingsAccount } from './uiSettings.js';
 
 // i tipi campagna/giocatore vivono nel core (condivisi con server e host P2P)
 export type { PlayerInfo };
@@ -286,6 +287,8 @@ export function NetProvider({ children }: { children: ReactNode }) {
         requireAuthRef.current = !!s.me.requireAuth;
         setAuth({ token: '', username: s.me.username, server, role: s.me.role ?? 'user', characters: [], savedCampaigns: [], totpEnabled: !!s.me.totpEnabled, registration: s.me.registration as AuthState['registration'] });
         setLastUsername(s.me.username);
+        // tema/palette per-account: su webapp server il localStorage e' per browser, non per utente
+        setUISettingsAccount(s.me.username);
         try { localStorage.setItem(AUTH_SERVER_KEY, server); } catch { /* quota */ }
         if (!urlRef.current) setUrl(server);
         try {
@@ -358,6 +361,7 @@ export function NetProvider({ children }: { children: ReactNode }) {
       const server = serverUrl ?? urlRef.current;
       setAuth({ token: m.token, username: m.username, server, role: m.role ?? 'user', characters: m.characters, savedCampaigns: m.savedCampaigns ?? [], totpEnabled: !!m.totpEnabled, registration: m.registration });
       setLastUsername(m.username);
+      setUISettingsAccount(isServerWebapp() ? m.username : null);
       setTotpPending(null);
       // server del login = default per campagne/sync
       try { localStorage.setItem(AUTH_SERVER_KEY, server); } catch { /* quota */ }
@@ -549,6 +553,7 @@ export function NetProvider({ children }: { children: ReactNode }) {
     setSavedSession(null);
     setAuth(null);
     setLastUsername('');
+    setUISettingsAccount(null);
     setTotpPending(null);
     setTotpSetup(null);
     setPasskeys([]);

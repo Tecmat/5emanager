@@ -4,13 +4,15 @@ runtime: org.freedesktop.Platform
 runtime-version: "24.08"
 sdk: org.freedesktop.Sdk
 
-command: emanager
+command: emanager   # binario Tauri: app desktop nativa (WebKitGTK), come l'AppImage
 
 finish-args:
-  - --share=network          # il server locale ascolta su 127.0.0.1
   - --share=ipc
+  - --socket=wayland
   - --socket=fallback-x11
-  - --talk-name=org.freedesktop.portal.Desktop   # xdg-open apre il browser dell'host via portal
+  - --share=network          # P2P LAN e server remoto (ws/wss) configurabili nell'app
+  - --talk-name=org.freedesktop.Notifications   # promemoria di sessione (Notification API)
+  - --talk-name=org.freedesktop.portal.Desktop  # apertura link esterni via portal
 
 add-extensions:
   org.freedesktop.Sdk.Extension.node22:
@@ -18,29 +20,38 @@ add-extensions:
     version: "22"
     autodelete: true
     no-autodownload: false
+  org.freedesktop.Sdk.Extension.rust-stable:
+    directory: rust-stable
+    version: "24.08"
+    autodelete: true
+    no-autodownload: false
+    append-path: /usr/lib/sdk/rust-stable/bin
+    add-ld-path: lib
 
 modules:
   - name: 5emanager
     buildsystem: simple
     build-options:
-      append-path: /usr/lib/sdk/node22/bin
-      # la build ha bisogno di rete (npm ci): la sandbox di flatpak-builder di default non ce l'ha
+      append-path: /usr/lib/sdk/node22/bin:/usr/lib/sdk/rust-stable/bin
+      # la build ha bisogno di rete (apt + npm ci + cargo): la sandbox di flatpak-builder di default non ce l'ha
       build-args:
         - --share=network
       env:
         XDG_CACHE_HOME: /run/build/5emanager/cache
+        CARGO_HOME: /run/build/5emanager/cargo
+        # LTO off in CI: build molto più veloce, il binario resta piccolo grazie a strip
+        CARGO_PROFILE_RELEASE_LTO: "false"
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     build-commands:
-      # dipendenze + build della web app
+      # dipendenze di build per WebKitGTK 4.1 (Tauri v2) dal repo apt dello SDK
+      - apt-get update -o Acquire::Retries=5 && apt-get install -y -o Acquire::Retries=5 build-essential pkg-config curl ca-certificates file patchelf libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      # web app = frontendDist di Tauri
       - npm ci --no-audit --no-fund
       - npm run build -w @dnd5e/web
-      # server Node impacchettato in un unico file ESM (il main parte solo se argv[1] contiene server/src/index).
-      # Il banner createRequire serve perché le dipendenze CJS (ws) fanno require dinamico in bundle ESM.
-      - mkdir -p /app/lib/5emanager/server/src /app/share/5emanager/web /app/bin
-      - npx esbuild packages/server/src/index.ts --bundle --platform=node --format=esm --target=node22 "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" --outfile=/app/lib/5emanager/server/src/index.mjs --log-level=warning
-      - cp -r packages/server/public /app/lib/5emanager/server/public
-      - cp -r apps/web/dist/. /app/share/5emanager/web/
-      # launcher + desktop + metainfo + icone
-      - install -Dm755 flatpak/emanager.sh /app/bin/emanager
+      # app desktop Tauri: solo il binario release, senza bundle deb/appimage
+      - cd src-tauri && cargo build --release
+      - install -Dm755 src-tauri/target/release/emanager /app/bin/emanager
+      # desktop + metainfo + icone
       - install -Dm644 flatpak/io.github.Tecmat.Manager5e.desktop /app/share/applications/io.github.Tecmat.Manager5e.desktop
       - install -Dm644 flatpak/io.github.Tecmat.Manager5e.metainfo.xml /app/share/metainfo/io.github.Tecmat.Manager5e.metainfo.xml
       - mkdir -p /app/share/icons/hicolor/512x512/apps /app/share/icons/hicolor/192x192/apps

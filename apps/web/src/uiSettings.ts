@@ -80,11 +80,27 @@ export interface UISettings {
 }
 
 export const UI_KEY = 'dnd5e.ui.v1';
+const THEME_KEY = 'dnd5e-theme';
+
+/**
+ * Scope per-account delle impostazioni UI. Usato SOLO sulla webapp servita dal server con
+ * login: il localStorage e' condiviso per browser, quindi senza scope il tema scelto da un
+ * utente cambierebbe a tutti gli altri account usati nello stesso browser (bug Docker).
+ */
+let accountScope: string | null = null;
+
+export function uiStorageKey(): string {
+  return accountScope ? `${UI_KEY}::${accountScope}` : UI_KEY;
+}
+
+function themeStorageKey(): string {
+  return accountScope ? `${THEME_KEY}::${accountScope}` : THEME_KEY;
+}
 
 export function defaultUISettings(): UISettings {
   let theme: ThemePref = 'auto';
   try {
-    const t = localStorage.getItem('dnd5e-theme');
+    const t = localStorage.getItem(themeStorageKey());
     if (t === 'light' || t === 'dark') theme = t;
   } catch { /* ignora */ }
   return {
@@ -118,7 +134,7 @@ function strArr(v: unknown): string[] {
 export function loadUISettings(): UISettings {
   const d = defaultUISettings();
   try {
-    const raw = localStorage.getItem(UI_KEY);
+    const raw = localStorage.getItem(uiStorageKey());
     if (!raw) return d;
     const p = JSON.parse(raw) as Partial<UISettings>;
     if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error('ui settings non valide');
@@ -137,7 +153,7 @@ export function loadUISettings(): UISettings {
       sheetTabHidden: strArr(p.sheetTabHidden),
     };
   } catch {
-    try { localStorage.removeItem(UI_KEY); } catch { /* quota */ }
+    try { localStorage.removeItem(uiStorageKey()); } catch { /* quota */ }
     return d;
   }
 }
@@ -176,7 +192,7 @@ export function applyUISettings(s: UISettings): void {
   const root = document.documentElement;
   const theme = resolvedTheme(s);
   root.dataset.theme = theme;
-  try { localStorage.setItem('dnd5e-theme', theme); } catch { /* quota */ }
+  try { localStorage.setItem(themeStorageKey(), theme); } catch { /* quota */ }
   const pal = s.paletteId === 'custom' ? null : (PALETTES.find((p) => p.id === s.paletteId) ?? PALETTES[0]);
   // superfici: dalla palette scelta, oppure dal tema di default quando i colori sono custom
   const surf = (pal ?? PALETTES[0])[theme];
@@ -202,7 +218,44 @@ export function applyUISettings(s: UISettings): void {
   root.dataset.border = s.border;
   root.dataset.iconSet = s.iconSet;
   root.dataset.animations = s.animations ? 'on' : 'off';
-  try { localStorage.setItem(UI_KEY, JSON.stringify(s)); } catch { /* quota */ }
+  try { localStorage.setItem(uiStorageKey(), JSON.stringify(s)); } catch { /* quota */ }
+}
+
+/**
+ * Collega le impostazioni UI a un account (chiamato dal layer sessione quando login/logout/
+ * /api/me cambiano utente, solo sulla webapp del server). Al cambio account migra una volta
+ * le impostazioni dalla chiave base a quella con scope, poi ricarica e riapplica.
+ */
+export function setUISettingsAccount(username: string | null): void {
+  const scope = username && username.trim() ? username.trim() : null;
+  if (scope === accountScope) return;
+  accountScope = scope;
+  try {
+    if (scope) {
+      const namespaced = localStorage.getItem(uiStorageKey());
+      const base = localStorage.getItem(UI_KEY);
+      if (!namespaced && base) localStorage.setItem(uiStorageKey(), base);
+    }
+  } catch { /* quota */ }
+  current = loadUISettings();
+  applyUISettings(current);
+  for (const l of listeners) l();
+}
+
+/** rimuove TUTTE le impostazioni UI (chiave base + tutte quelle per-account) e resetta lo scope — usato da ?resetui=1 e dal reset nell'error boundary */
+export function clearAllUISettings(): void {
+  try {
+    const doomed: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k === UI_KEY || k === THEME_KEY || k.startsWith(`${UI_KEY}::`) || k.startsWith(`${THEME_KEY}::`))) doomed.push(k);
+    }
+    for (const k of doomed) localStorage.removeItem(k);
+  } catch { /* quota */ }
+  accountScope = null;
+  current = loadUISettings();
+  applyUISettings(current);
+  for (const l of listeners) l();
 }
 
 let current = loadUISettings();

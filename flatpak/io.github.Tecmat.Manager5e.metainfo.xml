@@ -12,8 +12,10 @@
       (server WebSocket integrato o P2P sulla rete locale).
     </p>
     <p>
-      La versione Flatpak avvia il server locale in ascolto su 127.0.0.1 e apre la web app nel
-      browser; i dati (campagne, account, schede) restano in ~/.local/share/5emanager.
+      La versione Flatpak è l'app desktop nativa (Tauri/WebKitGTK), come l'AppImage: niente
+      browser, niente server da avviare a mano. Il multiplayer funziona via P2P sulla rete
+      locale (integrato nell'app) o collegandosi a un server remoto configurabile nell'app.
+      I dati restano in ~/.var/app/io.github.Tecmat.Manager5e.
     </p>
   </description>
   <url type="homepage">https://github.com/Tecmat/5emanager</url>

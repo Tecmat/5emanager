@@ -24,6 +24,7 @@ import { useStore } from './store.js';
 import TemplateView from './TemplateView.js';
 import TacticalMap from './TacticalMap.js';
 import CombatLog from './CombatLog.js';
+import Icon from './icons.js';
 
 export default function CombatTab() {
   const { char, setChar, reg, t, tf } = useStore();
@@ -49,7 +50,7 @@ export default function CombatTab() {
       <div className="card" style={{ maxWidth: 480 }}>
         <h3>{t('cb.title', 'Combattimento')}</h3>
         <p className="muted">{t('cb.startHint', 'Avvia un incontro: il tuo personaggio entra con initiative tirata e i suoi PF attuali.')}</p>
-        <button className="primary" onClick={() => setCombat(syncPlayerHp(startCombat(char), char))}>{t('cb.start', '⚔️ Avvia combattimento')}</button>
+        <button className="primary" onClick={() => setCombat(syncPlayerHp(startCombat(char), char))}>{<Icon name="swords" size={14} />}{t('cb.start', '⚔️ Avvia combattimento')}</button>
       </div>
     );
   }
@@ -73,7 +74,7 @@ export default function CombatTab() {
         <h3>{tf('cb.round', 'Round {n}', { n: combat.round })} {cur && <span className="tag custom"> {tf('cb.turn', 'turno: {name}', { name: cur.name })}</span>}</h3>
         <div className="row" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
           <button className="primary" onClick={() => setCombat(nextTurn(combat))}>{t('cb.next', 'Turno successivo ▶')}</button>
-          <button onClick={() => setCombat(rerollInitiatives(combat))}>{t('cb.reroll', '🎲 Tira initiative')}</button>
+          <button onClick={() => setCombat(rerollInitiatives(combat))}>{<Icon name="dice" size={14} />}{t('cb.reroll', '🎲 Tira initiative')}</button>
           <button className="danger" onClick={() => setCombat(null)}>{t('cb.close', 'Chiudi combattimento')}</button>
           <span
             className="tag"
@@ -97,7 +98,7 @@ export default function CombatTab() {
           ) : null}
         </div>
         <div className="row" style={{ marginBottom: 10 }}>
-          <button onClick={() => setShowTpl((v) => !v)} title={t('cb.tpl', '📐 template')}>{t('cb.tpl', '📐 template')}</button>
+          <button onClick={() => setShowTpl((v) => !v)} title={t('cb.tpl', 'template')}>{<Icon name="pin" size={14} />}{t('cb.tpl', 'template')}</button>
           {showTpl && (
             <span className="row">
               <select value={tplShape} onChange={(e) => setTplShape(e.target.value as TemplateShape)} style={{ width: 'auto' }}>
@@ -160,9 +161,9 @@ export default function CombatTab() {
                   {c.name} {c.isPlayer && <span className="tag">{t('cb.player', 'PG')}</span>}
                   {c.concentrating && (
                     <span className="tag custom" title={t('cb.concTitle', 'Concentrazione attiva')}>
-                      🎯 {reg.spells.get(c.concentrating)?.name ?? c.concentrating}
+                      <Icon name="pin" size={14} /> {reg.spells.get(c.concentrating)?.name ?? c.concentrating}
                       {c.isPlayer && (
-                        <button style={{ padding: '0 5px', marginLeft: 4 }} title={t('cb.dropConc', 'Interrompi la concentrazione')} onClick={dropConcentration}>✕</button>
+                        <button style={{ padding: '0 5px', marginLeft: 4 }} title={t('cb.dropConc', 'Interrompi la concentrazione')} onClick={dropConcentration}><Icon name="x" size={12} /></button>
                       )}
                     </span>
                   )}
@@ -179,7 +180,7 @@ export default function CombatTab() {
                   </select>
                   {c.conditions.map((cd) => (
                     <span key={cd} className="tag custom" style={{ cursor: 'pointer' }} onClick={() => setCombat(setCombatantCondition(combat, c.id, cd, false))}>
-                      {CONDITIONS.find((x) => x.id === cd)?.name ?? cd} ✕
+                      {CONDITIONS.find((x) => x.id === cd)?.name ?? cd} <Icon name="x" size={12} />
                     </span>
                   ))}
                 </td>
@@ -188,7 +189,7 @@ export default function CombatTab() {
                     <input type="number" value={dmg} onChange={(e) => setDmg(Number(e.target.value))} style={{ width: 56 }} />
                     <button onClick={() => setCombat(damageCombatant(combat, c.id, dmg))}>-</button>
                     <button onClick={() => setCombat(healCombatant(combat, c.id, dmg))}>+</button>
-                    <button className="danger" onClick={() => setCombat(removeCombatant(combat, c.id))}>✕</button>
+                    <button className="danger" onClick={() => setCombat(removeCombatant(combat, c.id))}><Icon name="x" size={12} /></button>
                   </span>
                 </td>
               </tr>

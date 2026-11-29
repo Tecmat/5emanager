@@ -17,6 +17,9 @@ import {
   rgba,
   subscribeUISettings,
   updateUISettings,
+  setUISettingsAccount,
+  clearAllUISettings,
+  uiStorageKey,
 } from '../src/uiSettings.js';
 import { MAIN_PAGES, SHEET_TABS } from '../src/tabs.js';
 import { parseDdbJson } from '../src/ddbImport.js';
@@ -263,5 +266,50 @@ describe('import D&D Beyond (ddbImport)', () => {
     expect(parseDdbJson(JSON.stringify(badClass), reg).errors.join(' ')).toMatch(/Classe non supportata/);
     const badRace = { data: { name: 'X', race: 'Aarakocra', classes: [{ definition: { name: 'Fighter', level: 1 } }], stats: [] } };
     expect(parseDdbJson(JSON.stringify(badRace), reg).errors.join(' ')).toMatch(/Razza non supportata/);
+  });
+});
+
+describe('tema per-account (webapp server con login, fix tema condiviso)', () => {
+  it('setUISettingsAccount: chiave con scope, migrazione dalla base, isolamento tra account', () => {
+    setUISettingsAccount(null);
+    localStorage.setItem(UI_KEY, JSON.stringify({ ...defaultUISettings(), paletteId: 'arcane' }));
+    setUISettingsAccount('alice');
+    expect(uiStorageKey()).toBe(`${UI_KEY}::alice`);
+    // migrazione una-tantum: la chiave base del browser viene copiata sull'account
+    expect(JSON.parse(localStorage.getItem(`${UI_KEY}::alice`) ?? '{}')).toMatchObject({ paletteId: 'arcane' });
+    expect(getUISettings().paletteId).toBe('arcane');
+    // alice cambia palette: solo la sua chiave viene toccata
+    updateUISettings({ paletteId: 'ocean' });
+    expect(JSON.parse(localStorage.getItem(`${UI_KEY}::alice`)!).paletteId).toBe('ocean');
+    expect(JSON.parse(localStorage.getItem(UI_KEY)!).paletteId).toBe('arcane');
+    // bob entra la prima volta: eredita la base del browser, NON quella di alice
+    setUISettingsAccount('bob');
+    expect(uiStorageKey()).toBe(`${UI_KEY}::bob`);
+    expect(getUISettings().paletteId).toBe('arcane');
+    // bob cambia palette: alice non la vede
+    updateUISettings({ paletteId: 'blood' });
+    setUISettingsAccount('alice');
+    expect(getUISettings().paletteId).toBe('ocean');
+    // logout: torna alla chiave base del browser
+    setUISettingsAccount(null);
+    expect(uiStorageKey()).toBe(UI_KEY);
+    expect(getUISettings().paletteId).toBe('arcane');
+  });
+
+  it('clearAllUISettings rimuove tutte le chiavi per-account e resetta lo scope', () => {
+    setUISettingsAccount(null);
+    localStorage.setItem(UI_KEY, JSON.stringify(defaultUISettings()));
+    setUISettingsAccount('alice');
+    updateUISettings({ paletteId: 'arcane' });
+    setUISettingsAccount('bob');
+    updateUISettings({ paletteId: 'ocean' });
+    clearAllUISettings();
+    expect(localStorage.getItem(`${UI_KEY}::alice`)).toBeNull();
+    expect(localStorage.getItem(`${UI_KEY}::bob`)).toBeNull();
+    expect(localStorage.getItem('dnd5e-theme::alice')).toBeNull();
+    // la chiave base viene riscritta con i default (applyUISettings persiste sempre)
+    expect(JSON.parse(localStorage.getItem(UI_KEY)!).paletteId).toBe('tavern');
+    expect(uiStorageKey()).toBe(UI_KEY);
+    expect(getUISettings().paletteId).toBe('tavern');
   });
 });

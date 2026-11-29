@@ -38,7 +38,7 @@ export default function ReminderCard() {
       {current ? (
         <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <span>
-            🔔 <b>{current.text}</b>
+            <Icon name="bell" size={14} /> <b>{current.text}</b>
             <span className="muted"> — {new Date(current.at).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}</span>
             {dueReminder() && <span className="tag custom"> {t('rem.due', 'scaduto: notifica inviata')}</span>}
           </span>

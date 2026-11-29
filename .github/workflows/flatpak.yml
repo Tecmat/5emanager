@@ -38,7 +38,8 @@ jobs:
           flatpak install -y --user --noninteractive flathub \
             org.freedesktop.Platform//24.08 \
             org.freedesktop.Sdk//24.08 \
-            org.freedesktop.Sdk.Extension.node22//24.08
+            org.freedesktop.Sdk.Extension.node22//24.08 \
+            org.freedesktop.Sdk.Extension.rust-stable//24.08
 
       - name: Build (flatpak-builder)
         run: |
