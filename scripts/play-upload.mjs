@@ -5,7 +5,7 @@
 // Env:
 //   PLAY_SERVICE_ACCOUNT_JSON  chiave JSON privada del service account (secret Actions)
 //   PLAY_PACKAGE_NAME          applicationId (default com.tecmat.emanager)
-//   PLAY_TRACK                 traccia di destinazione (default "closed" = test chiusi)
+//   PLAY_TRACK                 traccia di destinazione (default "alpha" = test chiusi; alias: closed->alpha, open->beta)
 //   PLAY_RELEASE_NAME          nome della release (default: GITHUB_REF_NAME o nome file)
 //   DRY_RUN=1                  stampa il piano senza chiamate di rete
 //
@@ -18,7 +18,11 @@ import { createPrivateKey, sign as cryptoSign } from 'node:crypto';
 const aabPath = process.argv[2] || 'apps/web/app.aab';
 const dryRun = process.env.DRY_RUN === '1';
 const pkg = (process.env.PLAY_PACKAGE_NAME || 'com.tecmat.emanager').trim() || 'com.tecmat.emanager';
-const track = (process.env.PLAY_TRACK || 'closed').trim() || 'closed';
+// API v3: gli id traccia di default sono production / beta (open) / alpha (CLOSED testing) / internal.
+// La Console li mostra come "Produzione / Test aperti / Test chiusi / Test interni": alias per comodita'.
+const TRACK_ALIASES = { closed: 'alpha', open: 'beta', chiusi: 'alpha', aperti: 'beta' };
+const trackRaw = (process.env.PLAY_TRACK || 'alpha').trim() || 'alpha';
+const track = TRACK_ALIASES[trackRaw.toLowerCase()] ?? trackRaw;
 const releaseName =
   (process.env.PLAY_RELEASE_NAME || process.env.GITHUB_REF_NAME || `aab-${basename(aabPath)}`).trim();
 
@@ -129,9 +133,18 @@ try {
   if (!versionCode) throw new Error('upload bundle OK ma versionCode mancante nella risposta');
   console.log(`Bundle caricato: versionCode=${versionCode}`);
 
-  await api(token, 'PUT', `edits/${editId}/tracks/${encodeURIComponent(track)}`, {
-    releases: [{ name: releaseName, versionCodes: [Number(versionCode)], status: 'completed' }],
-  });
+  try {
+    await api(token, 'PUT', `edits/${editId}/tracks/${encodeURIComponent(track)}`, {
+      releases: [{ name: releaseName, versionCodes: [Number(versionCode)], status: 'completed' }],
+    });
+  } catch (e) {
+    if (e instanceof Error && e.message.includes('HTTP 404')) {
+      const list = await api(token, 'GET', `edits/${editId}/tracks`).catch(() => null);
+      const names = list?.tracks?.map((t) => t.track).join(', ') || '(impossibile leggerle)';
+      throw new Error(`Traccia "${track}" non trovata. Tracce disponibili: ${names}. Imposta PLAY_TRACK (repository variable) con uno di questi nomi.`);
+    }
+    throw e;
+  }
   console.log(`Traccia "${track}" impostata con versionCode ${versionCode} (status=completed)`);
 
   await api(token, 'POST', `edits/${editId}:commit`, {});

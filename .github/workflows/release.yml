@@ -233,7 +233,7 @@ jobs:
   play-upload:
     # Upload automatico dell'AAB su Play (Play Developer API v3) a ogni release.
     # Secret richiesto: PLAY_SERVICE_ACCOUNT_JSON (chiave JSON del service account).
-    # Vari opzionali del repo: PLAY_PACKAGE_NAME, PLAY_TRACK (default "closed" = test chiusi).
+    # Vari opzionali del repo: PLAY_PACKAGE_NAME, PLAY_TRACK (default "alpha" = test chiusi in Console; alias closed->alpha).
     # Senza secret/keystore il job avvisa e non fa fallire la release: l'AAB resta asset GitHub.
     needs: android
     runs-on: ubuntu-latest
@@ -252,7 +252,7 @@ jobs:
         with:
           name: app-aab
           path: dist-aab
-      - name: Upload AAB su Play (traccia closed di default)
+      - name: Upload AAB su Play (traccia alpha = test chiusi di default)
         if: env.PLAY_SERVICE_ACCOUNT_JSON != '' && env.ANDROID_KEYSTORE_B64 != ''
         run: node scripts/play-upload.mjs dist-aab/app.aab
       - name: Upload saltato
