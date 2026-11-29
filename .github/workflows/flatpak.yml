@@ -3,8 +3,12 @@ name: Flatpak
 # Build del pacchetto Flatpak a ogni release (tag v*) e manualmente (workflow_dispatch).
 # Produce:
 #  - 5emanager-<versione>.flatpak  (bundle single-file: flatpak install ./file.flatpak)
-#  - 5emanager-repo.tar.gz         (repo OSTree: pubblichilo su un hosting statico e usa flatpak remote-add)
+#  - 5emanager-repo-<versione>.tar.gz (repo OSTree: pubblichilo su un hosting statico e usa flatpak remote-add)
 # Gli asset vengono allegati alla release GitHub (solo su push di tag).
+# Se i secret FLATPAK_GPG_PRIVATE_KEY/FLATPAK_GPG_PASSPHRASE sono impostati, il repo OSTree
+# viene firmato (commit + summary) e la chiave pubblica viene publicada come 5emanager.gpg:
+# i client possono allora usare `flatpak remote-add --gpg-import=...` senza disabilitare la
+# verifica GPG (requisito anche per Flathub).
 
 on:
   push:
@@ -17,13 +21,16 @@ permissions:
 jobs:
   flatpak:
     runs-on: ubuntu-latest
+    env:
+      FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+      FLATPAK_GPG_PASSPHRASE: ${{ secrets.FLATPAK_GPG_PASSPHRASE }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Install flatpak-builder (retry contro i 503 dei mirror)
         run: |
           sudo apt-get update -o Acquire::Retries=5
-          sudo apt-get install -y -o Acquire::Retries=5 flatpak flatpak-builder
+          sudo apt-get install -y -o Acquire::Retries=5 flatpak flatpak-builder gnupg
 
       - name: Flathub remote + runtime/SDK/extension node
         run: |
@@ -37,6 +44,29 @@ jobs:
         run: |
           flatpak-builder --force-clean --user --repo=flatpak-repo build-dir flatpak/io.github.Tecmat.Manager5e.yml
 
+      - name: Firma GPG del repo OSTree (se il secret e' configurato)
+        if: env.FLATPAK_GPG_PRIVATE_KEY != ''
+        run: |
+          export GNUPGHOME="$PWD/.gnupg-ci"
+          mkdir -p "$GNUPGHOME" && chmod 700 "$GNUPGHOME"
+          printf '%s' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --import
+          FPR=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10; exit}')
+          if [ -z "$FPR" ]; then echo "::error::nessuna chiave privata importata"; exit 1; fi
+          if [ -n "$FLATPAK_GPG_PASSPHRASE" ]; then
+            echo allow-preset-passphrase >> "$GNUPGHOME/gpg-agent.conf"
+            gpg-connect-agent reloadagent /bye
+            KEYGRIP=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="grp"{print $10; exit}')
+            gpg-connect-agent "PRESET_PASSPHRASE $KEYGRIP -1 $FLATPAK_GPG_PASSPHRASE" /bye
+          fi
+          flatpak build-update-repo --gpg-sign="$FPR" flatpak-repo
+          gpg --batch --export "$FPR" > flatpak-repo/5emanager.gpg
+          echo "Repo OSTree firmato (commit + summary) con $FPR; chiave pubblica in flatpak-repo/5emanager.gpg"
+
+      - name: Repo non firmato (fallback documentato)
+        if: env.FLATPAK_GPG_PRIVATE_KEY == ''
+        run: |
+          echo "::notice::FLATPAK_GPG_PRIVATE_KEY mancante: repo OSTree non firmato, lato client serve gpg-verify-summary=false (vedi docs/FLATPAK.md)"
+
       - name: Single-file bundle + OSTree repo tar
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
@@ -49,7 +79,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: peaceiris/actions-gh-pages@v4
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
+          # GH_TOKEN (PAT con scope repo) se impostato, altrimenti GITHUB_TOKEN di default:
+          # serve quando il push su gh-pages con il token automatico e' bloccato
+          github_token: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
           publish_dir: flatpak-repo
           publish_branch: gh-pages
           destination_dir: flatpak-repo

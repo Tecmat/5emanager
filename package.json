@@ -18,7 +18,8 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "server": "tsx packages/server/src/index.ts",
-    "server:dev": "tsx watch packages/server/src/index.ts"
+    "server:dev": "tsx watch packages/server/src/index.ts",
+    "play:upload": "node scripts/play-upload.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

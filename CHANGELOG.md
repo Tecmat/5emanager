@@ -2,6 +2,16 @@
 
 Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); le novità vengono mostrate anche in-app al cambio di versione (`apps/web/src/news.ts`).
 
+## [Unreleased]
+
+### Aggiunto
+- **Upload automatico dell'AAB su Play a ogni release**: job `play-upload` in `.github/workflows/release.yml` + `scripts/play-upload.mjs` (Play Developer API v3 hand-rolled: JWT RS256 via `node:crypto`, nessuna dipendenza nuova). Usa il secret `PLAY_SERVICE_ACCOUNT_JSON`; traccia di default `closed` (test chiusi, overridabile con la repository variable `PLAY_TRACK`), package overridabile con `PLAY_PACKAGE_NAME`. Senza secret o senza keystore Android il job emette solo un notice e non fa fallire la release (l'AAB resta asset della release GitHub).
+- **Firma GPG del repo Flatpak OSTree in CI**: con i secret `FLATPAK_GPG_PRIVATE_KEY` e `FLATPAK_GPG_PASSPHRASE` il workflow firma commit e summary (`flatpak build-update-repo --gpg-sign`) e pubblica la chiave pubblica come `5emanager.gpg` dentro il repo su GitHub Pages: i client usano `flatpak remote-add --gpg-import=...` senza disabilitare la verifica GPG (requisito anche per Flathub).
+- **GH_TOKEN come token di pubblicazione**: la pubblicazione del repo Flatpak su gh-pages usa il secret `GH_TOKEN` (PAT) se presente, con fallback automatico su `GITHUB_TOKEN`.
+
+### Sicurezza
+- Nessuna chiave o credenziale è nel repository: i workflow referenziano solo `${{ secrets.* }}` (verificato con scan del tree); le chiavi vanno inserite solo in Settings → Secrets → Actions del repo.
+
 ## [0.2.9] — 2026-11-29
 
 ### Aggiunto

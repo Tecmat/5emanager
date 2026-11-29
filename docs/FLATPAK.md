@@ -15,6 +15,10 @@ A ogni tag `v*` (e manualmente da Actions → Flatpak → Run workflow) il workf
 - `5emanager-<versione>.flatpak` — bundle single-file
 - `5emanager-repo-<versione>.tar.gz` — repo OSTree (per `flatpak remote-add`)
 
+Il repo OSTree pubblicato su GitHub Pages (cartella `flatpak-repo/`) viene **firmato GPG**
+(commit + summary) quando la CI ha i secret configurati, e in quel caso pubblica anche la
+chiave pubblica come `flatpak-repo/5emanager.gpg`.
+
 ## Installazione
 
 ```bash
@@ -24,16 +28,24 @@ flatpak run io.github.Tecmat.Manager5e
 
 # 2) da un repo OSTree remoto -> aggiornamenti automatici con `flatpak update`
 #    La CI pubblica il repo OSTree sul branch gh-pages (cartella flatpak-repo/),
-#    servito da GitHub Pages (Settings -> Pages -> branch gh-pages). Una volta sola:
-flatpak remote-add --if-not-exists --user 5emanager https://tecmat.github.io/5emanager/flatpak-repo/
-#    Il repo su Pages non è firmato GPG (il trasporto è HTTPS): disattiva la verifica
-#    delle firme di commit e summary, altrimenti remote-ls/install falliscono:
-ostree --repo="$HOME/.local/share/flatpak/repo" config set --group 'remote "5emanager"' gpg-verify false
-ostree --repo="$HOME/.local/share/flatpak/repo" config set --group 'remote "5emanager"' gpg-verify-summary false
+#    servito da GitHub Pages (Settings -> Pages -> branch gh-pages).
+#    Repo firmato GPG (default quando la CI ha la chiave configurata): scarica la
+#    chiave pubblica publicada accanto al repo e passala a --gpg-import, cosi'
+#    commit e summary vengono verificati e non serve disabilitare nulla:
+curl -fLO https://tecmat.github.io/5emanager/flatpak-repo/5emanager.gpg
+flatpak remote-add --if-not-exists --user --gpg-import=5emanager.gpg 5emanager https://tecmat.github.io/5emanager/flatpak-repo/
+#    (se avevi gia' aggiunto il remote senza chiave: flatpak remote-modify --gpg-import=5emanager.gpg 5emanager)
 flatpak remote-ls 5emanager
 flatpak install --user 5emanager io.github.Tecmat.Manager5e   # branch 'stable' di default
 #    e a ogni nuova release basta:
 flatpak update
+#
+#    Repo non firmato (release pubblicate prima della firma GPG): il trasporto e'
+#    HTTPS, pero' disattiva la verifica delle firme di commit e summary, altrimenti
+#    remote-ls/install falliscono:
+#    flatpak remote-add --if-not-exists --user 5emanager https://tecmat.github.io/5emanager/flatpak-repo/
+#    ostree --repo="$HOME/.local/share/flatpak/repo" config set --group 'remote "5emanager"' gpg-verify false
+#    ostree --repo="$HOME/.local/share/flatpak/repo" config set --group 'remote "5emanager"' gpg-verify-summary false
 #
 #    Alternativa senza Pages: scarica 5emanager-repo-<versione>.tar.gz dalla release,
 #    estrailo su un tuo hosting statico e usa quell'URL nel remote-add.
@@ -71,7 +83,9 @@ sources:
 
 Note: Flathub richiede che le dipendenze di build siano sorgenti (per Node ci sono
 `flatpak-node-generator` / `npm-sources.json`); la build via `npm ci` in CI va bene per il repo
-proprio, per Flathub valuta il generator. Vedi le [linee guida Flathub](https://docs.flathub.org/docs/for-app-authors/submission).
+proprio, per Flathub valuta il generator. Il repo OSTree della CI e' gia' firmato GPG
+(commit + summary, vedi sopra), come richiesto dalle linee guida. Vedi le
+[linee guida Flathub](https://docs.flathub.org/docs/for-app-authors/submission).
 
 ## Struttura
 
