@@ -1,0 +1,73 @@
+name: Ops
+
+# Operazioni manuali sui run/PR del repo, eseguite con GH_TOKEN (PAT repo-scoped
+# impostato come secret Actions): il token resta solo nello secret store di GitHub
+# e viene mascherato automaticamente nei log.
+#
+# Uso: Actions -> Ops -> Run workflow, poi scegli l'azione:
+#   - rerun-failed : riesegue i job falliti dell'ultima run fallita del workflow indicato
+#   - merge-pr     : merge squash di una PR + cancellazione del branch sorgente
+#
+# Senza il secret GH_TOKEN il job fallisce subito con un errore chiaro.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Azione da eseguire'
+        required: true
+        type: choice
+        options:
+          - rerun-failed
+          - merge-pr
+      workflow:
+        description: 'File del workflow (per rerun-failed, es. release.yml)'
+        required: false
+        default: 'release.yml'
+      pr:
+        description: 'Numero della PR (per merge-pr)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  ops:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Esegui azione
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret GH_TOKEN mancante (Settings -> Secrets and variables -> Actions)"
+            exit 1
+          fi
+          case "${{ inputs.action }}" in
+            rerun-failed)
+              WF="${{ inputs.workflow }}"
+              RUN_ID=$(gh run list --workflow "$WF" --status failure --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+              if [ -z "$RUN_ID" ]; then
+                echo "::notice::Nessuna run fallita trovata per $WF"
+                exit 0
+              fi
+              echo "Rerun dei job falliti della run $RUN_ID di $WF"
+              gh run rerun "$RUN_ID" --failed
+              ;;
+            merge-pr)
+              PR="${{ inputs.pr }}"
+              if [ -z "$PR" ]; then
+                echo "::error::Inserisci il numero della PR nell'input 'pr'"
+                exit 1
+              fi
+              gh pr view "$PR" --json number,title,state
+              gh pr merge "$PR" --squash --delete-branch
+              ;;
+            *)
+              echo "::error::Azione sconosciuta: ${{ inputs.action }}"
+              exit 1
+              ;;
+          esac
