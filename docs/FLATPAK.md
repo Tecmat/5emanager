@@ -62,6 +62,18 @@ online con un tuo server (es. Docker su un NAS), basta inserire l'URL del server
 
 ```bash
 sudo apt-get install flatpak flatpak-builder
+sudo apt-get install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+# 1) compila il binario Tauri sul sistema (come fa la CI nel workflow flatpak.yml)
+npm ci && npm run build -w @dnd5e/web
+(cd src-tauri && cargo build --release)
+mkdir -p flatpak/bin && cp src-tauri/target/release/emanager flatpak/bin/
+# 2) impacchetta: il manifest prende il binario precompilato da flatpak/bin/emanager
+#    (niente apt/cargo dentro la sandbox di flatpak-builder, niente rete richiesta)
+flatpak-builder --user --install --force-clean build-dir flatpak/io.github.Tecmat.Manager5e.yml
+flatpak run io.github.Tecmat.Manager5e
+sudo apt-get install flatpak flatpak-builder
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install -y flathub \
   org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08 \
@@ -88,20 +100,18 @@ sources:
 3. Apri una PR: la buildbot di Flathub compila e testa il pacchetto.
 4. A merge, l'app è su Flathub: `flatpak install flathub io.github.Tecmat.Manager5e`.
 
-Note: Flathub richiede che la build sia offline e riproducibile da sorgenti: per il manifest
-con source `git`+tag servono le sorgenti vendored di npm (`flatpak-node-generator` /
-`npm-sources.json`) e di cargo (`flatpak-cargo-generator` / `cargo-sources.json`); la build via
-`npm ci` + `cargo build` con `--share=network` va bene per il repo proprio e per la CI.
-Il repo OSTree della CI e' gia' firmato GPG (commit + summary, vedi sopra), come richiesto
-dalle linee guida. Vedi le
+Note: Flathub builda offline da sorgenti, ma una build Tauri ha bisogno di rete (cargo/npm):
+per Flathub la via pratica e' allegare il **binario precompilato** (come fa questo repo:
+la CI compila su ubuntu e il manifest lo reimpacchetta), oppure sorgenti vendored
+(`flatpak-cargo-generator` + `flatpak-node-generator`). Il repo OSTree della CI e' gia'
+firmato GPG (commit + summary, vedi sopra), come richiesto dalle linee guida. Vedi le
 [linee guida Flathub](https://docs.flathub.org/docs/for-app-authors/submission).
 
 ## Struttura
 
-- `flatpak/io.github.Tecmat.Manager5e.yml` — manifest: compila la web app (`npm run build`) e il
-  binario Tauri (`cargo build --release`, estensione `rust-stable`, dev WebKitGTK via apt) e
-  installa `/app/bin/emanager` + desktop + metainfo + icone
+- `flatpak/io.github.Tecmat.Manager5e.yml` — manifest: installa il binario Tauri precompilato
+  (`flatpak/bin/emanager`, prodotto dal job CI sul runner) + desktop + metainfo + icone
 - `flatpak/*.desktop`, `flatpak/*.metainfo.xml` — desktop e metadati
 - `.flatpakignore` — esclude node_modules/dist/target/etc. dal sorgente del build
-- runtime: `org.freedesktop.Platform//24.08` (include già WebKitGTK 4.1), estensioni node22 e
-  rust-stable solo in build; `finish-args` danno rete (P2P/server), Wayland/X11, notifiche e portal
+- runtime: `org.freedesktop.Platform//24.08` (include gia' WebKitGTK 4.1, GTK3, libsoup3,
+  ayatana-appindicator); `finish-args` danno rete (P2P/server), Wayland/X11, notifiche e portal

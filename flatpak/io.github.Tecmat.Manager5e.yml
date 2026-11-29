@@ -1,7 +1,7 @@
 app-id: io.github.Tecmat.Manager5e
 branch: stable   # branch convenzionale: flatpak install/update lo usano di default
 runtime: org.freedesktop.Platform
-runtime-version: "24.08"
+runtime-version: "24.08"   # include gia' WebKitGTK 4.1, GTK3, libsoup3, ayatana-appindicator
 sdk: org.freedesktop.Sdk
 
 command: emanager   # binario Tauri: app desktop nativa (WebKitGTK), come l'AppImage
@@ -14,43 +14,14 @@ finish-args:
   - --talk-name=org.freedesktop.Notifications   # promemoria di sessione (Notification API)
   - --talk-name=org.freedesktop.portal.Desktop  # apertura link esterni via portal
 
-add-extensions:
-  org.freedesktop.Sdk.Extension.node22:
-    directory: node22
-    version: "22"
-    autodelete: true
-    no-autodownload: false
-  org.freedesktop.Sdk.Extension.rust-stable:
-    directory: rust-stable
-    version: "24.08"
-    autodelete: true
-    no-autodownload: false
-    append-path: /usr/lib/sdk/rust-stable/bin
-    add-ld-path: lib
-
 modules:
   - name: 5emanager
     buildsystem: simple
-    build-options:
-      append-path: /usr/lib/sdk/node22/bin:/usr/lib/sdk/rust-stable/bin
-      # la build ha bisogno di rete (apt + npm ci + cargo): la sandbox di flatpak-builder di default non ce l'ha
-      build-args:
-        - --share=network
-      env:
-        XDG_CACHE_HOME: /run/build/5emanager/cache
-        CARGO_HOME: /run/build/5emanager/cargo
-        # LTO off in CI: build molto più veloce, il binario resta piccolo grazie a strip
-        CARGO_PROFILE_RELEASE_LTO: "false"
-        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     build-commands:
-      # dipendenze di build per WebKitGTK 4.1 (Tauri v2) dal repo apt dello SDK
-      - apt-get update -o Acquire::Retries=5 && apt-get install -y -o Acquire::Retries=5 build-essential pkg-config curl ca-certificates file patchelf libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
-      # web app = frontendDist di Tauri
-      - npm ci --no-audit --no-fund
-      - npm run build -w @dnd5e/web
-      # app desktop Tauri: solo il binario release, senza bundle deb/appimage
-      - cd src-tauri && cargo build --release
-      - install -Dm755 src-tauri/target/release/emanager /app/bin/emanager
+      # Il binario Tauri NON viene compilato dentro la sandbox flatpak (niente apt/cargo lì):
+      # il job CI lo compila sul runner Ubuntu (vedi .github/workflows/flatpak.yml) e lo
+      # deposita in flatpak/bin/emanager, poi questa source `dir` lo porta dentro il build.
+      - install -Dm755 flatpak/bin/emanager /app/bin/emanager
       # desktop + metainfo + icone
       - install -Dm644 flatpak/io.github.Tecmat.Manager5e.desktop /app/share/applications/io.github.Tecmat.Manager5e.desktop
       - install -Dm644 flatpak/io.github.Tecmat.Manager5e.metainfo.xml /app/share/metainfo/io.github.Tecmat.Manager5e.metainfo.xml
@@ -59,6 +30,6 @@ modules:
       - install -Dm644 apps/web/public/icon-192.png /app/share/icons/hicolor/192x192/apps/io.github.Tecmat.Manager5e.png
     sources:
       # path relativo al MANIFEST (flatpak/), quindi '..' = root del repo; .flatpakignore sta lì
-      # per Flathub si passa a type: git + tag (vedi docs/FLATPAK.md)
+      # per Flathub si passa a type: git + tag e si allega il binario precompilato (vedi docs/FLATPAK.md)
       - type: dir
         path: ..

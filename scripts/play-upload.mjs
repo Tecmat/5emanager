@@ -120,7 +120,8 @@ try {
   editId = edit.id;
   console.log(`Edit creato: ${editId}`);
 
-  const uploaded = await api(token, 'POST', `edits/${editId}/bundles`, bytes, true);
+  // uploadType=media: senza, l'endpoint si aspetta JSON (metadata) e parse il binario come JSON
+  const uploaded = await api(token, 'POST', `edits/${editId}/bundles?uploadType=media`, bytes, true);
   const versionCode = uploaded.versionCode;
   if (!versionCode) throw new Error('upload bundle OK ma versionCode mancante nella risposta');
   console.log(`Bundle caricato: versionCode=${versionCode}`);
