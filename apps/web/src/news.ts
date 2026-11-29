@@ -14,6 +14,21 @@ export const NEWS_SEEN_KEY = 'dnd5e.newsSeen.v1';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: '0.3.0',
+    it: [
+      'Flatpak ora è l\'app desktop nativa (come l\'AppImage): finestra propria, niente browser — multiplayer P2P LAN integrato o server remoto configurabile in Campagna.',
+      'Tema e palette sono ora per-account sulla webapp del server (Docker): il tuo tema non cambia più agli altri utenti dello stesso browser; login e admin seguono il tema dell\'app.',
+      'Icone ridisegnate: tile colorate con il gradiente del tema e allineate al centro, 20 nuove icone e le emoji dell\'interfaccia convertite in icone.',
+      'CI: a ogni release l\'AAB viene caricato automaticamente su Play (traccia test chiusi) e il repo Flatpak viene firmato GPG e pubblicato su GitHub Pages; nuovo workflow Ops per rieseguire job falliti e merge di PR.',
+    ],
+    en: [
+      'Flatpak is now a native desktop app (like the AppImage): its own window, no browser — built-in LAN P2P multiplayer or a remote server configurable in Campaign.',
+      'Theme and palette are now per-account on the server webapp (Docker): your theme no longer changes for other users of the same browser; login and admin follow the app theme.',
+      'Icons reworked: colored tiles use the theme gradient and are centered, 20 new icons, and UI emojis converted to icons.',
+      'CI: on every release the AAB is uploaded automatically to Play (closed testing track) and the Flatpak repo is GPG-signed and published to GitHub Pages; new Ops workflow to rerun failed jobs and merge PRs.',
+    ],
+  },
+  {
     version: '0.2.9',
     it: [
       'Distribuzione: build Flatpak (file singolo + repo OSTree nella release) e installer Windows NSIS (`*-setup.exe`) nella stessa release GitHub.',

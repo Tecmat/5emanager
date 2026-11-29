@@ -2,7 +2,7 @@
 
 Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); le novità vengono mostrate anche in-app al cambio di versione (`apps/web/src/news.ts`).
 
-## [Unreleased]
+## [0.3.0] — 2026-11-29
 
 ### Aggiunto
 - **Upload automatico dell'AAB su Play a ogni release**: job `play-upload` in `.github/workflows/release.yml` + `scripts/play-upload.mjs` (Play Developer API v3 hand-rolled: JWT RS256 via `node:crypto`, nessuna dipendenza nuova). Usa il secret `PLAY_SERVICE_ACCOUNT_JSON`; traccia di default `closed` (test chiusi, overridabile con la repository variable `PLAY_TRACK`), package overridabile con `PLAY_PACKAGE_NAME`. Senza secret o senza keystore Android il job emette solo un notice e non fa fallire la release (l'AAB resta asset della release GitHub).
