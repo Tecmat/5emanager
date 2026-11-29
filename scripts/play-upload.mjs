@@ -90,10 +90,13 @@ async function getAccessToken() {
 
 // URL sovrascrivibili via env solo per test con mock locale (default: produzione)
 const API = (process.env.PLAY_API_BASE || 'https://androidpublisher.googleapis.com/androidpublisher/v3').replace(/\/$/, '');
+// gli upload media (bundle AAB) vanno sull'host /upload/...: sul path normale il server
+// si aspetta JSON e parse il binario -> 400 "Invalid JSON payload"
+const UPLOAD_API = (process.env.PLAY_UPLOAD_API_BASE || 'https://androidpublisher.googleapis.com/upload/androidpublisher/v3').replace(/\/$/, '');
 const TOKEN_URL = process.env.OAUTH_TOKEN_URL || 'https://oauth2.googleapis.com/token';
 
-async function api(token, method, path, body, raw) {
-  const res = await fetch(`${API}/applications/${encodeURIComponent(pkg)}/${path}`, {
+async function api(token, method, path, body, raw, base = API) {
+  const res = await fetch(`${base}/applications/${encodeURIComponent(pkg)}/${path}`, {
     method,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -120,8 +123,8 @@ try {
   editId = edit.id;
   console.log(`Edit creato: ${editId}`);
 
-  // uploadType=media: senza, l'endpoint si aspetta JSON (metadata) e parse il binario come JSON
-  const uploaded = await api(token, 'POST', `edits/${editId}/bundles?uploadType=media`, bytes, true);
+  // upload media: host /upload/ + uploadType=media, body = AAB raw
+  const uploaded = await api(token, 'POST', `edits/${editId}/bundles?uploadType=media`, bytes, true, UPLOAD_API);
   const versionCode = uploaded.versionCode;
   if (!versionCode) throw new Error('upload bundle OK ma versionCode mancante nella risposta');
   console.log(`Bundle caricato: versionCode=${versionCode}`);
