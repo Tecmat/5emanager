@@ -3,8 +3,6 @@
 **Last updated:** 2026-11-25 · **App:** 5e Manager (`com.tecmat.emanager`) · **Developer:** Tecmat
 **Contact:** privacy@tecmat.it — [Security policy](SECURITY.md)
 
-URL pubblica per il Play Console: `https://github.com/Tecmat/5emanager/blob/main/PRIVACY.md`
-
 ## In sintesi
 5e Manager **non raccoglie, non vende e non condivide dati personali con server di terzi**. Non ci sono
 analytics, tracker, pubblicità né SDK di terze parti per la raccolta dati. I dati dell'utente restano **sul
