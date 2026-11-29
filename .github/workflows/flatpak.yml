@@ -41,7 +41,7 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           [ -n "$VERSION" ] || VERSION="dev"
-          flatpak build-bundle flatpak-repo "5emanager-${VERSION}.flatpak" io.github.Tecmat.Manager5e
+          flatpak build-bundle flatpak-repo "5emanager-${VERSION}.flatpak" io.github.Tecmat.Manager5e stable
           tar -czf "5emanager-repo-${VERSION}.tar.gz" -C flatpak-repo .
           ls -la 5emanager-*.flatpak 5emanager-repo-*.tar.gz
 
