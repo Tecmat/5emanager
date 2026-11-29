@@ -2,7 +2,7 @@
 
 Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); le novità vengono mostrate anche in-app al cambio di versione (`apps/web/src/news.ts`).
 
-## [0.2.7] — 2026-11-28
+## [0.2.9] — 2026-11-29
 
 ### Aggiunto
 - **Fix CI**: config NSIS Tauri corretta, flatpak-builder in modalità `--user`, app-id Flatpak valido `io.github.Tecmat.Manager5e` e source `path: ..` (root del repo); runtime Node 22 (estensione SDK node22) e rete abilitata in build (`--share=network` per npm ci); branch OSTree `stable` per remote-add/update standard.
@@ -48,6 +48,7 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 - Sicurezza: rate limit, audit log, hardening HTTPS (`security.txt`, allowlist admin), moderazione.
 - Test: suite vitest (core/server/web) + e2e Playwright in CI; immagini Docker su GHCR.
 
+[0.2.9]: https://github.com/Tecmat/5emanager/releases/tag/v0.2.9
 [0.2.7]: https://github.com/Tecmat/5emanager/releases/tag/v0.2.7
 [0.2.0]: https://github.com/Tecmat/5emanager/releases/tag/v0.2.0
 [0.1.97]: https://github.com/Tecmat/5emanager/releases/tag/v0.1.97

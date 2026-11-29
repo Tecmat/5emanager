@@ -22,12 +22,21 @@ A ogni tag `v*` (e manualmente da Actions → Flatpak → Run workflow) il workf
 flatpak install ./5emanager-0.2.0.flatpak
 flatpak run io.github.Tecmat.Manager5e
 
-# 2) da un repo OSTree (utile per gli aggiornamenti automatici)
-#    pubblica il contenuto di 5emanager-repo-<versione>.tar.gz su un hosting statico
-#    (es. un branch gh-pages del repo), poi:
-flatpak remote-add --if-not-exists --user 5emanager https://<host>/<percorso-repo>/
-flatpak install --user 5emanager io.github.Tecmat.Manager5e
-flatpak update   # aggiornamenti futuri dal repo
+# 2) da un repo OSTree remoto -> aggiornamenti automatici con `flatpak update`
+#    La CI pubblica il repo OSTree sul branch gh-pages (cartella flatpak-repo/),
+#    servito da GitHub Pages (Settings -> Pages -> branch gh-pages). Una volta sola:
+flatpak remote-add --if-not-exists --user 5emanager https://tecmat.github.io/5emanager/flatpak-repo/
+#    Il repo su Pages non è firmato GPG (il trasporto è HTTPS): disattiva la verifica
+#    delle firme di commit e summary, altrimenti remote-ls/install falliscono:
+ostree --repo="$HOME/.local/share/flatpak/repo" config set --group 'remote "5emanager"' gpg-verify false
+ostree --repo="$HOME/.local/share/flatpak/repo" config set --group 'remote "5emanager"' gpg-verify-summary false
+flatpak remote-ls 5emanager
+flatpak install --user 5emanager io.github.Tecmat.Manager5e   # branch 'stable' di default
+#    e a ogni nuova release basta:
+flatpak update
+#
+#    Alternativa senza Pages: scarica 5emanager-repo-<versione>.tar.gz dalla release,
+#    estrailo su un tuo hosting statico e usa quell'URL nel remote-add.
 ```
 
 Variabili utili all'avvio: `DND5E_PORT=3002 emanager` (cambia porta), `emanager --no-browser`
