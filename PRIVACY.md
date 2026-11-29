@@ -8,7 +8,7 @@
 analytics, tracker, pubblicità né SDK di terze parti per la raccolta dati. I dati dell'utente restano **sul
 dispositivo dell'utente** (IndexedDB) o sul **suo server self-hosted**, che l'utente stesso controlla.
 
-## Dati tratados dall'app
+## Dati trattati dall'app
 - **Schede personaggio, campagne, impostazioni**: salvati **solo in locale** sul dispositivo (IndexedDB)
   e, se si effettua il login su un server 5e Manager proprio, **sulla libreria di quel server**
   (sincronizzazione scelta dall'utente). Non vengono inviati a nessun altro server.
