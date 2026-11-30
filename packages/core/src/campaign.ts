@@ -14,6 +14,9 @@ import {
   nextTurn,
   rerollInitiatives,
   setCombatantCondition,
+  setFogRect,
+  clearFog,
+  setLight,
   setMapSize,
   setTemplate,
   setTurnTimer,
@@ -112,6 +115,8 @@ export interface Campaign {
   reminders?: CampaignReminder[];
   /** log eventi di campagna con timestamp (cap 300) */
   events?: CampaignEvent[];
+  /** id dei messaggi chat fissati in cima (solo master; cap 20) */
+  pinned?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -151,6 +156,7 @@ export function migrateCampaign(c: Campaign): Campaign {
     blockedPlayers: c.blockedPlayers ?? [],
     reminders: c.reminders ?? [],
     events: c.events ?? [],
+    pinned: c.pinned ?? [],
   };
 }
 
@@ -196,6 +202,15 @@ let uidCounter = 0;
 export function uid(prefix = 'id'): string {
   uidCounter = (uidCounter + 1) % 1e6;
   return `${prefix}-${Date.now().toString(36)}-${uidCounter.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** duplica una scheda: nuovo id, nome + " (copia)", copia profonda (diario/versioni indipendenti) */
+export function duplicateCharacter(char: Character): Character {
+  const copy = JSON.parse(JSON.stringify(char)) as Character;
+  copy.id = uid('ch');
+  copy.name = `${char.name} (copia)`.slice(0, 60);
+  copy.updatedAt = new Date().toISOString();
+  return copy;
 }
 
 export type ClientAction =
@@ -250,7 +265,15 @@ export type ClientAction =
   /** mappa tattica: sposta il token di un combattente (master sempre, PG sul proprio turno) */
   | { kind: 'moveToken'; targetId: string; x: number; y: number }
   /** mappa tattica: ridimensiona la griglia (solo master) */
-  | { kind: 'setMapSize'; cols: number; rows: number };
+  | { kind: 'setMapSize'; cols: number; rows: number }
+  /** mappa tattica: copre/scopre la nebbia su un rettangolo di celle (solo master) */
+  | { kind: 'setFogRect'; x0: number; y0: number; x1: number; y1: number; on: boolean }
+  /** mappa tattica: rimuove tutta la nebbia (solo master) */
+  | { kind: 'clearFog' }
+  /** mappa tattica: raggio di luce di un token in celle (solo master; 0 = toglie) */
+  | { kind: 'setLight'; tokenId: string; cells: number }
+  /** chat: fissa/sfissa un messaggio in cima (solo master) */
+  | { kind: 'pinChat'; id: string; on: boolean };
 
 const EVENT_MAX = 300;
 
@@ -281,6 +304,10 @@ function eventFor(c: Campaign, playerId: string, action: ClientAction): { kind: 
     case 'toggleReminder': return { kind: 'reminder', text: `${who} ${action.on ? 'riattiva' : 'sospende'} un promemoria${remPlayer ? ` di ${remPlayer}` : ''}` };
     case 'deleteReminder': return { kind: 'reminder', text: `${who} elimina un promemoria${remPlayer ? ` di ${remPlayer}` : ''}` };
     case 'leave': return { kind: 'player', text: `${who} esce dalla campagna` };
+    case 'setFogRect': return { kind: 'map', text: `${who} ${action.on ? 'copre con la nebbia' : 'scopre'} un\'area della mappa (${Math.abs(action.x1 - action.x0) + 1}×${Math.abs(action.y1 - action.y0) + 1})` };
+    case 'clearFog': return { kind: 'map', text: `${who} rimuove tutta la nebbia dalla mappa` };
+    case 'setLight': return { kind: 'map', text: `${who} imposta la luce a ${action.cells > 0 ? `${action.cells} celle` : 'spenta'} su un token` };
+    case 'pinChat': return { kind: 'chat', text: `${who} ${action.on ? 'fissa' : 'sfissa'} un messaggio in chat` };
     default: return null;
   }
 }
@@ -323,6 +350,38 @@ function applyCampaignActionInner(c: Campaign, playerId: string, reg: Registry, 
     case 'leave':
       c.players = c.players.filter((x) => x.id !== playerId);
       return [c];
+
+    case 'setFogRect': {
+      if (!isMaster) return [c, 'Solo il master può gestire la nebbia della mappa'];
+      if (!c.combat) return [c, 'Nessun combattimento in corso'];
+      c.combat = setFogRect(c.combat, action.x0, action.y0, action.x1, action.y1, action.on);
+      return [c];
+    }
+
+    case 'clearFog': {
+      if (!isMaster) return [c, 'Solo il master può pulire la nebbia'];
+      if (!c.combat) return [c, 'Nessun combattimento in corso'];
+      c.combat = clearFog(c.combat);
+      return [c];
+    }
+
+    case 'setLight': {
+      if (!isMaster) return [c, 'Solo il master può impostare le luci'];
+      if (!c.combat) return [c, 'Nessun combattimento in corso'];
+      if (!c.combat.combatants.some((cb) => cb.id === action.tokenId)) return [c, 'Combattente non trovato'];
+      c.combat = setLight(c.combat, action.tokenId, action.cells);
+      return [c];
+    }
+
+    case 'pinChat': {
+      if (!isMaster) return [c, 'Solo il master può fissare i messaggi'];
+      if (!(c.chat ?? []).some((m) => m.id === action.id)) return [c, 'Messaggio non trovato'];
+      const set = new Set(c.pinned ?? []);
+      if (action.on) set.add(action.id);
+      else set.delete(action.id);
+      c.pinned = [...set].filter((id) => (c.chat ?? []).some((m) => m.id === id)).slice(-20);
+      return [c];
+    }
 
     case 'setReminder': {
       if (!isMaster) return [c, 'Solo il master può impostare i promemoria'];

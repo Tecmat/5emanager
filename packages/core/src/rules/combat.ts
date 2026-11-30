@@ -52,10 +52,55 @@ export interface TacticalMap {
   cols: number;
   rows: number;
   tokens: Record<string, MapToken>;
-}
+  /** fog of war: chiave "x,y" -> true se la cella è coperta (i giocatori non la vedono) */
+  fog?: Record<string, true>;
+  /** raggio di luce/visione per token: tokenId -> numero di celle */
+  lights?: Record<string, number>;
+} 
 
 export const DEFAULT_MAP_COLS = 16;
 export const DEFAULT_MAP_ROWS = 12;
+
+export const fogKey = (x: number, y: number) => `${x},${y}`;
+
+/** true se la cella (x,y) è coperta dalla nebbia */
+export function fogAt(c: CombatState, x: number, y: number): boolean {
+  return !!c.map?.fog?.[fogKey(x, y)];
+}
+
+/** copre/scopre la nebbia su un rettangolo di celle (inclusivo, clampato alla griglia) */
+export function setFogRect(c: CombatState, x0: number, y0: number, x1: number, y1: number, on: boolean): CombatState {
+  const m = ensureMap(c).map!;
+  const fog = { ...(m.fog ?? {}) };
+  const xa = Math.max(0, Math.min(x0, x1));
+  const xb = Math.min(m.cols - 1, Math.max(x0, x1));
+  const ya = Math.max(0, Math.min(y0, y1));
+  const yb = Math.min(m.rows - 1, Math.max(y0, y1));
+  for (let x = xa; x <= xb; x++) {
+    for (let y = ya; y <= yb; y++) {
+      const k = fogKey(x, y);
+      if (on) fog[k] = true;
+      else delete fog[k];
+    }
+  }
+  return { ...c, map: { ...m, fog } };
+}
+
+/** rimuove tutta la nebbia */
+export function clearFog(c: CombatState): CombatState {
+  const m = ensureMap(c).map!;
+  return { ...c, map: { ...m, fog: {} } };
+}
+
+/** imposta il raggio di luce di un token (0 = lo toglie); clamp 1..20 celle */
+export function setLight(c: CombatState, tokenId: string, cells: number): CombatState {
+  const m = ensureMap(c).map!;
+  const lights = { ...(m.lights ?? {}) };
+  const n = Math.round(cells);
+  if (n > 0) lights[tokenId] = Math.max(1, Math.min(20, n));
+  else delete lights[tokenId];
+  return { ...c, map: { ...m, lights } };
+}
 
 /** un tiro registrato nello storico del combattimento (persistente per tutta la durata del combattimento) */
 export interface CombatRoll {
