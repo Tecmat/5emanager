@@ -178,6 +178,28 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
     const iv = setInterval(() => setRemNowMs(Date.now()), 10000);
     return () => clearInterval(iv);
   }, []);
+  // chiave dei promemoria propri "in scadenza" (dipende da conn/remNowMs; l'effect DEVE stare in cima,
+  // prima di ogni early-return: React vieta hook condizionali)
+  const remDueKey =
+    conn.phase === 'online'
+      ? (conn.campaign.reminders ?? [])
+          .filter((r) => r.playerId === conn.you.id && r.active && !r.notified && new Date(r.at).getTime() <= remNowMs)
+          .map((r) => r.id)
+          .join(',')
+      : '';
+  // notifica di sistema quando scatta un promemoria proprio (se i permessi sono concessi)
+  useEffect(() => {
+    if (conn.phase !== 'online') return;
+    for (const r of conn.campaign.reminders ?? []) {
+      if (r.playerId !== conn.you.id || !r.active || r.notified || new Date(r.at).getTime() > remNowMs) continue;
+      if (notifiedRemRef.current.has(r.id)) continue;
+      notifiedRemRef.current.add(r.id);
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try { new Notification(t('cg.remNotifTitle', 'Promemoria di campagna'), { body: r.text }); } catch { /* noop */ }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remDueKey]);
   const [soundOn, setSoundOn] = useState(() => {
     try { return localStorage.getItem('dnd5e.turnSound') !== 'off'; } catch { return true; }
   });
@@ -1375,18 +1397,6 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
   const reminders = campaign.reminders ?? [];
   const myReminders = reminders.filter((r) => r.playerId === you.id);
   const dueReminders = myReminders.filter((r) => r.active && !r.notified && new Date(r.at).getTime() <= remNowMs);
-  const dueKey = dueReminders.map((r) => r.id).join(',');
-  // notifica di sistema quando scatta un promemoria proprio (se i permessi sono concessi)
-  useEffect(() => {
-    for (const r of dueReminders) {
-      if (notifiedRemRef.current.has(r.id)) continue;
-      notifiedRemRef.current.add(r.id);
-      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try { new Notification(t('cg.remNotifTitle', 'Promemoria di campagna'), { body: r.text }); } catch { /* noop */ }
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dueKey]);
 
   return (
     <div className="grid">
