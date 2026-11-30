@@ -38,6 +38,10 @@ export default function TacticalMap({
   const [view, setView] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ d0: number; v0: { x: number; y: number; w: number; h: number }; mid0: { x: number; y: number } } | null>(null);
+  // pan dello sfondo: parte solo dopo una soglia di trascinamento (i click non muovono la mappa)
+  const panArmed = useRef<{ id: number; x: number; y: number } | null>(null);
+  const panning = useRef(false);
+  const PAN_THRESHOLD_PX = 6;
 
   // reset della vista quando cambia la dimensione della griglia
   useEffect(() => { setView(null); }, [W, H]);
@@ -103,10 +107,15 @@ export default function TacticalMap({
         onPointerDown={(e) => {
           svgRef.current?.setPointerCapture?.(e.pointerId);
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          // nota: il pointerdown sui token fa stopPropagation, quindi qui arriva solo lo sfondo
+          panArmed.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          panning.current = false;
           if (pointers.current.size === 2) {
             // due dita: pinch-zoom + pan, niente più trascinamento token
             setDrag(null);
             setGhost(null);
+            panArmed.current = null;
+            panning.current = false;
             const [a, b] = [...pointers.current.values()];
             pinch.current = {
               d0: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
@@ -145,15 +154,21 @@ export default function TacticalMap({
             if (cell) setGhost({ id: drag, ...cell });
             return;
           }
-          // un dito sullo sfondo: pan della vista
+          // un dito sullo sfondo: pan della vista SOLO se zoomata e solo dopo aver trascinato
+          // oltre la soglia (altrimenti è un click e la mappa non si muove col mouse)
           if (prev && pointers.current.size === 1) {
+            if (!view) return; // vista intera: niente pan
+            const armed = panArmed.current;
+            if (armed && armed.id === e.pointerId && !panning.current) {
+              if (Math.hypot(e.clientX - armed.x, e.clientY - armed.y) < PAN_THRESHOLD_PX) return;
+              panning.current = true;
+            }
             const svg = svgRef.current;
             if (!svg) return;
             const rect = svg.getBoundingClientRect();
             const f = curView.w / rect.width;
             const dx = (e.clientX - prev.x) * f;
             const dy = (e.clientY - prev.y) * f;
-            if (Math.abs(dx) + Math.abs(dy) < 0.5 && !view) return; // non zoommato: niente pan
             setView({
               x: Math.max(-W / 2, Math.min(W, curView.x - dx)),
               y: Math.max(-H / 2, Math.min(H, curView.y - dy)),
@@ -165,6 +180,7 @@ export default function TacticalMap({
         onPointerUp={(e) => {
           pointers.current.delete(e.pointerId);
           if (pointers.current.size < 2) pinch.current = null;
+          if (panArmed.current?.id === e.pointerId) { panArmed.current = null; panning.current = false; }
           if (drag) {
             const cell = cellFromEvent(e);
             if (cell) onMove(drag, cell.x, cell.y);
@@ -175,6 +191,7 @@ export default function TacticalMap({
         onPointerCancel={(e) => {
           pointers.current.delete(e.pointerId);
           if (pointers.current.size < 2) pinch.current = null;
+          if (panArmed.current?.id === e.pointerId) { panArmed.current = null; panning.current = false; }
           if (drag) { setDrag(null); setGhost(null); }
         }}
       >
@@ -194,6 +211,7 @@ export default function TacticalMap({
               onPointerDown={(e) => {
                 if (!movable) return;
                 e.preventDefault();
+                e.stopPropagation(); // il trascinamento del token non deve attivare il pan dello sfondo
                 (e.target as Element).setPointerCapture?.(e.pointerId);
                 setDrag(cb.id);
               }}
@@ -211,7 +229,7 @@ export default function TacticalMap({
         })}
       </svg>
       <div className="row" style={{ marginTop: 4, fontSize: 12, color: 'var(--muted)', flexWrap: 'wrap', gap: 8 }}>
-        <span>{t('cb.mapHint', '1 cella = 5 ft · trascina i token · pizzica/rotella per zoom · un dito per spostare la vista')}</span>
+        <span>{t('cb.mapHint', '1 cella = 5 ft · trascina i token per muoverli · rotella/pizzica per zoom · trascina lo sfondo (a mappa zoomata) per spostare la vista')}</span>
         {view && (
           <button onClick={() => setView(null)} title={t('cb.mapReset', 'Torna alla vista intera della mappa')} style={{ fontSize: 12, padding: '2px 8px' }}>
             ⟲ {t('cb.mapResetBtn', 'vista intera')}
