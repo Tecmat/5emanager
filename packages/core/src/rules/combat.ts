@@ -97,6 +97,15 @@ export interface CombatState {
 }
 
 /** crea la mappa di default e mette i combattenti senza token in posizioni a griglia */
+/**
+ * misura su griglia tra due celle: conta le celle con il movimento "a re" (Chebyshev,
+ * come si muove su una griglia 5e) e le traduce in piedi (1 cella = 5 ft).
+ */
+export function measureCells(ax: number, ay: number, bx: number, by: number): { cells: number; ft: number } {
+  const cells = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+  return { cells, ft: cells * 5 };
+}
+
 export function ensureMap(c: CombatState): CombatState {
   if (c.map) return c;
   const cols = DEFAULT_MAP_COLS;

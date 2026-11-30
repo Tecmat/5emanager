@@ -2,9 +2,9 @@ import type { ReactElement } from 'react';
 import {
   ArrowLeft, Backpack, Bell, BookOpen, Camera, Check, Clock, Cloud, Coins, Dices, DoorOpen, Download,
   Eye, FlaskConical, Globe, Hand, Heart, Home, Key, Lock, Mail, Map as MapIcon, MapPin, Monitor, Moon,
-  Pencil, Play, Plus, QrCode, Radar, RefreshCw, Save, ScrollText, Search, Send, Settings, Shield,
-  Signal, Skull, Sparkles, Star, Sun, Swords, TriangleAlert, Undo2, User, Users, Volume2, VolumeX,
-  Wand2, Wifi, WifiOff, X,
+  Pencil, Play, Plus, QrCode, Radar, RefreshCw, Ruler, Save, ScrollText, Search, Send, Settings,
+  Shield, Signal, Skull, Sparkles, Star, Sun, Swords, TriangleAlert, Undo2, User, Users, Volume2,
+  VolumeX, Wand2, Wifi, WifiOff, X,
   type LucideIcon,
 } from 'lucide-react';
 import { useUISettings } from './uiSettings.js';
@@ -62,7 +62,8 @@ export type IconName =
   | 'camera'
   | 'gear'
   | 'volume'
-  | 'mute';
+  | 'mute'
+  | 'ruler';
 
 const PATHS: Record<IconName, ReactElement> = {
   home: (
@@ -421,6 +422,14 @@ const PATHS: Record<IconName, ReactElement> = {
       <path d="m21 9-6 6" />
     </>
   ),
+  ruler: (
+    <>
+      <path d="M3 17.5 17.5 3 21 6.5 6.5 21 3 17.5Z" />
+      <path d="m8 13 1.8 1.8" />
+      <path d="m11 10 1.8 1.8" />
+      <path d="m14 7 1.8 1.8" />
+    </>
+  ),
 };
 
 /** set di icone open source Lucide (licenza ISC — vedi README, sezione Licenze) */
@@ -496,7 +505,7 @@ const LUCIDE: Record<IconName, LucideIcon> = {
   shield: Shield, skull: Skull, clock: Clock, star: Star, warn: TriangleAlert, sparkles: Sparkles,
   cloud: Cloud, mail: Mail, send: Send, download: Download, coins: Coins, hand: Hand, pin: MapPin,
   heart: Heart, scroll: ScrollText,
-  camera: Camera, gear: Settings, volume: Volume2, mute: VolumeX,
+  camera: Camera, gear: Settings, volume: Volume2, mute: VolumeX, ruler: Ruler,
 };
 
 

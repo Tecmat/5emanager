@@ -4,7 +4,11 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Corretto
+- **Mappa tattica che si muoveva col mouse**: il pan dello sfondo ora parte solo sulla vista zoomata e solo dopo aver trascinato oltre una soglia di 6 px (i click non spostano più nulla); il trascinamento di un token non attiva più il pan (stopPropagation). Hint aggiornato.
+
 ### Aggiunto
+- **Righello di misura sulla mappa tattica**: pulsante "Misura" — clicca (o trascina su) due celle e vedi la distanza in celle e piedi (movimento a re, 1 cella = 5 ft, helper `measureCells` nel core con test). La misura resta visibile finché non la cancelli; in modalità misura lo sfondo non fa pan.
 - **Diario di sessione tipizzato**: ogni voce ha un tipo (`sessione`, `combattimento`, `nota`, `ricompensa`, `level-up`, `altro`) con badge icona in scheda, selettore del tipo in fase di scrittura e filtro per tipo. Le voci automatiche prendono il tipo giusto (XP → ricompensa, danni/cure/tsm/incantesimi → combattimento, level-up → level-up, riposo breve → sessione); le vecchie voci senza tipo restano valide.
 - **Promemoria di campagna gestiti dal master**: il master imposta un promemoria (data/ora + testo) per ogni giocatore, può sospenderlo/riattivarlo o eliminarlo; il giocatore vede i propri promemoria, con banner e notifica di sistema alla scadenza, e può segnarli come visti. Sincronizzati via WS a tutta la campagna e salvati dal server.
 - **Log eventi di campagna con timestamp**: le azioni rilevanti (combattimento, XP/PF del master, espulsioni/blocchi/segnalazioni, promemoria, uscite) vengono registrate in `campaign.events` con timestamp ISO (cap 300).

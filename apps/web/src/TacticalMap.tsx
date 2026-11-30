@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CombatState, Combatant } from '@dnd5e/core';
-import { ensureMap } from '@dnd5e/core';
+import { ensureMap, measureCells } from '@dnd5e/core';
 import { useStore } from './store.js';
+import Icon from './icons.js';
 
 /**
  * Mappa tattica del combattimento: griglia cols x rows (1 cella = 5 ft) con un token
@@ -26,7 +27,7 @@ export default function TacticalMap({
   canResize?: boolean;
   currentTurnId?: string;
 }) {
-  const { t } = useStore();
+  const { t, tf } = useStore();
   const m = ensureMap(combat).map!;
   const c = cellPx;
   const W = m.cols * c;
@@ -42,6 +43,9 @@ export default function TacticalMap({
   const panArmed = useRef<{ id: number; x: number; y: number } | null>(null);
   const panning = useRef(false);
   const PAN_THRESHOLD_PX = 6;
+  // righello di misura: click su due celle (o trascina) -> distanza in celle/ft
+  const [measureMode, setMeasureMode] = useState(false);
+  const [measure, setMeasure] = useState<{ from: { x: number; y: number }; to: { x: number; y: number } } | null>(null);
 
   // reset della vista quando cambia la dimensione della griglia
   useEffect(() => { setView(null); }, [W, H]);
@@ -108,8 +112,15 @@ export default function TacticalMap({
           svgRef.current?.setPointerCapture?.(e.pointerId);
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           // nota: il pointerdown sui token fa stopPropagation, quindi qui arriva solo lo sfondo
-          panArmed.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-          panning.current = false;
+          if (measureMode) {
+            const cell = cellFromEvent(e);
+            if (cell) setMeasure({ from: cell, to: cell });
+            panArmed.current = null;
+            panning.current = false;
+          } else {
+            panArmed.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+            panning.current = false;
+          }
           if (pointers.current.size === 2) {
             // due dita: pinch-zoom + pan, niente più trascinamento token
             setDrag(null);
@@ -154,6 +165,14 @@ export default function TacticalMap({
             if (cell) setGhost({ id: drag, ...cell });
             return;
           }
+          // righello: aggiorna la seconda cella mentre muovi
+          if (measureMode) {
+            if (measure) {
+              const cell = cellFromEvent(e);
+              if (cell) setMeasure((mm) => (mm ? { ...mm, to: cell } : mm));
+            }
+            return;
+          }
           // un dito sullo sfondo: pan della vista SOLO se zoomata e solo dopo aver trascinato
           // oltre la soglia (altrimenti è un click e la mappa non si muove col mouse)
           if (prev && pointers.current.size === 1) {
@@ -196,6 +215,22 @@ export default function TacticalMap({
         }}
       >
         {lines}
+        {measure && (() => {
+          const f = { x: measure.from.x * c + c / 2, y: measure.from.y * c + c / 2 };
+          const e2 = { x: measure.to.x * c + c / 2, y: measure.to.y * c + c / 2 };
+          const { cells, ft } = measureCells(measure.from.x, measure.from.y, measure.to.x, measure.to.y);
+          return (
+            <g pointerEvents="none">
+              <line x1={f.x} y1={f.y} x2={e2.x} y2={e2.y} stroke="var(--accent)" strokeWidth={2} strokeDasharray="6 4" />
+              <circle cx={f.x} cy={f.y} r={4} fill="var(--accent)" />
+              <circle cx={e2.x} cy={e2.y} r={4} fill="var(--accent)" />
+              <text x={(f.x + e2.x) / 2} y={(f.y + e2.y) / 2 - 7} textAnchor="middle" fontSize={13} fontWeight="bold"
+                fill="var(--accent)" stroke="var(--panel)" strokeWidth={4} paintOrder="stroke">
+                {tf('cb.measureCells', '{cells} celle · {ft} ft', { cells, ft })}
+              </text>
+            </g>
+          );
+        })()}
         {combat.combatants.map((cb) => {
           const t = ghost?.id === cb.id ? ghost : tokenOf(cb);
           const cx = t.x * c + c / 2;
@@ -230,6 +265,20 @@ export default function TacticalMap({
       </svg>
       <div className="row" style={{ marginTop: 4, fontSize: 12, color: 'var(--muted)', flexWrap: 'wrap', gap: 8 }}>
         <span>{t('cb.mapHint', '1 cella = 5 ft · trascina i token per muoverli · rotella/pizzica per zoom · trascina lo sfondo (a mappa zoomata) per spostare la vista')}</span>
+        <button
+          onClick={() => { const next = !measureMode; setMeasureMode(next); if (!next) setMeasure(null); }}
+          title={t('cb.measureTitle', 'Righello di misura: clicca (o trascina su) due celle per vedere la distanza in celle e piedi')}
+          className={measureMode ? 'primary' : undefined}
+          style={{ fontSize: 12, padding: '2px 8px' }}
+          aria-pressed={measureMode}
+        >
+          <Icon name="ruler" size={12} /> {t('cb.measure', 'Misura')}
+        </button>
+        {measure && (
+          <button onClick={() => setMeasure(null)} title={t('cb.measureClearTitle', 'Cancella la misura mostrata')} style={{ fontSize: 12, padding: '2px 8px' }}>
+            <Icon name="x" size={12} /> {t('cb.measureClear', 'Cancella misura')}
+          </button>
+        )}
         {view && (
           <button onClick={() => setView(null)} title={t('cb.mapReset', 'Torna alla vista intera della mappa')} style={{ fontSize: 12, padding: '2px 8px' }}>
             ⟲ {t('cb.mapResetBtn', 'vista intera')}

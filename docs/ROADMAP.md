@@ -63,6 +63,8 @@ Prossimo blocco di lavoro, in ordine di valore/costo. Ogni voce indica dove si i
 - ✅ **Campagna: promemoria master per giocatore** (Unreleased): set/sospendi/riattiva/elimina dal master, banner + notifica al giocatore alla scadenza, dismiss "Ho visto"
 - ✅ **Log eventi campagna con timestamp + export Markdown** (Unreleased): `campaign.events` (cap 300) + pulsante "Esporta diario (Markdown)" con note/eventi/chat/log/statistiche
 - ✅ **Condizioni con durata in round scelta dall'UI** (Unreleased): input round nel selettore condizioni (prima hardcoded 2)
+- ✅ **Fix pan mappa col mouse** (Unreleased): pan solo zoomato + soglia 6px; token stopPropagation — la mappa non segue più il mouse sui click
+- ✅ **Righello di misura sulla mappa** (Unreleased): modalità "Misura", distanza in celle/ft (Chebyshev × 5 ft) con `measureCells` in core + test
 - ✅ **Versionamento delle schede** (v0.2.0): snapshot persistenti per scheda (auto max 1/ora, manuali con etichetta, automatico prima del level-up) + ripristino/elimina — `versions.ts`, `VersionsCard.tsx`, hook in `store.tsx`
 - ✅ **E2E multiplayer** (v0.2.0): server di gioco in CI (porta 3999) + host via UI e player via WS: join, scheda, XP del master — `e2e/multiplayer.spec.ts`, `playwright.config.ts`
 - ✅ **Audit dati SRD in CI** (v0.2.0): validazione completa + conteggi (12 classi, ≥3 archetipi/classe, ≥100 incantesimi) — `packages/data-srd/test/audit.test.ts`
