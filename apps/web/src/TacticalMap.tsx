@@ -18,6 +18,9 @@ export default function TacticalMap({
   onResize,
   canResize = false,
   currentTurnId,
+  isMasterView = true,
+  onFogRect,
+  onClearFog,
 }: {
   combat: CombatState;
   canMove: (tokenId: string) => boolean;
@@ -26,6 +29,11 @@ export default function TacticalMap({
   onResize?: (cols: number, rows: number) => void;
   canResize?: boolean;
   currentTurnId?: string;
+  /** true se chi guarda è il master (vede la nebbia semitrasparente, non coprente) */
+  isMasterView?: boolean;
+  /** se presente (master online), abilita la modalità nebbia: trascina un rettangolo per coprire/scoprire */
+  onFogRect?: (x0: number, y0: number, x1: number, y1: number, on: boolean) => void;
+  onClearFog?: () => void;
 }) {
   const { t, tf } = useStore();
   const m = ensureMap(combat).map!;
@@ -46,6 +54,9 @@ export default function TacticalMap({
   // righello di misura: click su due celle (o trascina) -> distanza in celle/ft
   const [measureMode, setMeasureMode] = useState(false);
   const [measure, setMeasure] = useState<{ from: { x: number; y: number }; to: { x: number; y: number } } | null>(null);
+  // fog of war (solo master): 'cover' = copri con nebbia, 'reveal' = scopri, '' = disattivata
+  const [fogMode, setFogMode] = useState<'' | 'cover' | 'reveal'>('');
+  const [fogDrag, setFogDrag] = useState<{ from: { x: number; y: number }; to: { x: number; y: number } } | null>(null);
 
   // reset della vista quando cambia la dimensione della griglia
   useEffect(() => { setView(null); }, [W, H]);
@@ -112,7 +123,12 @@ export default function TacticalMap({
           svgRef.current?.setPointerCapture?.(e.pointerId);
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           // nota: il pointerdown sui token fa stopPropagation, quindi qui arriva solo lo sfondo
-          if (measureMode) {
+          if (fogMode && onFogRect) {
+            const cell = cellFromEvent(e);
+            if (cell) setFogDrag({ from: cell, to: cell });
+            panArmed.current = null;
+            panning.current = false;
+          } else if (measureMode) {
             const cell = cellFromEvent(e);
             if (cell) setMeasure({ from: cell, to: cell });
             panArmed.current = null;
@@ -173,6 +189,12 @@ export default function TacticalMap({
             }
             return;
           }
+          // nebbia: aggiorna il rettangolo mentre trascini
+          if (fogDrag) {
+            const cell = cellFromEvent(e);
+            if (cell) setFogDrag((fd) => (fd ? { ...fd, to: cell } : fd));
+            return;
+          }
           // un dito sullo sfondo: pan della vista SOLO se zoomata e solo dopo aver trascinato
           // oltre la soglia (altrimenti è un click e la mappa non si muove col mouse)
           if (prev && pointers.current.size === 1) {
@@ -200,6 +222,10 @@ export default function TacticalMap({
           pointers.current.delete(e.pointerId);
           if (pointers.current.size < 2) pinch.current = null;
           if (panArmed.current?.id === e.pointerId) { panArmed.current = null; panning.current = false; }
+          if (fogDrag && onFogRect) {
+            onFogRect(fogDrag.from.x, fogDrag.from.y, fogDrag.to.x, fogDrag.to.y, fogMode === 'cover');
+            setFogDrag(null);
+          }
           if (drag) {
             const cell = cellFromEvent(e);
             if (cell) onMove(drag, cell.x, cell.y);
@@ -262,6 +288,35 @@ export default function TacticalMap({
             </g>
           );
         })}
+        {/* raggi di luce dei token (sotto la nebbia) */}
+        {combat.combatants.map((cb) => {
+          const r = m.lights?.[cb.id];
+          if (!r) return null;
+          const t = m.tokens[cb.id] ?? { x: 0, y: 0 };
+          const cx = t.x * c + c / 2;
+          const cy = t.y * c + c / 2;
+          return <circle key={'li' + cb.id} cx={cx} cy={cy} r={r * c} fill="var(--accent)" fillOpacity={0.10} stroke="var(--accent)" strokeOpacity={0.45} strokeWidth={1.5} strokeDasharray="5 4" pointerEvents="none" />;
+        })}
+        {/* nebbia: per i giocatori copre i token; per il master è semitrasparente */}
+        {Object.keys(m.fog ?? {}).map((k) => {
+          const [fx, fy] = k.split(',').map(Number);
+          return (
+            <rect key={'fog' + k} x={fx * c} y={fy * c} width={c} height={c}
+              fill={isMasterView ? 'var(--panel)' : '#000'}
+              fillOpacity={isMasterView ? 0.55 : 0.82}
+              stroke="var(--muted)" strokeOpacity={0.4} strokeDasharray="3 3"
+              pointerEvents="none" />
+          );
+        })}
+        {fogDrag && (() => {
+          const x0 = Math.min(fogDrag.from.x, fogDrag.to.x), x1 = Math.max(fogDrag.from.x, fogDrag.to.x);
+          const y0 = Math.min(fogDrag.from.y, fogDrag.to.y), y1 = Math.max(fogDrag.from.y, fogDrag.to.y);
+          return (
+            <rect x={x0 * c} y={y0 * c} width={(x1 - x0 + 1) * c} height={(y1 - y0 + 1) * c}
+              fill="var(--accent)" fillOpacity={fogMode === 'cover' ? 0.25 : 0.08}
+              stroke="var(--accent)" strokeWidth={2} strokeDasharray="6 4" pointerEvents="none" />
+          );
+        })()}
       </svg>
       <div className="row" style={{ marginTop: 4, fontSize: 12, color: 'var(--muted)', flexWrap: 'wrap', gap: 8 }}>
         <span>{t('cb.mapHint', '1 cella = 5 ft · trascina i token per muoverli · rotella/pizzica per zoom · trascina lo sfondo (a mappa zoomata) per spostare la vista')}</span>
@@ -278,6 +333,33 @@ export default function TacticalMap({
           <button onClick={() => setMeasure(null)} title={t('cb.measureClearTitle', 'Cancella la misura mostrata')} style={{ fontSize: 12, padding: '2px 8px' }}>
             <Icon name="x" size={12} /> {t('cb.measureClear', 'Cancella misura')}
           </button>
+        )}
+        {onFogRect && (
+          <>
+            <button
+              onClick={() => setFogMode((v) => (v === 'cover' ? '' : 'cover'))}
+              className={fogMode === 'cover' ? 'primary' : undefined}
+              title={t('cb.fogCoverTitle', 'Nebbia: trascina un rettangolo sulla mappa per coprire le celle (i giocatori non vedranno dentro)')}
+              style={{ fontSize: 12, padding: '2px 8px' }}
+              aria-pressed={fogMode === 'cover'}
+            >
+              <Icon name="cloud" size={12} /> {t('cb.fogCover', 'Copri')}
+            </button>
+            <button
+              onClick={() => setFogMode((v) => (v === 'reveal' ? '' : 'reveal'))}
+              className={fogMode === 'reveal' ? 'primary' : undefined}
+              title={t('cb.fogRevealTitle', 'Scopro: trascina un rettangolo per togliere la nebbia')}
+              style={{ fontSize: 12, padding: '2px 8px' }}
+              aria-pressed={fogMode === 'reveal'}
+            >
+              <Icon name="sun" size={12} /> {t('cb.fogReveal', 'Scopri')}
+            </button>
+            {onClearFog && (
+              <button onClick={onClearFog} title={t('cb.fogClearTitle', 'Rimuovi tutta la nebbia dalla mappa')} style={{ fontSize: 12, padding: '2px 8px' }}>
+                {t('cb.fogClear', 'Pulisci nebbia')}
+              </button>
+            )}
+          </>
         )}
         {view && (
           <button onClick={() => setView(null)} title={t('cb.mapReset', 'Torna alla vista intera della mappa')} style={{ fontSize: 12, padding: '2px 8px' }}>

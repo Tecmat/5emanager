@@ -1660,12 +1660,12 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
           <h3>{t('cg.dmScreen', '🖥 Schermo del master')}</h3>
           <table>
             <thead>
-              <tr><th>{t('cg.thPlayer', 'Giocatore')}</th><th>{t('cg.thChar', 'PG')}</th><th>{t('cg.thLevel', 'Liv')}</th><th>{t('cg.thHp', 'PF')}</th><th>{t('cg.thAc', 'CA')}</th><th>{t('cg.thPassPerc', 'Percez. passiva')}</th><th>{t('cg.thPassIns', 'Intuizione passiva')}</th><th>{t('cg.thCond', 'Condizioni')}</th></tr>
+              <tr><th>{t('cg.thPlayer', 'Giocatore')}</th><th>{t('cg.thChar', 'PG')}</th><th>{t('cg.thLevel', 'Liv')}</th><th>{t('cg.thHp', 'PF')}</th><th>{t('cg.thAc', 'CA')}</th><th>{t('cg.thPassPerc', 'Percez. passiva')}</th><th>{t('cg.thPassIns', 'Intuizione passiva')}</th><th>{t('cg.thCond', 'Condizioni')}</th><th title={t('cg.thLightTitle', 'Raggio di luce/visione del token sulla mappa, in celle (0 = spento)')}>{t('cg.thLight', 'Luce')}</th></tr>
             </thead>
             <tbody>
               {campaign.players.map((p) => {
                 const ch = campaign.characters[p.id];
-                if (!ch) return <tr key={p.id}><td>{p.name}{p.online === false ? ` 🔌 ${t('cg.offline', 'disconnesso')}` : ''}</td><td className="muted" colSpan={7}>{t('cg.noSheet', 'senza scheda')}</td></tr>;
+                if (!ch) return <tr key={p.id}><td>{p.name}{p.online === false ? ` 🔌 ${t('cg.offline', 'disconnesso')}` : ''}</td><td className="muted" colSpan={8}>{t('cg.noSheet', 'senza scheda')}</td></tr>;
                 return (
                   <tr key={p.id}>
                     <td>
@@ -1679,6 +1679,13 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
                     <td>{passivePerception(ch)}</td>
                     <td>{passiveInsight(ch)}</td>
                     <td>{ch.conditions.map((cd) => <span key={cd} className="tag custom">{CONDITIONS.find((x) => x.id === cd)?.name ?? cd}</span>)}{ch.exhaustion > 0 && <span className="tag custom">{tf('cg.exhaustionTag', 'esaurimento {n}', { n: ch.exhaustion })}</span>}</td>
+                    <td>
+                      <input type="number" min={0} max={20} style={{ width: 48 }}
+                        value={combat?.map?.lights?.[ch.id] ?? 0}
+                        title={t('cg.lightTitle', 'Raggio di luce del token sulla mappa (celle da 5 ft); 0 = spento')}
+                        onChange={(e) => act({ kind: 'setLight', tokenId: ch.id, cells: Math.max(0, Math.min(20, Number(e.target.value) || 0)) })}
+                      />
+                    </td>
                   </tr>
                 );
               })}
@@ -2081,6 +2088,9 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
               onMove={(id, x, y) => act({ kind: 'moveToken', targetId: id, x, y })}
               canResize={isMaster}
               onResize={(cols, rows) => act({ kind: 'setMapSize', cols, rows })}
+              isMasterView={isMaster}
+              onFogRect={isMaster ? (x0, y0, x1, y1, on) => act({ kind: 'setFogRect', x0, y0, x1, y1, on }) : undefined}
+              onClearFog={isMaster ? () => act({ kind: 'clearFog' }) : undefined}
             />
           </div>
 
@@ -2153,6 +2163,14 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
       <div className="card">
         <h3>💬 {t('cg.chatTitle', 'Chat di campagna')}</h3>
         <div className="chat-box">
+          {(campaign.pinned ?? []).map((pid) => (campaign.chat ?? []).find((m) => m.id === pid)).filter((m): m is NonNullable<typeof m> => !!m).map((m) => (
+            <div key={'pin' + m.id} className="chat-msg" style={{ borderLeft: '3px solid var(--accent)' }}>
+              <b><Icon name="pin" size={12} /> {m.fromId === you.id ? t('cg.you', 'tu') : m.from}</b>
+              <span className="muted"> {m.at.slice(11, 16)}</span>
+              {isMaster && <button style={{ marginLeft: 6, padding: '0 4px' }} title={t('cg.unpin', 'Sfissa')} onClick={() => act({ kind: 'pinChat', id: m.id, on: false })}><Icon name="x" size={11} /></button>}
+              <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
+            </div>
+          ))}
           {(campaign.chat ?? []).length === 0 ? (
             <div className="muted">{t('cg.chatEmpty', 'Nessun messaggio: scrivi il primo!')}</div>
           ) : (
@@ -2160,6 +2178,9 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
               <div key={m.id} className="chat-msg">
                 <b>{m.fromId === you.id ? t('cg.you', 'tu') : m.from}</b>
                 <span className="muted"> {m.at.slice(11, 16)}</span>
+                {isMaster && !(campaign.pinned ?? []).includes(m.id) && (
+                  <button style={{ marginLeft: 6, padding: '0 4px' }} title={t('cg.pin', 'Fissa in cima')} onClick={() => act({ kind: 'pinChat', id: m.id, on: true })}><Icon name="pin" size={11} /></button>
+                )}
                 <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
               </div>
             ))
