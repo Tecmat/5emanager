@@ -7,10 +7,16 @@ import { expect, test } from '@playwright/test';
  */
 
 async function dismissIntro(page: import('@playwright/test').Page) {
+  // attende che l'intro (se c'è) sia renderizzato: su cold start il modal arriva dopo il primo paint
+  const modal = page.locator('.modal-bg[role="dialog"]');
+  const appeared = await modal.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
+  if (!appeared) return; // nessun intro (già visto in questa sessione)
   const start = page.getByRole('button', { name: 'Inizia' });
-  if (await start.isVisible().catch(() => false)) await start.click();
   const skip = page.getByRole('button', { name: 'Salta' });
-  if (await skip.isVisible().catch(() => false)) await skip.click();
+  if (await start.isVisible().catch(() => false)) await start.click();
+  else if (await skip.isVisible().catch(() => false)) await skip.click();
+  // e aspetta che il modal sia davvero chiuso, così non intercetta i click successivi
+  await modal.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
 }
 
 test('flusso base: crea una scheda, naviga le tab e tira un dado', async ({ page }) => {

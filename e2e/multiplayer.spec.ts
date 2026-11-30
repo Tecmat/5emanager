@@ -43,10 +43,15 @@ const PLAYER_CHAR: Character = {
 const SERVER = 'ws://127.0.0.1:3999';
 
 async function dismissIntro(page: Page) {
+  // attende che l'intro (se c'è) sia renderizzato: su cold start il modal arriva dopo il primo paint
+  const modal = page.locator('.modal-bg[role="dialog"]');
+  const appeared = await modal.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
+  if (!appeared) return;
   const start = page.getByRole('button', { name: 'Inizia' });
-  if (await start.isVisible().catch(() => false)) await start.click();
   const skip = page.getByRole('button', { name: 'Salta' });
-  if (await skip.isVisible().catch(() => false)) await skip.click();
+  if (await start.isVisible().catch(() => false)) await start.click();
+  else if (await skip.isVisible().catch(() => false)) await skip.click();
+  await modal.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
 }
 
 test('multiplayer: host crea campagna via UI, player entra via WS e riceve gli XP dal master', async ({ page }) => {
