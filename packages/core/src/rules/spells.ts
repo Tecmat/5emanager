@@ -231,7 +231,7 @@ export function castSpell(char: Character, spellId: string, slotLevel: number, r
   next = mat.character;
   const up = upcastExtraDice(spell, slotLevel);
   const upText = up ? ` — upcast +${up}` : '';
-  return { character: logJournal(next, `Lancia ${spell.name} (slot ${slotLevel}°)${upText}`), warning: mat.warning };
+  return { character: logJournal(next, `Lancia ${spell.name} (slot ${slotLevel}°)${upText}`, 'combat'), warning: mat.warning };
 }
 
 /**
@@ -283,7 +283,7 @@ export function castItemSpell(char: Character, itemId: string, reg: Registry): C
     concentrationSpellId: spell.concentration ? spell.id : used.character.concentrationSpellId,
     updatedAt: new Date().toISOString(),
   };
-  return { character: logJournal(next, `Usa ${item.name} per lanciare ${spell.name} (${item.charges!.max - item.charges!.current + 1}/${item.charges!.max} cariche)`) };
+  return { character: logJournal(next, `Usa ${item.name} per lanciare ${spell.name} (${item.charges!.max - item.charges!.current + 1}/${item.charges!.max} cariche)`, 'combat') };
 }
 
 /** lancio come rituale: nessuno slot consumato (richiede spell.ritual), +10 minuti */
@@ -299,7 +299,7 @@ export function castSpellRitual(char: Character, spellId: string, reg: Registry)
   };
   const mat = consumeMaterialComponent(next, spell);
   next = mat.character;
-  return { character: logJournal(next, `Lancia ${spell.name} come rituale`), ritual: true, warning: mat.warning };
+  return { character: logJournal(next, `Lancia ${spell.name} come rituale`, 'combat'), ritual: true, warning: mat.warning };
 }
 
 /** riposo lungo: recupera slot, HP e concentration */
@@ -343,6 +343,6 @@ export function shortRest(char: Character, reg: Registry, dice = 1): { character
       updatedAt: new Date().toISOString(),
     };
   }
-  const next = logJournal(cur, n > 0 ? `Riposo breve: ${n} dado/i vita (${rolls.join(', ')}) → +${healed} PF` : 'Riposo breve (nessun dado vita speso)');
+  const next = logJournal(cur, n > 0 ? `Riposo breve: ${n} dado/i vita (${rolls.join(', ')}) → +${healed} PF` : 'Riposo breve (nessun dado vita speso)', 'session');
   return { character: next, healed, rolls };
 }

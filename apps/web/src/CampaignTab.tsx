@@ -167,6 +167,17 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
   } = useNet();
   const [mode, setMode] = useState<'create' | 'join'>('create');
   const [chatText, setChatText] = useState('');
+  // promemoria di campagna (master li imposta per giocatore; il giocatore vede i propri)
+  const [remPlayer, setRemPlayer] = useState('');
+  const [remAt, setRemAt] = useState('');
+  const [remText, setRemText] = useState('');
+  const [condRounds, setCondRounds] = useState(2);
+  const [remNowMs, setRemNowMs] = useState(Date.now());
+  const notifiedRemRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const iv = setInterval(() => setRemNowMs(Date.now()), 10000);
+    return () => clearInterval(iv);
+  }, []);
   const [soundOn, setSoundOn] = useState(() => {
     try { return localStorage.getItem('dnd5e.turnSound') !== 'off'; } catch { return true; }
   });
@@ -1361,6 +1372,21 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
   const myCharId = char?.id;
   const isMyTurn = !!(combat && cur && cur.isPlayer && cur.id === myCharId);
   const isMaster = you.role === 'master';
+  const reminders = campaign.reminders ?? [];
+  const myReminders = reminders.filter((r) => r.playerId === you.id);
+  const dueReminders = myReminders.filter((r) => r.active && !r.notified && new Date(r.at).getTime() <= remNowMs);
+  const dueKey = dueReminders.map((r) => r.id).join(',');
+  // notifica di sistema quando scatta un promemoria proprio (se i permessi sono concessi)
+  useEffect(() => {
+    for (const r of dueReminders) {
+      if (notifiedRemRef.current.has(r.id)) continue;
+      notifiedRemRef.current.add(r.id);
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try { new Notification(t('cg.remNotifTitle', 'Promemoria di campagna'), { body: r.text }); } catch { /* noop */ }
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dueKey]);
 
   return (
     <div className="grid">
@@ -1650,6 +1676,65 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
           </table>
         </div>
       )}
+
+      <div className="card">
+        <h3><Icon name="bell" size={14} /> {t('cg.remTitle', 'Promemoria di campagna')}</h3>
+        {dueReminders.length > 0 && (
+          <div style={{ marginBottom: 8, padding: 8, border: '1px solid var(--accent)', borderRadius: 8 }}>
+            <b><Icon name="warn" size={13} /> {t('cg.remDueTitle', 'Promemoria in scadenza:')}</b>
+            {dueReminders.map((r) => (
+              <div key={r.id} className="row" style={{ justifyContent: 'space-between', marginTop: 4 }}>
+                <span>{r.text} <span className="muted">({new Date(r.at).toLocaleString('it-IT')})</span></span>
+                <button className="primary" onClick={() => act({ kind: 'dismissReminder', id: r.id })}>{t('cg.remDismiss', 'Ho visto')}</button>
+              </div>
+            ))}
+          </div>
+        )}
+        {isMaster && (
+          <div className="row" style={{ marginBottom: 8, flexWrap: 'wrap' }}>
+            <select value={remPlayer} onChange={(e) => setRemPlayer(e.target.value)} style={{ width: 150 }}>
+              <option value="">{t('cg.remPickPlayer', 'Giocatore…')}</option>
+              {campaign.players.filter((p) => p.role !== 'master').map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            <input type="datetime-local" value={remAt} onChange={(e) => setRemAt(e.target.value)} title={t('cg.remAt', 'Quando scatta il promemoria')} />
+            <input value={remText} onChange={(e) => setRemText(e.target.value)} placeholder={t('cg.remTextPh', 'Testo del promemoria…')} style={{ flex: 1, minWidth: 160 }} />
+            <button className="primary" disabled={!remPlayer || !remAt || !remText.trim()}
+              onClick={() => { act({ kind: 'setReminder', playerId: remPlayer, at: new Date(remAt).toISOString(), text: remText.trim() }); setRemAt(''); setRemText(''); }}>
+              {t('cg.remAdd', 'Imposta')}
+            </button>
+          </div>
+        )}
+        {reminders.length === 0 && <div className="muted">{t('cg.remEmpty', 'Nessun promemoria impostato.')}</div>}
+        {reminders.slice().reverse().map((r) => {
+          const pl = campaign.players.find((p) => p.id === r.playerId);
+          return (
+            <div key={r.id} className="row" style={{ justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
+              <span>
+                <b>{pl?.name ?? r.playerId}</b>{' '}
+                <span className="muted">{new Date(r.at).toLocaleString('it-IT')}</span>{' '}
+                <span className="tag custom">{r.active ? t('cg.remActive', 'attivo') : t('cg.remPaused', 'sospeso')}</span>{' '}
+                {r.text}
+              </span>
+              <span className="row">
+                {isMaster && (
+                  <>
+                    <button onClick={() => act({ kind: 'toggleReminder', id: r.id, on: !r.active })}
+                      title={r.active ? t('cg.remPauseTitle', 'Sospendi il promemoria') : t('cg.remResumeTitle', 'Riattiva il promemoria')}>
+                      {r.active ? t('cg.remPause', 'Sospendi') : t('cg.remResume', 'Riattiva')}
+                    </button>
+                    <button className="danger" onClick={() => act({ kind: 'deleteReminder', id: r.id })} title={t('cg.remDelTitle', 'Elimina il promemoria')}>
+                      <Icon name="x" size={12} />
+                    </button>
+                  </>
+                )}
+                {!isMaster && r.playerId === you.id && !r.notified && (
+                  <button onClick={() => act({ kind: 'dismissReminder', id: r.id })}>{t('cg.remDismiss', 'Ho visto')}</button>
+                )}
+              </span>
+            </div>
+          );
+        })}
+      </div>
 
       {isMaster && (
         <div className="card">
@@ -2042,7 +2127,9 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
           </table>
           {isMaster && (
             <div className="row" style={{ marginTop: 8 }}>
-              <select value="" onChange={(e) => { if (e.target.value && cur) act({ kind: 'setCondition', targetId: cur.id, conditionId: e.target.value, on: true, rounds: 2 }); }} style={{ width: 160 }}>
+              <input type="number" min={1} max={99} value={condRounds} title={t('cb.condRounds', 'Durata della condizione in round')}
+                onChange={(e) => setCondRounds(Math.max(1, Math.min(99, Number(e.target.value) || 1)))} style={{ width: 52 }} />
+              <select value="" onChange={(e) => { if (e.target.value && cur) act({ kind: 'setCondition', targetId: cur.id, conditionId: e.target.value, on: true, rounds: condRounds }); }} style={{ width: 160 }}>
                 <option value="">{t('cg.addCondTurn', '+ condizione al turno corrente...')}</option>
                 {CONDITIONS.map((cd) => <option key={cd.id} value={cd.id}>{cd.name}</option>)}
               </select>
@@ -2110,6 +2197,38 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
             }}
           >
             <Icon name="save" size={13} /> {t('cg.exportCampaign', 'Esporta campagna (JSON)')}
+          </button>
+          <button
+            title={t('cg.exportMdTitle', 'Esporta il diario di campagna in Markdown: note, eventi e chat con timestamp, log di combattimento e statistiche')}
+            onClick={() => {
+              const lines: string[] = [];
+              lines.push(`# ${campaign.name}`, '');
+              lines.push(`- Esportato: ${new Date().toISOString()}`);
+              lines.push(`- Campagna creata: ${campaign.createdAt}`);
+              lines.push(`- Giocatori: ${campaign.players.map((p) => `${p.name}${p.role === 'master' ? ' (master)' : ''}`).join(', ') || '—'}`, '');
+              lines.push('## Note di sessione', campaign.notes?.trim() || '_Nessuna nota._', '');
+              lines.push('## Eventi (con timestamp)', '');
+              const evs = campaign.events ?? [];
+              if (evs.length === 0) lines.push('_Nessun evento._');
+              for (const ev of evs) lines.push(`- \`${ev.at}\` — **[${ev.kind}]** ${ev.text}`);
+              lines.push('', '## Chat', '');
+              const chat = campaign.chat ?? [];
+              if (chat.length === 0) lines.push('_Nessun messaggio._');
+              for (const m of chat) lines.push(`- \`${m.at}\` — **${m.from}**: ${m.text}`);
+              if (campaign.combat?.log?.length) {
+                lines.push('', '## Log combattimento', '');
+                for (const l of campaign.combat.log) lines.push(`- ${l}`);
+              }
+              lines.push('', '## Statistiche', '');
+              lines.push(`- Attacchi: ${campaign.stats.attacks} · Danni inflitti: ${campaign.stats.damageDealt} · Danni subiti: ${campaign.stats.damageTaken} · PF curati: ${campaign.stats.healed} · Uccisioni: ${campaign.stats.kills} · Round: ${campaign.stats.rounds}`);
+              const blob = new Blob([lines.join('\n')], { type: 'text/markdown' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = `${campaign.name.replace(/\s+/g, '-')}-diario.md`;
+              a.click();
+            }}
+          >
+            <Icon name="scroll" size={13} /> {t('cg.exportMd', 'Esporta diario (Markdown)')}
           </button>
         </div>
       </div>

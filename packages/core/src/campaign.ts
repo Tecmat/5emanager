@@ -65,6 +65,27 @@ export interface BlockedPlayer {
   reason?: string;
 }
 
+/** promemoria di campagna: impostato dal master per un giocatore, con scadenza e on/off */
+export interface CampaignReminder {
+  id: string;
+  playerId: string;
+  /** ISO: quando scatta il promemoria */
+  at: string;
+  text: string;
+  /** false = sospeso dal master (riattivabile) */
+  active: boolean;
+  /** true quando il giocatore lo ha visto (dismiss) */
+  notified?: boolean;
+}
+
+/** evento del log di campagna: ogni voce ha timestamp ISO */
+export interface CampaignEvent {
+  at: string;
+  /** categoria: combat | xp | hp | condition | moderation | reminder | player | ... */
+  kind: string;
+  text: string;
+}
+
 export interface Campaign {
   id: string;
   name: string;
@@ -87,6 +108,10 @@ export interface Campaign {
   stats: CampaignStats;
   /** giocatori bloccati dal master (blockPlayer): il join li rifiuta */
   blockedPlayers?: BlockedPlayer[];
+  /** promemoria impostati dal master per i giocatori (sincronizzati a tutti) */
+  reminders?: CampaignReminder[];
+  /** log eventi di campagna con timestamp (cap 300) */
+  events?: CampaignEvent[];
   createdAt: string;
   updatedAt: string;
 }
@@ -124,6 +149,8 @@ export function migrateCampaign(c: Campaign): Campaign {
     chat: c.chat ?? [],
     stats: { ...DEFAULT_STATS, ...(c.stats ?? {}) },
     blockedPlayers: c.blockedPlayers ?? [],
+    reminders: c.reminders ?? [],
+    events: c.events ?? [],
   };
 }
 
@@ -212,17 +239,66 @@ export type ClientAction =
   | { kind: 'setTemplate'; template: CombatTemplate }
   | { kind: 'clearTemplate' }
   | { kind: 'setCampaignNote'; text: string }
+  /** master: imposta (o sostituisce) il promemoria attivo per un giocatore */
+  | { kind: 'setReminder'; playerId: string; at: string; text: string }
+  /** master: sospende (on=false) o riattiva un promemoria */
+  | { kind: 'toggleReminder'; id: string; on: boolean }
+  /** master elimina; il giocatore può eliminare solo i propri */
+  | { kind: 'deleteReminder'; id: string }
+  /** giocatore: marca il proprio promemoria come visto */
+  | { kind: 'dismissReminder'; id: string }
   /** mappa tattica: sposta il token di un combattente (master sempre, PG sul proprio turno) */
   | { kind: 'moveToken'; targetId: string; x: number; y: number }
   /** mappa tattica: ridimensiona la griglia (solo master) */
   | { kind: 'setMapSize'; cols: number; rows: number };
 
+const EVENT_MAX = 300;
+
+/** aggiunge un evento con timestamp al log di campagna (cap 300) */
+function pushEvent(c: Campaign, kind: string, text: string): Campaign {
+  const ev: CampaignEvent = { at: new Date().toISOString(), kind, text };
+  return { ...c, events: [...(c.events ?? []), ev].slice(-EVENT_MAX), updatedAt: ev.at };
+}
+
+/** evento di log (con timestamp) per le azioni rilevanti del diario di campagna */
+function eventFor(c: Campaign, playerId: string, action: ClientAction): { kind: string; text: string } | null {
+  const who = c.players.find((p) => p.id === playerId)?.name ?? playerId;
+  const targetName = (pid?: string) => (pid ? c.players.find((p) => p.id === pid)?.name ?? pid : undefined);
+  const remPlayer = 'id' in action ? targetName(c.reminders?.find((r) => r.id === (action as { id: string }).id)?.playerId) : undefined;
+  switch (action.kind) {
+    case 'startCombat': return { kind: 'combat', text: `${who} inizia il combattimento` };
+    case 'endCombat': return { kind: 'combat', text: `${who} termina il combattimento` };
+    case 'kickPlayer': return { kind: 'moderation', text: `${who} espelle ${targetName(action.playerId)}` };
+    case 'blockPlayer': return { kind: 'moderation', text: `${who} blocca ${targetName(action.playerId)}${action.reason ? ` — ${action.reason}` : ''}` };
+    case 'unblockPlayer': return { kind: 'moderation', text: `${who} sblocca ${targetName(action.playerId)}` };
+    case 'reportPlayer': return { kind: 'moderation', text: `${who} segnala ${targetName(action.playerId)}${action.reason ? ` — ${action.reason}` : ''}` };
+    case 'masterAddXp': return { kind: 'xp', text: `${who} dà ${action.amount} XP a ${targetName(action.playerId)}` };
+    case 'masterAddXpAll': return { kind: 'xp', text: `${who} dà ${action.amount} XP a tutti` };
+    case 'masterDamage': return { kind: 'hp', text: `${who} infligge ${action.amount} danni a ${targetName(action.playerId)}` };
+    case 'masterHeal': return { kind: 'hp', text: `${who} cura ${action.amount} PF a ${targetName(action.playerId)}` };
+    case 'masterSetCondition': return { kind: 'condition', text: `${who} ${action.on ? 'aggiunge' : 'rimuove'} ${action.conditionId} a ${targetName(action.playerId)}` };
+    case 'setReminder': return { kind: 'reminder', text: `${who} imposta un promemoria per ${targetName(action.playerId)} (${action.at})` };
+    case 'toggleReminder': return { kind: 'reminder', text: `${who} ${action.on ? 'riattiva' : 'sospende'} un promemoria${remPlayer ? ` di ${remPlayer}` : ''}` };
+    case 'deleteReminder': return { kind: 'reminder', text: `${who} elimina un promemoria${remPlayer ? ` di ${remPlayer}` : ''}` };
+    case 'leave': return { kind: 'player', text: `${who} esce dalla campagna` };
+    default: return null;
+  }
+}
+
 /**
  * applica un'azione allo stato della campagna — PURO (niente I/O, niente fs):
  * usata dal server Node (che poi salva su disco) e dall'host P2P nel browser.
- * Ritorna [campaign, errore?].
+ * Ritorna [campaign, errore?]. Le azioni rilevanti vengono anche registrate
+ * nel log eventi di campagna con timestamp.
  */
 export function applyCampaignAction(c: Campaign, playerId: string, reg: Registry, action: ClientAction): [Campaign, string?] {
+  const res = applyCampaignActionInner(c, playerId, reg, action);
+  if (res[1]) return res;
+  const ev = eventFor(res[0], playerId, action);
+  return ev ? [pushEvent(res[0], ev.kind, ev.text)] : res;
+}
+
+function applyCampaignActionInner(c: Campaign, playerId: string, reg: Registry, action: ClientAction): [Campaign, string?] {
   const player = c.players.find((p) => p.id === playerId);
   if (!player) return [c, 'Giocatore non trovato'];
   const isMaster = player.role === 'master';
@@ -247,6 +323,41 @@ export function applyCampaignAction(c: Campaign, playerId: string, reg: Registry
     case 'leave':
       c.players = c.players.filter((x) => x.id !== playerId);
       return [c];
+
+    case 'setReminder': {
+      if (!isMaster) return [c, 'Solo il master può impostare i promemoria'];
+      const target = c.players.find((p) => p.id === action.playerId);
+      if (!target) return [c, 'Giocatore non trovato'];
+      const at = new Date(action.at);
+      if (isNaN(at.getTime())) return [c, 'Data non valida'];
+      const text = String(action.text ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300);
+      if (!text) return [c, 'Testo del promemoria vuoto'];
+      // un solo promemoria ATTIVO per giocatore: quello nuovo sostituisce il vecchio attivo
+      const r: CampaignReminder = { id: uid('rem'), playerId: action.playerId, at: at.toISOString(), text, active: true };
+      c.reminders = [...(c.reminders ?? []).filter((x) => !(x.playerId === action.playerId && x.active)), r].slice(-50);
+      return [c];
+    }
+
+    case 'toggleReminder': {
+      if (!isMaster) return [c, 'Solo il master può sospendere/riattivare i promemoria'];
+      if (!(c.reminders ?? []).some((x) => x.id === action.id)) return [c, 'Promemoria non trovato'];
+      c.reminders = (c.reminders ?? []).map((x) => (x.id === action.id ? { ...x, active: action.on } : x));
+      return [c];
+    }
+
+    case 'deleteReminder': {
+      const mine = (c.reminders ?? []).some((x) => x.id === action.id && x.playerId === playerId);
+      if (!isMaster && !mine) return [c, 'Non puoi eliminare questo promemoria'];
+      c.reminders = (c.reminders ?? []).filter((x) => x.id !== action.id);
+      return [c];
+    }
+
+    case 'dismissReminder': {
+      const r = (c.reminders ?? []).find((x) => x.id === action.id);
+      if (!r || r.playerId !== playerId) return [c, 'Promemoria non trovato'];
+      c.reminders = (c.reminders ?? []).map((x) => (x.id === action.id ? { ...x, notified: true } : x));
+      return [c];
+    }
 
     case 'kickPlayer': {
       if (!isMaster) return [c, 'Solo il master può espellere un giocatore'];

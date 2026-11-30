@@ -280,7 +280,7 @@ export function applyLevelUp(char: Character, reg: Registry, choices: LevelUpCho
   next.updatedAt = new Date().toISOString();
 
   if (errors.length > 0) return { character: char, grantedFeatures: [], errors };
-  return { character: logJournal(next, `Sale al livello ${totalLevel(next)} (${cls.name} ${newLevel})`), grantedFeatures: granted, errors: [] };
+  return { character: logJournal(next, `Sale al livello ${totalLevel(next)} (${cls.name} ${newLevel})`, 'levelup'), grantedFeatures: granted, errors: [] };
 }
 
 function applyProficiency(char: Character, e: { type: 'proficiency'; kind: string; value: string }): void {

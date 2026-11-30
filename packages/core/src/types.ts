@@ -56,6 +56,9 @@ export interface Feature {
 
 export type CasterType = 'full' | 'half' | 'third' | 'pact';
 
+/** tipo di voce del diario di sessione (usato per icona/colore/filtro) */
+export type JournalKind = 'session' | 'combat' | 'note' | 'reward' | 'levelup' | 'other';
+
 export interface SpellcastingDef {
   ability: Ability;
   type: CasterType;
@@ -355,7 +358,7 @@ export interface Character {
   /** condizioni attive (es. 'avvelenato', 'invisibile') */
   conditions: string[];
   /** diario di sessione: eventi automatici (XP, danni, level-up...) + note manuali */
-  journal: { at: string; text: string }[];
+  journal: { at: string; text: string; kind?: JournalKind }[];
   /** incantesimi preferiti (⭐) mostrati con filtro in tab Incantesimi */
   favoriteSpells: string[];
   /** livello di esaurimento 0-6 (6 = morte) */

@@ -1,4 +1,4 @@
-import { ABILITIES, DEFAULT_HOUSE_RULES, type Ability, type AbilityScores, type Character } from './types.js';
+import { ABILITIES, DEFAULT_HOUSE_RULES, type Ability, type AbilityScores, type Character, type JournalKind } from './types.js';
 import type { Registry } from './registry.js';
 import { computeSpellSlots } from './rules/levelup.js';
 import { maxHp } from './rules/derived.js';
@@ -193,15 +193,15 @@ export function migrateCharacter(char: Character): Character {
 
 const JOURNAL_MAX = 200;
 
-/** aggiunge una voce al diario di sessione (max 200, le più vecchie vengono scartate) */
-export function logJournal(char: Character, text: string): Character {
-  const entry = { at: new Date().toISOString(), text };
+/** aggiunge una voce al diario di sessione (max 200, le più vecchie vengono scartate); kind default 'other' */
+export function logJournal(char: Character, text: string, kind: JournalKind = 'other'): Character {
+  const entry = { at: new Date().toISOString(), text, kind };
   return { ...char, journal: [...(char.journal ?? []), entry].slice(-JOURNAL_MAX), updatedAt: entry.at };
 }
 
 export function addXp(char: Character, amount: number): Character {
   const next = { ...char, xp: Math.max(0, char.xp + amount), updatedAt: new Date().toISOString() };
-  return amount > 0 ? logJournal(next, `+${amount} XP (totale ${next.xp})`) : next;
+  return amount > 0 ? logJournal(next, `+${amount} XP (totale ${next.xp})`, 'reward') : next;
 }
 
 export function damage(char: Character, amount: number): Character {
@@ -214,7 +214,7 @@ export function damage(char: Character, amount: number): Character {
     current -= amount;
   }
   const next = { ...char, hp: { current: Math.max(0, current), temp: Math.max(0, temp) }, updatedAt: new Date().toISOString() };
-  return amount > 0 ? logJournal(next, `Subisce ${amount} danni (PF ${next.hp.current})`) : next;
+  return amount > 0 ? logJournal(next, `Subisce ${amount} danni (PF ${next.hp.current})`, 'combat') : next;
 }
 
 export function heal(char: Character, amount: number, max: number): Character {
@@ -224,9 +224,9 @@ export function heal(char: Character, amount: number, max: number): Character {
   if (wasDown && next.hp.current > 0) {
     next.hp.current = Math.max(1, next.hp.current);
     next.deathSaves = { successes: 0, failures: 0 };
-    return logJournal(next, `Risveglia da 0 PF con ${next.hp.current} PF`);
+    return logJournal(next, `Risveglia da 0 PF con ${next.hp.current} PF`, 'combat');
   }
-  return amount > 0 ? logJournal(next, `Cura ${amount} PF (PF ${next.hp.current})`) : next;
+  return amount > 0 ? logJournal(next, `Cura ${amount} PF (PF ${next.hp.current})`, 'combat') : next;
 }
 
 /** registra un tiro della morte (a 0 PF): 3 successi = torni a 1 PF, 3 fallimenti = morto */
@@ -241,7 +241,7 @@ export function recordDeathSave(char: Character, success: boolean): Character {
     hp: revived ? { current: 1, temp: char.hp.temp } : char.hp,
     updatedAt: new Date().toISOString(),
   };
-  return logJournal(next, revived ? 'Tiro della morte: 3 successi — torna a 1 PF' : `Tiro della morte: ${success ? 'successo' : 'fallimento'} (${ds.successes}✓/${ds.failures}✗)`);
+  return logJournal(next, revived ? 'Tiro della morte: 3 successi — torna a 1 PF' : `Tiro della morte: ${success ? 'successo' : 'fallimento'} (${ds.successes}✓/${ds.failures}✗)`, 'combat');
 }
 
 export function isDead(char: Character): boolean {

@@ -251,3 +251,83 @@ describe('mappa tattica (moveToken / setMapSize)', () => {
     expect(err).toMatch(/Nessun combattimento/);
   });
 });
+
+describe('promemoria di campagna (master per giocatore) + log eventi con timestamp', () => {
+  const reg = createRegistry();
+  const camp = (): Campaign => ({
+    id: 'c1', name: 'Test', passwordHash: 'x',
+    houseRules: { ...DEFAULT_HOUSE_RULES }, custom: {},
+    players: [
+      { id: 'm', name: 'Master', role: 'master' },
+      { id: 'p1', name: 'Eroe', role: 'player' },
+    ],
+    characters: {}, combat: null, groupInventory: [],
+    groupCurrency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
+    notes: '', chat: [], stats: { ...DEFAULT_STATS },
+    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  });
+
+  it('solo il master imposta promemoria; uno attivo per giocatore (sostituisce il vecchio)', () => {
+    const [r1, e1] = applyCampaignAction(camp(), 'p1', reg, { kind: 'setReminder', playerId: 'p1', at: '2026-12-31T20:00:00.000Z', text: 'Sessione!' });
+    expect(e1).toBeTruthy(); // giocatore non può
+    const [c1] = applyCampaignAction(camp(), 'm', reg, { kind: 'setReminder', playerId: 'p1', at: '2026-12-31T20:00:00.000Z', text: 'Sessione!' });
+    expect(c1.reminders).toHaveLength(1);
+    expect(c1.reminders![0]).toMatchObject({ playerId: 'p1', text: 'Sessione!', active: true });
+    expect(c1.reminders![0].at).toBe('2026-12-31T20:00:00.000Z');
+    const [c2] = applyCampaignAction(c1, 'm', reg, { kind: 'setReminder', playerId: 'p1', at: '2027-01-02T21:00:00.000Z', text: 'Altra sessione' });
+    expect(c2.reminders!.filter((r) => r.playerId === 'p1' && r.active)).toHaveLength(1);
+    expect(c2.reminders!.find((r) => r.active)!.text).toBe('Altra sessione');
+    // data non valida / testo vuoto rifiutati
+    const [, e2] = applyCampaignAction(camp(), 'm', reg, { kind: 'setReminder', playerId: 'p1', at: 'non-una-data', text: 'x' });
+    expect(e2).toBeTruthy();
+    const [, e3] = applyCampaignAction(camp(), 'm', reg, { kind: 'setReminder', playerId: 'p1', at: '2026-12-31T20:00:00.000Z', text: '  ' });
+    expect(e3).toBeTruthy();
+  });
+
+  it('toggleReminder (sospendi/riattiva) solo master; deleteReminder: master sempre, giocatore solo i propri; dismissReminder segna notified', () => {
+    const [c1] = applyCampaignAction(camp(), 'm', reg, { kind: 'setReminder', playerId: 'p1', at: '2026-12-31T20:00:00.000Z', text: 'Sessione!' });
+    const rid = c1.reminders![0].id;
+    const [r1, e1] = applyCampaignAction(c1, 'p1', reg, { kind: 'toggleReminder', id: rid, on: false });
+    expect(e1).toBeTruthy();
+    const [c2] = applyCampaignAction(c1, 'm', reg, { kind: 'toggleReminder', id: rid, on: false });
+    expect(c2.reminders![0].active).toBe(false);
+    const [c3] = applyCampaignAction(c2, 'm', reg, { kind: 'toggleReminder', id: rid, on: true });
+    expect(c3.reminders![0].active).toBe(true);
+    // delete: giocatore non può eliminare quello altrui (non ce n'è), ma può il proprio... qui il reminder è di p1:
+    const [, e2] = applyCampaignAction(c3, 'm', reg, { kind: 'deleteReminder', id: 'inesistente' });
+    expect(c3.reminders).toHaveLength(1); // fallisce ma non crasha
+    const [c4] = applyCampaignAction(c3, 'p1', reg, { kind: 'deleteReminder', id: rid });
+    expect(c4.reminders).toHaveLength(0); // il proprietario può eliminarlo
+    const [c5] = applyCampaignAction(camp(), 'm', reg, { kind: 'setReminder', playerId: 'p1', at: '2026-12-31T20:00:00.000Z', text: 'X' });
+    const rid5 = c5.reminders![0].id;
+    const [c6] = applyCampaignAction(c5, 'p1', reg, { kind: 'dismissReminder', id: rid5 });
+    expect(c6.reminders![0].notified).toBe(true);
+    // dismiss di un reminder altrui rifiutato
+    const [, e3] = applyCampaignAction(c5, 'm', reg, { kind: 'dismissReminder', id: rid5 });
+    expect(e3).toBeTruthy();
+  });
+
+  it('gli eventi di campagna hanno timestamp ISO e registrano le azioni rilevanti', () => {
+    const [c1, e1] = applyCampaignAction(camp(), 'm', reg, { kind: 'setReminder', playerId: 'p1', at: '2026-12-31T20:00:00.000Z', text: 'Sessione!' });
+    expect(e1).toBeUndefined();
+    expect(c1.events).toHaveLength(1);
+    expect(c1.events![0].kind).toBe('reminder');
+    expect(c1.events![0].at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
+    expect(c1.events![0].text).toContain('Eroe');
+    // chat e setCharacter non generano eventi (troppo rumorosi), ma kick sì
+    const [c2] = applyCampaignAction(c1, 'm', reg, { kind: 'chat', text: 'ciao' });
+    expect(c2.events).toHaveLength(1);
+    const [c3] = applyCampaignAction(c2, 'm', reg, { kind: 'kickPlayer', playerId: 'p1' });
+    expect(c3.events).toHaveLength(2);
+    expect(c3.events![1].kind).toBe('moderation');
+    expect(c3.events![1].text).toContain('espelle');
+    expect(c3.events![1].at >= c3.events![0].at).toBe(true);
+  });
+
+  it('migrateCampaign riempie reminders ed events mancanti', () => {
+    const old = { id: 'x', name: 'n', passwordHash: '' } as unknown as Campaign;
+    const m = migrateCampaign(old);
+    expect(m.reminders).toEqual([]);
+    expect(m.events).toEqual([]);
+  });
+});

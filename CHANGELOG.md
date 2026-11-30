@@ -2,6 +2,15 @@
 
 Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); le novità vengono mostrate anche in-app al cambio di versione (`apps/web/src/news.ts`).
 
+## [Unreleased]
+
+### Aggiunto
+- **Diario di sessione tipizzato**: ogni voce ha un tipo (`sessione`, `combattimento`, `nota`, `ricompensa`, `level-up`, `altro`) con badge icona in scheda, selettore del tipo in fase di scrittura e filtro per tipo. Le voci automatiche prendono il tipo giusto (XP → ricompensa, danni/cure/tsm/incantesimi → combattimento, level-up → level-up, riposo breve → sessione); le vecchie voci senza tipo restano valide.
+- **Promemoria di campagna gestiti dal master**: il master imposta un promemoria (data/ora + testo) per ogni giocatore, può sospenderlo/riattivarlo o eliminarlo; il giocatore vede i propri promemoria, con banner e notifica di sistema alla scadenza, e può segnarli come visti. Sincronizzati via WS a tutta la campagna e salvati dal server.
+- **Log eventi di campagna con timestamp**: le azioni rilevanti (combattimento, XP/PF del master, espulsioni/blocchi/segnalazioni, promemoria, uscite) vengono registrate in `campaign.events` con timestamp ISO (cap 300).
+- **Esporta diario di campagna in Markdown**: note di sessione, eventi e chat con timestamp, log di combattimento e statistiche in un file `.md`.
+- **Condizioni con durata in round configurabile** dal selettore in combattimento (prima era fissata a 2 round).
+
 ## [0.2.10] — 2026-11-29
 
 ### Aggiunto

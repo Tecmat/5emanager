@@ -43,6 +43,14 @@ import { printSheet } from './pdf.js';
 import { detectPlatform } from './update.js';
 import Icon from './icons.js';
 
+import type { JournalKind } from '@dnd5e/core';
+import type { IconName } from './icons.js';
+
+const JOURNAL_KINDS: JournalKind[] = ['session', 'combat', 'note', 'reward', 'levelup', 'other'];
+const JOURNAL_KIND_ICON: Record<JournalKind, IconName> = {
+  session: 'clock', combat: 'swords', note: 'pencil', reward: 'star', levelup: 'sparkles', other: 'book',
+};
+
 const RULE_LABELS: [keyof HouseRules, string][] = [
   ['bypassSpellLimit', 'Ignora limite incantesimi appresi'],
   ['bypassAsiCap', 'Ignora cap 20 delle caratteristiche'],
@@ -126,11 +134,13 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
   const [xpAmt, setXpAmt] = useState(300);
   const portraitRef = useRef<HTMLInputElement>(null);
   const [journalText, setJournalText] = useState('');
+  const [journalKind, setJournalKind] = useState<JournalKind>('note');
+  const [journalFilter, setJournalFilter] = useState<JournalKind | ''>('');
 
   const addJournalEntry = () => {
     const txt = journalText.trim();
     if (!txt || !char) return;
-    setChar(logJournal(char, txt));
+    setChar(logJournal(char, txt, journalKind));
     setJournalText('');
   };
 
@@ -587,6 +597,9 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
       <div className="card" style={{ marginTop: 12 }}>
         <h3>{<Icon name="book" size={14} />}{t('ov.journal', '📖 Diario di sessione')}</h3>
         <div className="row" style={{ marginBottom: 8 }}>
+          <select value={journalKind} onChange={(e) => setJournalKind(e.target.value as JournalKind)} title={t('ov.journalKind', 'Tipo di voce')}>
+            {JOURNAL_KINDS.map((k) => <option key={k} value={k}>{t(`jk.${k}`, k)}</option>)}
+          </select>
           <input
             value={journalText}
             onChange={(e) => setJournalText(e.target.value)}
@@ -596,15 +609,29 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
           />
           <button onClick={addJournalEntry} disabled={!journalText.trim()}>{t('ov.journalAdd', 'Aggiungi')}</button>
         </div>
+        <div className="row" style={{ marginBottom: 6, alignItems: 'center' }}>
+          <span className="muted" style={{ fontSize: 12 }}>{t('ov.journalFilter', 'Filtra:')}</span>
+          <select value={journalFilter} onChange={(e) => setJournalFilter(e.target.value as JournalKind | '')} style={{ width: 130 }}>
+            <option value="">{t('ov.journalAll', 'Tutte')}</option>
+            {JOURNAL_KINDS.map((k) => <option key={k} value={k}>{t(`jk.${k}`, k)}</option>)}
+          </select>
+        </div>
         <div style={{ maxHeight: 260, overflow: 'auto', fontSize: 13 }}>
           {(char.journal ?? []).length === 0 && (
             <div className="muted">{t('ov.journalEmpty', 'Ancora nessuna voce: XP, danni, cure, tiri della morte, level-up e incantesimi lanciati vengono registrati automaticamente.')}</div>
           )}
-          {(char.journal ?? []).slice().reverse().map((j, i) => (
-            <div key={i} style={{ padding: '3px 0', borderBottom: '1px solid var(--border)' }}>
-              <span className="muted">{new Date(j.at).toLocaleString('it-IT')}</span> — {j.text}
-            </div>
-          ))}
+          {(char.journal ?? []).filter((j) => !journalFilter || (j.kind ?? 'other') === journalFilter).slice().reverse().map((j, i) => {
+            const kind = j.kind ?? 'other';
+            return (
+              <div key={i} style={{ padding: '3px 0', borderBottom: '1px solid var(--border)' }}>
+                <span className="muted">{new Date(j.at).toLocaleString('it-IT')}</span>{' '}
+                <span className="tag custom" style={{ fontSize: 11, marginRight: 6 }} title={t(`jk.${kind}`, kind)}>
+                  <Icon name={JOURNAL_KIND_ICON[kind] ?? 'book'} size={11} /> {t(`jk.${kind}`, kind)}
+                </span>
+                {j.text}
+              </div>
+            );
+          })}
         </div>
       </div>
 
