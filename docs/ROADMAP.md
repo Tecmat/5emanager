@@ -267,7 +267,7 @@ Priorità: **P0** = subito, alto valore/basso costo · **P1** = medio termine ·
 - **P1** Firma/notarizzazione pacchetti desktop (macOS, Windows)
 - **P1** PWA completa offline (già service worker base: migliorare con Workbox)
 - **P2** iOS via Capacitor (stesso codice), notifiche push (promemoria sessione)
-- ✅ **Build Android ottimizzata (AGP 9 + R8 full mode)** (Unreleased): `patch_android.py` porta AGP 9.0.1 + Gradle 9.1, `android.enableR8.fullMode=true`, `android.r8.optimizedResourceShrinking=true`, `proguard-android-optimize.txt` nel modulo app + opt-out `android.r8.proguardAndroidTxt.disallowed=false` per i moduli Capacitor 7 (AGP 9 ha rimosso `proguard-android.txt`); nuovo job `android` in `ci.yml` valida `assembleDebug bundleRelease` a ogni push di main, prima di ogni tag
+- ✅ **Build Android ottimizzata (AGP 9 + R8 full mode)** (v0.2.12): `patch_android.py` porta AGP 9.0.1 + Gradle 9.1, `android.enableR8.fullMode=true`, `android.r8.optimizedResourceShrinking=true`, `proguard-android-optimize.txt` nel modulo app + opt-out `android.r8.proguardAndroidTxt.disallowed=false` per i moduli Capacitor 7 (AGP 9 ha rimosso `proguard-android.txt`); nuovo job `android` in `ci.yml` valida `assembleDebug bundleRelease` a ogni push di main, prima di ogni tag
 
 ## 9. UX e accessibilità (apps/web)
 
@@ -308,7 +308,7 @@ Ogni lotto si implementa con test + typecheck + CI verde su main prima di passar
 successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte dal Lotto 1
 (scheda & creazione) salvo diversa indicazione.
 
-### Lotto 1 — Scheda & creazione (1–10) ✅ completato (Unreleased)
+### Lotto 1 — Scheda & creazione (1–10) ✅ completato (v0.2.12)
 1. ✅ Point-buy / standard array / tiro 4d6-scarta il peggiore in creazione (`CreateForm`, `generateAbilityScores`) — già presente, verificato
 2. ✅ Toggle **Inspiration** cliccabile in scheda (bottone in Panoramica) — già presente, verificato
 3. ✅ **Tiri della morte** con click + nuovi bottoni **Stabilizza** (`stabilize`) e **Reset** (`resetDeathSaves`); il **riposo lungo ora stabilizza** — test `death-saves.test.ts`
@@ -320,7 +320,7 @@ successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte da
 9. ✅ Scheda **preferita** (pin) in cima in Home (`pinned` nello store, `togglePin`, bordo accent2 + badge pin)
 10. ✅ Duplica scheda anche da Home con scelta del nome (`duplicateSheet(id, name?)`, non cambia la scheda attiva) — test `store-pin-dup.test.tsx`
 
-### Lotto 2 — Incantesimi (11–20) ✅ completato (Unreleased)
+### Lotto 2 — Incantesimi (11–20) ✅ completato (v0.2.12)
 11. ✅ **Bonus attacco incantesimo** e **CD TS** in Panoramica (tag per classe, `spellcastingInfoAll`) — già presente, verificato
 12. ✅ Preparazione incantesimi **per classe** (`spellsPreparedByClass`, select della classe nel prepare) — già presente, verificato
 13. ✅ **Componenti materiali** consumati dall'inventario al lancio (`consumeMaterialComponent`: cariche o quantità, warning se mancanti) — già presente, verificato
@@ -332,7 +332,7 @@ successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte da
 19. ✅ Elenco "prepara: …" per classe in cima al tab Incantesimi — già presente, verificato
 20. ✅ Slot +/- rapidi: in SpellsTab (per livello, `adjustSpellSlot` nel core) e riga compatta in Panoramica
 
-### Lotto 3 — Combattimento & tira-dado (21–30) ✅ completato (Unreleased)
+### Lotto 3 — Combattimento & tira-dado (21–30) ✅ completato (v0.2.12)
 21. ✅ **Initiative automatica** = 1d20 + mod Des (`combat.ts`, sia addCombatant sia reroll) — già presente, verificato
 22. ✅ **Durata condizioni in round** con decremento automatico in `nextTurn` (`conditionRounds`) — già presente, verificato
 23. ✅ Vantaggio/svantaggio nel tira-dado (select adv/disadv applicato al tiro) — già presente, verificato
@@ -344,7 +344,7 @@ successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte da
 29. ✅ Beep + tag turno al PG attivo al cambio turno — già presente, verificato
 30. ✅ Template aree (cono/sfera/linea) piazzabili dal combattimento con misura in celle (`setTemplate` + `TemplateView`) — già presente, verificato
 
-### Lotto 4 — Inventario (31–40) ✅ completato (Unreleased)
+### Lotto 4 — Inventario (31–40) ✅ completato (v0.2.12)
 31. ✅ **Ricerca e filtri** inventario (testo, tipo, magico, equipaggiato, rarità) + ordinamento (nome/tipo/peso/qtà) — già presenti, verificati
 32. ✅ **Cariche −/+ per oggetto** (`useCharge`/`rechargeItem`/`setCharges`) — già presenti, verificati
 33. ✅ **Contenitori** (zaino dentro zaino, `moveItemToContainer` + peso ricorsivo `itemTreeWeight`) — già presenti, verificati
@@ -356,7 +356,7 @@ successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte da
 39. ✅ Filtri rapidi magico/equipaggiato (select sì/no) — già presenti, verificati
 40. ✅ **Esporta inventario in Markdown e CSV** (`inventoryExport.ts`: tabella con tutte le colonne, riepilogo peso/monete/tesoro; testato)
 
-### Lotto 5 — Mappa & strumenti master (41–50) ✅ completato (Unreleased)
+### Lotto 5 — Mappa & strumenti master (41–50) ✅ completato (v0.2.12)
 41. ✅ Griglia: select 5 ft / 10 ft / off + selettore colore linee (`setMapGrid`, `map.gridFt`/`gridColor`)
 42. ✅ Zoom rotella centrato sul cursore (già presente) + **tasti/bottoni + e −** e reset vista (`zoomBy`)
 43. ✅ **Ping sulla mappa**: modalità ping, click = ping lampeggiante 4 s per tutti (`addPing`, azione `pingMap` per tutti, cap 20)
@@ -370,7 +370,7 @@ successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte da
 
 Test: `packages/core/test/map-features.test.ts` (9) + `packages/server/test/master-notes.test.ts` (1)
 
-### Lotto 6 — Multiplayer & server (51–60) ✅ completato (Unreleased)
+### Lotto 6 — Multiplayer & server (51–60) ✅ completato (v0.2.12)
 51. ✅ Chat con **mini-markdown** (`md.tsx`: **grassetto**, *corsivo*, `codice`, ~~barrato~~ — solo nodi React, niente HTML/XSS; test `md.test.ts`)
 52. ✅ **Reazioni emoji** ai messaggi (6 preset 👍❤️😂😮🎉😢 con conteggio, toggle `reactChat`, cap 8 emoji/msg — test core)
 53. ✅ **Sussurri** (`whisper`, `ChatMessage.toId`): il server manda il messaggio solo a mittente, destinatario e master (test `whisper.test.ts`); tag 🤫 in chat + selettore destinatario nell'input

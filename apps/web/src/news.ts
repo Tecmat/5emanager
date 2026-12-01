@@ -16,6 +16,17 @@ export const NEWS_SEEN_KEY = 'dnd5e.newsSeen.v1';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: '0.2.12',
+    it: [
+      'Backlog "100 feature in 10 lotti" completato: lotto 6 (chat Markdown, reazioni, sussurri, AFK, pausa campagna, promuovi master), lotto 7 (editor background, .5epack versionati, duplica incantesimo, icone, preset mappa), lotto 8 (export .5esheet, snapshot giornaliera + diff versioni, sync 2 tab, campagne su account, import D&D Beyond/FightClub/CritterDB, backup auto .5ebackup, ricerca globale Ctrl+K), lotto 9 (alto contrasto AAA, testo A−/A+, layout compatto, mappa da tastiera, aria-live dado, tour guidato, tooltip meccaniche), lotto 10 (promemoria server con push, zsync AppImage, docker multi-arch, badge versione + pagina novità storica).',
+      'Android: build ottimizzata con AGP 9 + R8 full mode (pre-launch report "Ottimizzazione del codice DEX" risolta), validata in CI a ogni push.',
+    ],
+    en: [
+      '"100 features in 10 batches" backlog completed: batch 6 (Markdown chat, reactions, whispers, AFK, campaign pause, promote master), batch 7 (background editor, versioned .5epack, duplicate spell, icons, map presets), batch 8 (.5esheet export, daily snapshots + version diff, 2-tab sync, campaigns on account, D&D Beyond/FightClub/CritterDB import, auto .5ebackup, global Ctrl+K search), batch 9 (AAA high contrast, A−/A+ text size, compact layout, keyboard map navigation, dice aria-live, guided tour, mechanics tooltips), batch 10 (server reminders with push, AppImage zsync, multi-arch docker, version badge + full news page).',
+      'Android: AGP 9 + R8 full mode optimized build (Play pre-launch "DEX code optimization" fixed), CI-validated on every push.',
+    ],
+  },
+  {
     version: '0.2.11',
     it: [
       'Mappa tattica: righello di misura (celle e piedi con un clic), fog of war per il master (copri/scopri aree, pulisci) e luce dei token con cerchi sulla mappa; il pan parte ora solo zoomati e dopo 6 px di trascinamento, i token non spostano più la mappa.',
