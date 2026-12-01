@@ -231,18 +231,26 @@ jobs:
       - name: Build APK (release se c'è il keystore, altrimenti debug)
         run: |
           cd apps/web/android
-          if [ -f keystore.jks ]; then
-            ./gradlew assembleRelease
-            cp app/build/outputs/apk/release/app-release.apk ../app.apk
-          else
-            ./gradlew assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk ../app.apk
-          fi
+          if [ -f keystore.jks ]; then BUILD=assembleRelease; OUT=app/build/outputs/apk/release/app-release.apk
+          else BUILD=assembleDebug; OUT=app/build/outputs/apk/debug/app-debug.apk; fi
+          # retry contro i 429 di Maven Central (rate limit transienti)
+          for i in 1 2 3; do
+            ./gradlew "$BUILD" && break
+            echo "::warning::gradle tentativo $i/3 fallito, attendo 60s e riprovo"
+            [ "$i" -eq 3 ] && exit 1
+            sleep 60
+          done
+          cp "$OUT" ../app.apk
       - name: Build AAB per il Play Store (solo release-signed, con keystore)
         if: env.ANDROID_KEYSTORE_B64 != ''
         run: |
           cd apps/web/android
-          ./gradlew bundleRelease
+          for i in 1 2 3; do
+            ./gradlew bundleRelease && break
+            echo "::warning::gradle bundle tentativo $i/3 fallito, attendo 60s e riprovo"
+            [ "$i" -eq 3 ] && exit 1
+            sleep 60
+          done
           cp app/build/outputs/bundle/release/app-release.aab ../app.aab
       - uses: actions/upload-artifact@v4
         with:
