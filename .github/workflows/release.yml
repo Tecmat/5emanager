@@ -53,8 +53,9 @@ jobs:
           mkdir -p dist-stable
           cp src-tauri/target/release/bundle/appimage/*.AppImage "dist-stable/5emanager-${ver}-x86_64.AppImage"
           sudo apt-get update && sudo apt-get install -y zsync
-          # zsync: update incrementali dell'AppImage (il updater desktop pesca il nome stabile)
-          zsyncmake -u "https://github.com/Tecmat/5emanager/releases/download/${GITHUB_REF_NAME}/5emanager-${ver}-x86_64.AppImage" "dist-stable/5emanager-${ver}-x86_64.AppImage"
+          # zsync: update incrementali dell'AppImage (il updater desktop pesca il nome stabile).
+          # zsyncmake scrive <file>.zsync nella cwd: entro in dist-stable per produrlo lì
+          cd dist-stable && zsyncmake -u "https://github.com/Tecmat/5emanager/releases/download/${GITHUB_REF_NAME}/5emanager-${ver}-x86_64.AppImage" "5emanager-${ver}-x86_64.AppImage" && ls -la
       - uses: softprops/action-gh-release@v2
         with:
           files: |
