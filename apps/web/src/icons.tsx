@@ -515,7 +515,8 @@ const LUCIDE: Record<IconName, LucideIcon> = {
   camera: Camera, gear: Settings, volume: Volume2, mute: VolumeX, ruler: Ruler, copy: Copy,
 };
 
-
+/** nomi di tutte le icone disponibili (per i selettori negli editor custom) */
+export const ICON_NAMES = Object.keys(LUCIDE) as IconName[];
 
 export default function Icon({ name, size = 16, className = '', candy = false }: { name: IconName; size?: number; className?: string; candy?: boolean }) {
   const { iconSet } = useUISettings();

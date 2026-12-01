@@ -147,6 +147,8 @@ export interface SpellDef {
   materialConsumed?: boolean;
   /** classi SRD che possono averlo nella lista */
   classes?: string[];
+  /** icona scelta dal set interno dell'app (nome IconName), mostrata nelle liste */
+  icon?: string;
   source: 'srd' | 'custom';
 }
 
@@ -165,6 +167,8 @@ export interface WeaponDef {
   weight: number;
   cost: { value: number; unit: 'cp' | 'sp' | 'gp' | 'pp' };
   bonus?: number;
+  /** icona scelta dal set interno dell'app */
+  icon?: string;
   source: 'srd' | 'custom';
 }
 
@@ -182,6 +186,8 @@ export interface ArmorDef {
   weight: number;
   cost: { value: number; unit: 'cp' | 'sp' | 'gp' | 'pp' };
   bonus?: number;
+  /** icona scelta dal set interno dell'app */
+  icon?: string;
   source: 'srd' | 'custom';
 }
 
@@ -201,6 +207,8 @@ export interface EnemyDef {
   attacks: AttackDef[];
   cr?: string;
   abilities?: Partial<Record<Ability, number>>;
+  /** icona scelta dal set interno dell'app */
+  icon?: string;
   source: 'srd' | 'custom';
 }
 
@@ -209,6 +217,8 @@ export interface FeatDef {
   name: string;
   description: string;
   effects: FeatureEffect[];
+  /** icona scelta dal set interno dell'app */
+  icon?: string;
   source: 'srd' | 'custom';
 }
 
@@ -294,6 +304,8 @@ export interface BackgroundDef {
   /** lingue aggiuntive (numero) */
   languages?: number;
   feature: { name: string; description: string };
+  /** icona scelta dal set interno dell'app */
+  icon?: string;
   source?: 'srd' | 'custom';
 }
 

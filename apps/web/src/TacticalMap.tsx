@@ -523,8 +523,11 @@ export default function TacticalMap({
           >
             <option value="12x9">12×9</option>
             <option value="16x12">16×12</option>
+            <option value="20x20">20×20</option>
             <option value="24x16">24×16</option>
+            <option value="30x30">30×30</option>
             <option value="32x20">32×20</option>
+            <option value="40x30">40×30</option>
           </select>
         )}
       </div>

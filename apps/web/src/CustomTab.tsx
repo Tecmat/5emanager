@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ABILITIES,
   addCustomArmor,
+  addCustomBackground,
   addCustomClass,
   addCustomEnemy,
   addCustomFeat,
@@ -9,10 +10,15 @@ import {
   addCustomSpell,
   addCustomSubclass,
   addCustomWeapon,
+  avgDice,
   createCharacter,
   exportCustomContent,
-  loadData,
+  exportPack as coreExportPack,
+  importPackData,
+  parseDice,
+  parseEffect,
   simulateTo20,
+  srdBaselineDamage,
   totalLevel,
   upcastExtraDice,
   type Ability,
@@ -20,12 +26,12 @@ import {
   type School,
   type SpellDef,
 } from '@dnd5e/core';
-import { parseDice } from '@dnd5e/core';
 import { useStore, persistCustom } from './store.js';
+import Icon, { ICON_NAMES, type IconName } from './icons.js';
 
 const SCHOOLS: School[] = ['abjuration', 'conjuration', 'divination', 'enchantment', 'evocation', 'illusion', 'necromancy', 'transmutation'];
 
-type Kind = 'spell' | 'weapon' | 'armor' | 'enemy' | 'feat' | 'race' | 'subclass' | 'class';
+type Kind = 'spell' | 'weapon' | 'armor' | 'enemy' | 'feat' | 'race' | 'subclass' | 'class' | 'background';
 
 const splitList = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
 
@@ -66,15 +72,19 @@ export default function CustomTab() {
     }
   };
 
-  const [spell, setSpell] = useState({ id: '', name: '', level: 0, school: 'evocation' as School, castingTime: '1 azione', range: '9 m', components: 'V, S', duration: 'Istantanea', description: '', damage: '', higherLevel: '', classes: 'wizard', ritual: false, concentration: false });
-  const [weapon, setWeapon] = useState({ id: '', name: '', category: 'martial' as 'simple' | 'martial', type: 'melee' as 'melee' | 'ranged', damage: '1d8', damageType: 'taglio', properties: '', weight: 3, costGp: 15, bonus: 0 });
-  const [armor, setArmor] = useState({ id: '', name: '', category: 'light' as 'light' | 'medium' | 'heavy' | 'shield', ac: 12, maxDex: '', weight: 10, costGp: 10 });
-  const [enemy, setEnemy] = useState({ id: '', name: '', hp: 10, ac: 12, speed: 30, cr: '', str: '', dex: '', con: '', int: '', wis: '', cha: '' });
+  const [spell, setSpell] = useState({ id: '', name: '', level: 0, school: 'evocation' as School, castingTime: '1 azione', range: '9 m', components: 'V, S', duration: 'Istantanea', description: '', damage: '', higherLevel: '', classes: 'wizard', ritual: false, concentration: false, icon: '' });
+  const [weapon, setWeapon] = useState({ id: '', name: '', category: 'martial' as 'simple' | 'martial', type: 'melee' as 'melee' | 'ranged', damage: '1d8', damageType: 'taglio', properties: '', weight: 3, costGp: 15, bonus: 0, icon: '' });
+  const [armor, setArmor] = useState({ id: '', name: '', category: 'light' as 'light' | 'medium' | 'heavy' | 'shield', ac: 12, maxDex: '', weight: 10, costGp: 10, icon: '' });
+  const [enemy, setEnemy] = useState({ id: '', name: '', hp: 10, ac: 12, speed: 30, cr: '', str: '', dex: '', con: '', int: '', wis: '', cha: '', icon: '' });
   const [attacks, setAttacks] = useState<AttackDef[]>([{ name: 'Artiglio', bonus: 4, dice: '1d6+2', type: 'taglio' }]);
-  const [feat, setFeat] = useState({ id: '', name: '', description: '', effects: '+2 CA\nadvantage: saves vs magic' });
+  const [feat, setFeat] = useState({ id: '', name: '', description: '', icon: '', effects: '+2 CA\nadvantage: saves vs magic' });
   const [race, setRace] = useState({ id: '', name: '', speed: 30, str: '', dex: '', con: '', int: '', wis: '', cha: '', traits: '' });
   const [subclass, setSubclass] = useState({ id: '', classId: '', name: '', features: '{\n  "3": [ { "id": "f1", "name": "...", "description": "...", "effects": [] } ]\n}' });
   const [cls, setCls] = useState({ id: '', name: '', hitDie: 8, primaryAbility: 'str', savingThrows: 'str,con', armorProficiencies: '', weaponProficiencies: 'simple, martial', toolProficiencies: '', skillChoose: 2, skillFrom: 'athletics, intimidation' });
+  const [bg, setBg] = useState({ id: '', name: '', skills: '', languages: 0, featureName: '', featureDesc: '', icon: '' });
+  const [libFilter, setLibFilter] = useState<'all' | Kind>('all');
+  const [libQ, setLibQ] = useState('');
+  const [dupFrom, setDupFrom] = useState('');
   const [clsFeatures, setClsFeatures] = useState('{\n  "1": [ { "id": "f1", "name": "...", "description": "...", "effects": [] } ]\n}');
 
   const save = () => persistCustom(exportCustomContent(reg));
@@ -97,7 +107,7 @@ export default function CustomTab() {
         castingTime: spell.castingTime, range: spell.range, components: spell.components,
         duration: spell.duration, description: spell.description,
         damage: spell.damage || undefined, higherLevel: spell.higherLevel || undefined, ritual: spell.ritual || undefined, concentration: spell.concentration || undefined,
-        classes: splitList(spell.classes), source: 'custom',
+        classes: splitList(spell.classes), icon: spell.icon || undefined, source: 'custom',
       }));
     } else if (kind === 'weapon') {
       done(addCustomWeapon(reg, {
@@ -105,13 +115,13 @@ export default function CustomTab() {
         damage: weapon.damage, damageType: weapon.damageType,
         properties: splitList(weapon.properties),
         weight: weapon.weight, cost: { value: weapon.costGp, unit: 'gp' },
-        bonus: weapon.bonus || undefined, source: 'custom',
+        bonus: weapon.bonus || undefined, icon: weapon.icon || undefined, source: 'custom',
       }));
     } else if (kind === 'armor') {
       done(addCustomArmor(reg, {
         id: armor.id, name: armor.name, category: armor.category, ac: armor.ac,
         maxDex: armor.maxDex === '' ? undefined : Number(armor.maxDex),
-        weight: armor.weight, cost: { value: armor.costGp, unit: 'gp' }, source: 'custom',
+        weight: armor.weight, cost: { value: armor.costGp, unit: 'gp' }, icon: armor.icon || undefined, source: 'custom',
       }));
     } else if (kind === 'enemy') {
       const abilities: Partial<Record<Ability, number>> = {};
@@ -124,12 +134,14 @@ export default function CustomTab() {
         cr: enemy.cr || undefined,
         attacks: attacks.filter((a) => a.name && a.dice),
         abilities: Object.keys(abilities).length ? abilities : undefined,
+        icon: enemy.icon || undefined,
         source: 'custom',
       }));
     } else if (kind === 'feat') {
       done(addCustomFeat(reg, {
         id: feat.id, name: feat.name, description: feat.description,
         effects: feat.effects.split('\n').map((l) => l.trim()).filter(Boolean).map((text) => ({ type: 'effect' as const, text })),
+        icon: feat.icon || undefined,
         source: 'custom',
       }));
     } else if (kind === 'race') {
@@ -152,6 +164,14 @@ export default function CustomTab() {
       } catch (e) {
         setMsg({ ok: false, text: 'JSON non valido: ' + (e as Error).message });
       }
+    } else if (kind === 'background') {
+      done(addCustomBackground(reg, {
+        id: bg.id, name: bg.name,
+        skillProficiencies: splitList(bg.skills),
+        languages: bg.languages || undefined,
+        feature: { name: bg.featureName, description: bg.featureDesc },
+        icon: bg.icon || undefined, source: 'custom',
+      }));
     } else {
       try {
         done(addCustomClass(reg, {
@@ -172,10 +192,10 @@ export default function CustomTab() {
   };
 
   const exportPack = () => {
-    const blob = new Blob([JSON.stringify(exportCustomContent(reg), null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(coreExportPack(reg), null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'contenuti-custom.5epack.json';
+    a.download = '5emanager-contenuti.5epack';
     a.click();
   };
 
@@ -184,10 +204,13 @@ export default function CustomTab() {
     if (!file) return;
     file.text().then((t) => {
       try {
-        loadData(reg, JSON.parse(t));
+        const r = importPackData(reg, JSON.parse(t));
         save();
         reloadCustom();
-        setMsg({ ok: true, text: 'Pacchetto .5epack importato.' });
+        const parts = [tf('cu.packImported', 'Importati {added} contenuti', { added: String(r.added) })];
+        if (r.skipped.length) parts.push(tf('cu.packSkipped', '{n} gi\u00e0 presenti', { n: String(r.skipped.length) }));
+        if (r.errors.length) parts.push(tf('cu.packErrors', '{n} errori: {list}', { n: String(r.errors.length), list: r.errors.slice(0, 3).join(' | ') }));
+        setMsg({ ok: r.ok || r.added > 0, text: parts.join(' \u00b7 ') });
       } catch (err) {
         setMsg({ ok: false, text: 'File non valido: ' + (err as Error).message });
       }
@@ -213,10 +236,36 @@ export default function CustomTab() {
     razze: [...reg.races.values()].filter((x) => x.source === 'custom'),
     archetipi: [...reg.subclasses.values()].filter((x) => x.source === 'custom'),
     classi: [...reg.classes.values()].filter((c) => c.source === 'custom'),
+    backgrounds: [...reg.backgrounds.values()].filter((b) => b.source === 'custom'),
   };
 
-  const tagList = (arr: { id: string; name: string }[]) =>
-    arr.length ? arr.map((x) => <span key={x.id} className="tag custom">{x.name}</span>) : <span className="muted">{t('cu.none', 'nessuno')}</span>;
+  const libGroups = ([
+    ['spell', t('cu.lSpells', 'Incantesimi'), customs.incantesimi],
+    ['weapon', t('cu.lWeapons', 'Armi'), customs.armi],
+    ['armor', t('cu.lArmors', 'Armature'), customs.armature],
+    ['enemy', t('cu.lEnemies', 'Nemici'), customs.nemici],
+    ['feat', t('cu.lFeats', 'Talenti'), customs.talenti],
+    ['race', t('cu.lRaces', 'Razze'), customs.razze],
+    ['subclass', t('cu.lSubs', 'Archetipi'), customs.archetipi],
+    ['class', t('cu.lClasses', 'Classi'), customs.classi],
+    ['background', t('cu.lBackgrounds', 'Background'), customs.backgrounds],
+  ] as [Kind, string, { id: string; name: string; icon?: string }[]][])
+    .filter(([k]) => libFilter === 'all' || libFilter === k)
+    .map(([k, label, arr]) => [k, label, arr.filter((x) => !libQ || `${x.name} ${x.id}`.toLowerCase().includes(libQ.toLowerCase()))] as [Kind, string, { id: string; name: string; icon?: string }[]]);
+
+  /** selettore icona dal set interno dell'app */
+  const iconSelect = (value: string, set: (v: string) => void) => (
+    <div>
+      <label>{t('cu.icon', 'Icona (opz.)')}</label>
+      <select value={value} onChange={(e) => set(e.target.value)}>
+        <option value="">—</option>
+        {ICON_NAMES.map((n) => <option key={n} value={n}>{n}</option>)}
+      </select>
+    </div>
+  );
+
+  const tagList = (arr: { id: string; name: string; icon?: string }[]) =>
+    arr.length ? arr.map((x) => <span key={x.id} className="tag custom">{x.icon ? <Icon name={x.icon as IconName} size={12} /> : null} {x.name}</span>) : <span className="muted">{t('cu.none', 'nessuno')}</span>;
 
   return (
     <div className="grid cols2">
@@ -233,10 +282,25 @@ export default function CustomTab() {
           <option value="race">{t('cu.k.race', 'Razza')}</option>
           <option value="subclass">{t('cu.k.subclass', 'Archetipo')}</option>
           <option value="class">{t('cu.k.class', 'Classe (form strutturato)')}</option>
+          <option value="background">{t('cu.k.background', 'Background')}</option>
         </select>
 
         {kind === 'spell' && (
           <>
+            <label>{t('cu.dupFrom', 'Duplica da esistente (opz.)')}</label>
+            <select value={dupFrom} onChange={(e) => {
+              setDupFrom(e.target.value);
+              const src = [...reg.spells.values()].find((x) => x.id === e.target.value);
+              if (src) setSpell({
+                ...spell, id: `${src.id}-copia`, name: `${src.name} (copia)`, level: src.level, school: src.school,
+                castingTime: src.castingTime, range: src.range, components: src.components, duration: src.duration,
+                description: src.description, damage: src.damage ?? '', higherLevel: src.higherLevel ?? '',
+                classes: (src.classes ?? []).join(', '), ritual: !!src.ritual, concentration: !!src.concentration, icon: src.icon ?? '',
+              });
+            }}>
+              <option value="">{t('cu.dupPh', '(scegli un incantesimo)')}</option>
+              {[...reg.spells.values()].sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)).map((sp) => <option key={sp.id} value={sp.id}>{sp.level}° {sp.name}</option>)}
+            </select>
             <label>{t('cu.id', 'ID')} ({t('cu.idPh', 'es. dardo-del-drago')})</label><input value={spell.id} onChange={(e) => setSpell({ ...spell, id: e.target.value })} />
             <label>{t('cu.name', 'Nome')}</label><input value={spell.name} onChange={(e) => setSpell({ ...spell, name: e.target.value })} />
             <div className="grid cols2">
@@ -250,8 +314,8 @@ export default function CustomTab() {
                 {spell.damage && (() => {
                   const p = parseDice(spell.damage);
                   if (!p) return null;
-                  const avg = p.dice.reduce((sum, d) => sum + d.sign * d.count * ((d.faces + 1) / 2), 0) + p.mod;
-                  const baseline = [5.5, 10.5, 14, 18, 21, 24.5, 28, 31.5, 35, 38.5][spell.level] ?? 0;
+                  const avg = avgDice(spell.damage) ?? 0;
+                  const baseline = srdBaselineDamage(reg, spell.level) ?? [0, 5.5, 10.5, 14, 18, 21, 24.5, 28, 31.5, 35, 38.5][spell.level] ?? 0;
                   return <div className="muted" style={{ fontSize: 11 }}>{tf('cu.dmgAvg', 'danno medio {avg} · baseline liv {lvl}: {base}', { avg: Math.round(avg * 10) / 10, lvl: spell.level, base: baseline })}</div>;
                 })()}
               </div>
@@ -267,6 +331,7 @@ export default function CustomTab() {
                 })()}
               </div>
               <div><label>{t('cu.classes', 'Classi (virgola)')}</label><input value={spell.classes} onChange={(e) => setSpell({ ...spell, classes: e.target.value })} /></div>
+              {iconSelect(spell.icon, (v) => setSpell({ ...spell, icon: v }))}
             </div>
             <label className="row"><input type="checkbox" checked={spell.ritual} onChange={(e) => setSpell({ ...spell, ritual: e.target.checked })} style={{ width: 'auto' }} /> Rituale (lanciabile senza slot)</label>
             <label className="row"><input type="checkbox" checked={spell.concentration} onChange={(e) => setSpell({ ...spell, concentration: e.target.checked })} style={{ width: 'auto' }} /> Concentrazione</label>
@@ -287,6 +352,7 @@ export default function CustomTab() {
               <div><label>{t('inv.weightL', 'Peso')}</label><input type="number" value={weapon.weight} onChange={(e) => setWeapon({ ...weapon, weight: Number(e.target.value) })} /></div>
               <div><label>{t('cu.cost', 'Costo (MO)')}</label><input type="number" value={weapon.costGp} onChange={(e) => setWeapon({ ...weapon, costGp: Number(e.target.value) })} /></div>
               <div><label>{t('cu.magicBonus', 'Bonus magico (0 = no)')}</label><input type="number" value={weapon.bonus} onChange={(e) => setWeapon({ ...weapon, bonus: Number(e.target.value) })} /></div>
+              {iconSelect(weapon.icon, (v) => setWeapon({ ...weapon, icon: v }))}
             </div>
           </>
         )}
@@ -301,6 +367,7 @@ export default function CustomTab() {
               <div><label>{t('cu.maxDex', 'Des max (vuoto = illimitato)')}</label><input value={armor.maxDex} onChange={(e) => setArmor({ ...armor, maxDex: e.target.value })} /></div>
               <div><label>{t('inv.weightL', 'Peso')}</label><input type="number" value={armor.weight} onChange={(e) => setArmor({ ...armor, weight: Number(e.target.value) })} /></div>
               <div><label>{t('cu.cost', 'Costo (MO)')}</label><input type="number" value={armor.costGp} onChange={(e) => setArmor({ ...armor, costGp: Number(e.target.value) })} /></div>
+              {iconSelect(armor.icon, (v) => setArmor({ ...armor, icon: v }))}
             </div>
           </>
         )}
@@ -332,6 +399,15 @@ export default function CustomTab() {
               </div>
             ))}
             <button onClick={() => setAttacks([...attacks, { name: '', bonus: 0, dice: '1d6', type: '' }])}>+ attacco</button>
+            {iconSelect(enemy.icon, (v) => setEnemy({ ...enemy, icon: v }))}
+            {enemy.name && (
+              <div className="card" style={{ marginTop: 8, fontSize: 13 }}>
+                <div><b>{enemy.name}</b>{enemy.cr ? <span className="muted"> · CR {enemy.cr}</span> : null}</div>
+                <div>CA {enemy.ac} · PF {enemy.hp} · Velocità {enemy.speed} ft</div>
+                <div className="muted">{ABILITIES.map((ab) => { const n = Number((enemy as Record<string, string | number>)[ab]) || 10; const m = Math.floor((n - 10) / 2); return `${ab.toUpperCase()} ${n} (${m >= 0 ? '+' : ''}${m})`; }).join(' · ')}</div>
+                {attacks.filter((a) => a.name && a.dice).map((a, i) => <div key={i}>⚔ {a.name} +{a.bonus} ({a.dice}{a.type ? ` ${a.type}` : ''})</div>)}
+              </div>
+            )}
           </>
         )}
 
@@ -343,6 +419,18 @@ export default function CustomTab() {
             <label>Effetti (mini-DSL, uno per riga)</label>
             <textarea rows={4} value={feat.effects} onChange={(e) => setFeat({ ...feat, effects: e.target.value })} placeholder={'+2 CA\nadvantage: saves vs magic\n+1d6 fire damage\nproficiency: skill stealth'} />
             <div className="muted">Forme: +N CA · advantage/disadvantage: attacks|saves|skills [vs X] · +NdX tipo damage · proficiency: skill/weapon/armor X · resistance/immunity/vulnerability: tipo · speed +N · darkvision N · max hp +N per level</div>
+            {iconSelect(feat.icon, (v) => setFeat({ ...feat, icon: v }))}
+            <div style={{ marginTop: 4 }}>
+              {feat.effects.split('\n').map((l) => l.trim()).filter(Boolean).map((l, i) => {
+                const pe = parseEffect(l);
+                return (
+                  <div key={i} className="row" style={{ fontSize: 11, gap: 6, marginBottom: 2 }}>
+                    <span className={pe && pe.kind !== 'unknown' ? 'ok' : 'error'} style={{ padding: '0 6px' }}>{pe ? pe.kind : '?'}</span>
+                    <span className="muted">{l}</span>
+                  </div>
+                );
+              })}
+            </div>
           </>
         )}
 
@@ -375,6 +463,20 @@ export default function CustomTab() {
             <label>{t('cu.name', 'Nome')}</label><input value={subclass.name} onChange={(e) => setSubclass({ ...subclass, name: e.target.value })} />
             <label>Features JSON (livelli → array feature)</label>
             <textarea rows={8} value={subclass.features} onChange={(e) => setSubclass({ ...subclass, features: e.target.value })} />
+          </>
+        )}
+
+        {kind === 'background' && (
+          <>
+            <label>{t('cu.id', 'ID')}</label><input value={bg.id} onChange={(e) => setBg({ ...bg, id: e.target.value })} />
+            <label>{t('cu.name', 'Nome')}</label><input value={bg.name} onChange={(e) => setBg({ ...bg, name: e.target.value })} />
+            <div className="grid cols2">
+              <div><label>{t('cu.bgSkills', 'Competenze (id skill, virgola)')}</label><input value={bg.skills} onChange={(e) => setBg({ ...bg, skills: e.target.value })} placeholder="stealth, deception" /></div>
+              <div><label>{t('cu.bgLang', 'Lingue aggiuntive')}</label><input type="number" min={0} value={bg.languages} onChange={(e) => setBg({ ...bg, languages: Number(e.target.value) })} /></div>
+              <div><label>{t('cu.bgFeatName', 'Feature narrativa: nome')}</label><input value={bg.featureName} onChange={(e) => setBg({ ...bg, featureName: e.target.value })} /></div>
+              {iconSelect(bg.icon, (v) => setBg({ ...bg, icon: v }))}
+            </div>
+            <label>{t('cu.bgFeatDesc', 'Feature narrativa: descrizione')}</label><textarea rows={2} value={bg.featureDesc} onChange={(e) => setBg({ ...bg, featureDesc: e.target.value })} />
           </>
         )}
 
@@ -437,18 +539,21 @@ export default function CustomTab() {
 
       <div className="card">
         <h3>{t('cu.listTitle', 'I tuoi contenuti custom')}</h3>
-        <div><b>{t('cu.lSpells', 'Incantesimi:')}</b> {tagList(customs.incantesimi)}</div>
-        <div style={{ marginTop: 6 }}><b>{t('cu.lWeapons', 'Armi:')}</b> {tagList(customs.armi)}</div>
-        <div style={{ marginTop: 6 }}><b>{t('cu.lArmors', 'Armature:')}</b> {tagList(customs.armature)}</div>
-        <div style={{ marginTop: 6 }}><b>{t('cu.lEnemies', 'Nemici:')}</b> {tagList(customs.nemici)}</div>
-        <div style={{ marginTop: 6 }}><b>{t('cu.lFeats', 'Talenti:')}</b> {tagList(customs.talenti)}</div>
-        <div style={{ marginTop: 6 }}><b>{t('cu.lRaces', 'Razze:')}</b> {tagList(customs.razze)}</div>
-        <div style={{ marginTop: 6 }}><b>{t('cu.lSubs', 'Archetipi:')}</b> {tagList(customs.archetipi)}</div>
-        <div style={{ marginTop: 6 }}><b>{t('cu.lClasses', 'Classi:')}</b> {tagList(customs.classi)}</div>
+        <div className="row" style={{ flexWrap: 'wrap', gap: 4, marginBottom: 6 }}>
+          <input value={libQ} onChange={(e) => setLibQ(e.target.value)} placeholder={t('cu.libSearch', 'Cerca nella libreria…')} aria-label={t('cu.libSearch', 'Cerca nella libreria…')} style={{ width: 180 }} />
+          {[('all' as const), ...(['spell', 'weapon', 'armor', 'enemy', 'feat', 'race', 'subclass', 'class', 'background'] as Kind[])].map((k) => (
+            <button key={k} className={libFilter === k ? 'primary' : undefined} style={{ fontSize: 12, padding: '2px 8px' }} onClick={() => setLibFilter(k)}>
+              {k === 'all' ? t('cu.libAll', 'Tutti') : t(`cu.k.${k}`, k)}
+            </button>
+          ))}
+        </div>
+        {libGroups.map(([k, label, arr]) => (
+          <div key={k} style={{ marginTop: 6 }}><b>{label}:</b> {tagList(arr)}</div>
+        ))}
         <div className="row" style={{ marginTop: 10 }}>
           <button onClick={exportPack}>{t('cu.exportPack', '📦 Esporta .5epack')}</button>
           <label style={{ margin: 0 }} className="row">
-            <input type="file" accept="application/json,.json" onChange={importPack} style={{ width: 'auto' }} /> {t('cu.importPack', 'Importa .5epack')}
+            <input type="file" accept="application/json,.json,.5epack" onChange={importPack} style={{ width: 'auto' }} /> {t('cu.importPack', 'Importa .5epack')}
           </label>
         </div>
         <div className="muted" style={{ marginTop: 8 }}>{t('cu.packHint', 'I custom sono salvati in locale e si possono condividere come file .5epack (JSON).')}</div>

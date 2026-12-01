@@ -16,5 +16,6 @@ export * from './rules/effects.js';
 export * from './rules/combat.js';
 export * from './rules/random.js';
 export * from './rules/simulate.js';
+export * from './rules/pack.js';
 export * from './version.js';
 export * from './net.js';

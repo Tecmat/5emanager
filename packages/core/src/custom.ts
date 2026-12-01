@@ -1,7 +1,8 @@
-import type { ArmorDef, ClassDef, EnemyDef, FeatDef, RaceDef, SpellDef, SubclassDef, WeaponDef } from './types.js';
+import type { ArmorDef, BackgroundDef, ClassDef, EnemyDef, FeatDef, RaceDef, SpellDef, SubclassDef, WeaponDef } from './types.js';
 import type { Registry } from './registry.js';
 import {
   validateArmorDef,
+  validateBackgroundDef,
   validateClassDef,
   validateEnemyDef,
   validateFeatDef,
@@ -63,4 +64,9 @@ export function addCustomFeat(reg: Registry, feat: FeatDef): AddResult<FeatDef> 
 export function addCustomEnemy(reg: Registry, enemy: EnemyDef): AddResult<EnemyDef> {
   const e = { ...enemy, source: 'custom' as const };
   return register(reg.enemies, e, validateEnemyDef(e), 'Nemico');
+}
+
+export function addCustomBackground(reg: Registry, bg: BackgroundDef): AddResult<BackgroundDef> {
+  const b = { ...bg, source: 'custom' as const };
+  return register(reg.backgrounds, b, validateBackgroundDef(b), 'Background');
 }

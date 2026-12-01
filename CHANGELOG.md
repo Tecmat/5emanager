@@ -3,6 +3,7 @@
 Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/); le novità vengono mostrate anche in-app al cambio di versione (`apps/web/src/news.ts`).
 
 ## [Unreleased]
+- **Lotto 7/10 (custom & editor)**: editor background custom, anteprima statblock nemico, feedback live del parse mini-DSL nel form talenti, pacchetto `.5epack` versionato (envelope v1, import con errori per-item e salto duplicati), duplica incantesimo da esistente + baseline danno medio calcolato dagli incantesimi SRD del livello, selettore icona dal set interno per incantesimi/armi/armature/nemici/talenti/background, preset mappa extra (20×20, 30×30, 40×30), filtro per tipo + ricerca nella libreria custom.
 
 ## [0.2.11] — 2026-12-01
 

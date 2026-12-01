@@ -88,3 +88,10 @@ export function rollDice(expr: string, mode: AdvantageMode = 'none'): DiceRollRe
   const total = rolls.reduce((a, b) => a + b, 0) + parsed.mod;
   return { expr, rolls, dropped, mod: parsed.mod, total, mode };
 }
+
+/** valore atteso di un'espressione dado (es. "3d6+2" -> 12.5); null se non valida */
+export function avgDice(expr: string): number | null {
+  const p = parseDice(expr);
+  if (!p) return null;
+  return p.dice.reduce((sum, d) => sum + d.sign * d.count * ((d.faces + 1) / 2), 0) + p.mod;
+}

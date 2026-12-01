@@ -3,7 +3,7 @@ import type { Registry } from '../registry.js';
 import { casterLevel, cantripsKnown } from './levelup.js';
 import { abilityModifier, maxHp, modifierOf, totalLevel } from './derived.js';
 import { updateItem, useCharge } from './inventory.js';
-import { rollDice } from './dice.js';
+import { avgDice, rollDice } from './dice.js';
 import { logJournal } from '../character.js';
 
 export interface CasterSummary {
@@ -355,4 +355,21 @@ export function shortRest(char: Character, reg: Registry, dice = 1): { character
   }
   const next = logJournal(cur, n > 0 ? `Riposo breve: ${n} dado/i vita (${rolls.join(', ')}) → +${healed} PF` : 'Riposo breve (nessun dado vita speso)', 'session');
   return { character: next, healed, rolls };
+}
+
+/**
+ * Baseline SRD del danno medio per livello di incantesimo: media dei danni medi
+ * (avgDice) degli incantesimi SRD dañanti di quel livello. Usata dall'editor
+ * custom per confrontare un incantesimo nuovo con la media del manuale.
+ * Ritorna null se non ci sono incantesimi dañanti SRD di quel livello.
+ */
+export function srdBaselineDamage(reg: Registry, level: number): number | null {
+  const avgs: number[] = [];
+  for (const sp of reg.spells.values()) {
+    if (sp.source === 'custom' || sp.level !== level || !sp.damage) continue;
+    const a = avgDice(sp.damage);
+    if (a !== null) avgs.push(a);
+  }
+  if (!avgs.length) return null;
+  return avgs.reduce((a, b) => a + b, 0) / avgs.length;
 }

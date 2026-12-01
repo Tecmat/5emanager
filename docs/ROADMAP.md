@@ -383,16 +383,16 @@ Test: `packages/core/test/map-features.test.ts` (9) + `packages/server/test/mast
 60. ✅ **Rate limit chat lato server**: max 8 messaggi (chat+sussurri) ogni 10 s per connessione, poi errore "Troppe chat" — test `whisper.test.ts`
 
 ### Lotto 7 — Contenuti custom & editor (61–70)
-61. [ ] Editor UI **classi** (form strutturato) + anteprima progressione liv 1–20
-62. [ ] Editor **archetipi / razze / talenti / background**
-63. [ ] Editor **nemici** (statblock) con preview
-64. [ ] **Mini-DSL degli effetti** interpretato dal core (`+1 CA`, `advantage: saves vs magic`, `+1d6 fire damage`, `proficiency: skill stealth`...)
-65. [ ] Pacchetti **`.5epack`** esportabili/importabili (classi + incantesimi + nemici + oggetti)
-66. [ ] Validazione "**simula il PG**": test automatico che sale di livello fino al 20 senza errori
-67. [ ] Editor incantesimi: **duplica da esistente** + confronto danno medio vs baseline SRD
-68. [ ] Editor oggetti con scelta icona dal set interno
-69. [ ] Preset dimensioni mappa comuni (20×20, 30×30, 40×30...) nel setup mappa
-70. [ ] Libreria custom: filtro per tipo + ricerca globale
+61. [✅] Editor UI **classi** (form strutturato) + anteprima progressione liv 1–20
+62. [✅] Editor **archetipi / razze / talenti / background**
+63. [✅] Editor **nemici** (statblock) con preview
+64. [✅] **Mini-DSL degli effetti** interpretato dal core (`+1 CA`, `advantage: saves vs magic`, `+1d6 fire damage`, `proficiency: skill stealth`...)
+65. [✅] Pacchetti **`.5epack`** esportabili/importabili (classi + incantesimi + nemici + oggetti)
+66. [✅] Validazione "**simula il PG**": test automatico che sale di livello fino al 20 senza errori
+67. [✅] Editor incantesimi: **duplica da esistente** + confronto danno medio vs baseline SRD
+68. [✅] Editor oggetti con scelta icona dal set interno
+69. [✅] Preset dimensioni mappa comuni (20×20, 30×30, 40×30...) nel setup mappa
+70. [✅] Libreria custom: filtro per tipo + ricerca globale
 
 ### Lotto 8 — Dati, sync & storage (71–80)
 71. [ ] Storage **interamente su IndexedDB** (anche UI settings e macro), localStorage solo come migrazione
