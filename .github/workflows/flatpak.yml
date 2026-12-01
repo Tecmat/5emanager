@@ -73,10 +73,13 @@ jobs:
           FPR=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10; exit}')
           if [ -z "$FPR" ]; then echo "::error::nessuna chiave privata importata"; exit 1; fi
           if [ -n "$FLATPAK_GPG_PASSPHRASE" ]; then
-            echo allow-preset-passphrase >> "$GNUPGHOME/gpg-agent.conf"
+            # pinentry non interattiva in CI: loopback + passphrase pre-impostata in hex sull'agente
+            echo -e "allow-preset-passphrase\nallow-loopback-pinentry" >> "$GNUPGHOME/gpg-agent.conf"
+            printf 'pinentry-mode loopback\nbatch\n' >> "$GNUPGHOME/gpg.conf"
             gpg-connect-agent reloadagent /bye
             KEYGRIP=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="grp"{print $10; exit}')
-            gpg-connect-agent "PRESET_PASSPHRASE $KEYGRIP -1 $FLATPAK_GPG_PASSPHRASE" /bye
+            HEXPW=$(printf '%s' "$FLATPAK_GPG_PASSPHRASE" | od -An -tx1 | tr -d ' \n')
+            gpg-connect-agent "PRESET_PASSPHRASE $KEYGRIP -1 $HEXPW" /bye
           fi
           flatpak build-update-repo --gpg-sign="$FPR" flatpak-repo
           gpg --batch --export "$FPR" > flatpak-repo/5emanager.gpg
