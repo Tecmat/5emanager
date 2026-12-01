@@ -60,6 +60,7 @@ const VARIABLES_GRADLE = `ext {
     minSdkVersion = 23
     compileSdkVersion = 35
     targetSdkVersion = 35
+    agpVersion = '8.7.2'
     androidxActivityVersion = '1.9.2'
     androidxAppCompatVersion = '1.7.0'
     androidxCoreVersion = '1.15.0'
@@ -77,6 +78,10 @@ const WRAPPER_PROPS = `distributionBase=GRADLE_USER_HOME
 distributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-all.zip
 `;
 
+const GRADLE_PROPS = `org.gradle.jvmargs=-Xmx2048m
+android.useAndroidx=true
+`;
+
 const PROGUARD_RULES = `# Add project specific ProGuard rules here.
 `;
 
@@ -92,6 +97,7 @@ function makeFakeProject(): string {
   writeFileSync(join(root, 'variables.gradle'), VARIABLES_GRADLE);
   writeFileSync(join(root, 'build.gradle'), ROOT_BUILD_GRADLE);
   writeFileSync(join(root, 'gradle/wrapper/gradle-wrapper.properties'), WRAPPER_PROPS);
+  writeFileSync(join(root, 'gradle.properties'), GRADLE_PROPS);
   return root;
 }
 
@@ -166,26 +172,32 @@ describe('patch_android.py su progetto Capacitor finto', () => {
     expect(v.match(/compileSdkVersion = 36/g)?.length).toBe(1);
   });
 
-  it('porta il progetto a SDK 36 (AGP 8.13 + Gradle 8.14) e attiva R8 in release con keep dei plugin', () => {
+  it('porta il progetto a SDK 36 (AGP 9.0.1 + Gradle 9.1) e attiva R8 full mode in release con keep dei plugin', () => {
     const root = makeFakeProject();
     roots.push(root);
     execFileSync('python3', [PATCH_ANDROID, root]);
     const v = readFileSync(join(root, 'variables.gradle'), 'utf8');
     expect(v).toContain('compileSdkVersion = 36');
     expect(v).toContain('targetSdkVersion = 36');
+    expect(v).toContain("agpVersion = '9.0.1'");
     expect(v).toContain("androidxActivityVersion = '1.10.1'");
     expect(v).toContain("androidxCoreVersion = '1.16.0'");
     expect(v).toContain("androidxAppCompatVersion = '1.7.1'");
     const b = readFileSync(join(root, 'build.gradle'), 'utf8');
-    expect(b).toContain('com.android.tools.build:gradle:8.13.0');
+    expect(b).toContain('com.android.tools.build:gradle:9.0.1');
     const w = readFileSync(join(root, 'gradle/wrapper/gradle-wrapper.properties'), 'utf8');
-    expect(w).toContain('gradle-8.14.2-bin.zip');
+    expect(w).toContain('gradle-9.1.0-bin.zip');
     const g = readFileSync(join(root, 'app/build.gradle'), 'utf8');
     expect(g).toContain('minifyEnabled true');
     expect(g).toContain('shrinkResources true');
-    // R8 conservativo: niente proguard-android-optimize (può rompere il bridge a runtime)
-    expect(g).toContain("getDefaultProguardFile('proguard-android.txt')");
-    expect(g).not.toContain('proguard-android-optimize.txt');
+    // AGP 9 ha rimosso proguard-android.txt: il modulo app usa -optimize (tutti i pass R8,
+    // miglior punteggio DEX su Play); i moduli Capacitor 7 restano coperti dall'opt-out
+    expect(g).toContain("getDefaultProguardFile('proguard-android-optimize.txt')");
+    expect(g).not.toContain("getDefaultProguardFile('proguard-android.txt')");
+    const gp = readFileSync(join(root, 'gradle.properties'), 'utf8');
+    expect(gp).toContain('android.enableR8.fullMode=true');
+    expect(gp).toContain('android.r8.optimizedResourceShrinking=true');
+    expect(gp).toContain('android.r8.proguardAndroidTxt.disallowed=false');
     const p = readFileSync(join(root, 'app/proguard-rules.pro'), 'utf8');
     expect(p).toContain('-keep class com.tecmat.emanager.** { *; }');
     expect(p).toContain('-keep class com.getcapacitor.** { *; }');
