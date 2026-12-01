@@ -642,20 +642,30 @@ function send(ws: WebSocket, msg: ServerMessage): void {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
 }
 
+/** chat visibile a un giocatore: i sussurri (toId) solo a mittente, destinatario e master */
+function visibleChat(campaign: Campaign, playerId: string | undefined): Campaign['chat'] {
+  const role = campaign.players.find((p) => p.id === playerId)?.role;
+  return (campaign.chat ?? []).filter((m) => !m.toId || role === 'master' || m.toId === playerId || m.fromId === playerId);
+}
+
 function broadcast(campaign: Campaign): void {
   for (const c of conns) {
     if (c.campaignId !== campaign.id) continue;
-    // le note private del master (campaign.masterNotes) vanno SOLO al master
     const isMaster = campaign.players.find((p) => p.id === c.playerId)?.role === 'master';
-    const msg: ServerMessage = {
-      t: 'state',
-      campaign: isMaster || !campaign.masterNotes ? campaign : { ...campaign, masterNotes: undefined },
-    };
+    let camp = campaign;
+    if (!isMaster) {
+      // note private del master e sussurri altrui non arrivano a questo client
+      camp = { ...campaign, masterNotes: campaign.masterNotes ? undefined : campaign.masterNotes, chat: visibleChat(campaign, c.playerId) };
+    }
+    const msg: ServerMessage = { t: 'state', campaign: camp };
     send(c.ws, msg);
   }
 }
 
 const STARTED_AT = new Date();
+let REQ_TOTAL = 0; // contatore richieste HTTP (statistiche admin)
+// rate limit chat per connessione: max 8 messaggi (chat+sussurri) ogni 10 s
+const chatTimes = new Map<string, number[]>();
 
 // throttle tentativi 2FA: max 5 codici/minuto per username (in memoria)
 const totpAttempts = new Map<string, number[]>();
@@ -1029,6 +1039,9 @@ function sendAdminState(ws: WebSocket): void {
       campaigns: campaigns.length,
       accounts: accounts.length,
       pending: pending.length,
+      conns: conns.size,
+      memMb: Math.round(process.memoryUsage().heapUsed / 1048576),
+      reqTotal: REQ_TOTAL,
       characters: accounts.reduce((n, a) => n + Object.keys(a.characters).length, 0),
       p2pCampaigns: accounts.reduce((n, a) => n + Object.keys(a.savedP2PCampaigns ?? {}).length, 0),
       lan: lanAddresses(PORT),
@@ -1680,6 +1693,16 @@ async function handleMessage(conn: Conn, raw: string): Promise<void> {
       send(conn.ws, { t: 'error', message: 'Non sei dentro una campagna: entra o creane una' });
       return;
     }
+    if (msg.action.kind === 'chat' || msg.action.kind === 'whisper') {
+      const now = Date.now();
+      const arr = (chatTimes.get(conn.id) ?? []).filter((t) => now - t < 10000);
+      if (arr.length >= 8) {
+        send(conn.ws, { t: 'error', message: 'Troppe chat in 10 secondi: rallenta un attimo' });
+        return;
+      }
+      arr.push(now);
+      chatTimes.set(conn.id, arr);
+    }
     let c = campaigns.get(conn.campaignId);
     if (!c) {
       send(conn.ws, { t: 'error', message: 'Campagna non caricata' });
@@ -1763,6 +1786,7 @@ export function createDndServer(port = PORT, host = HOST) {
   // /api/info serve alla scansione LAN automatica (le app sondano la rete e trovano i server 5emanager)
   let infoHandler: (req: IncomingMessage, res: ServerResponse) => boolean = () => false;
   const http = createServer((req, res) => {
+    REQ_TOTAL++;
     applySecurityHeaders(req, res);
     if (infoHandler(req, res)) return;
     void handleAuthApi(req, res).then((handled) => { if (!handled) serveStatic(req, res); });
@@ -1798,6 +1822,7 @@ export function createDndServer(port = PORT, host = HOST) {
     });
     ws.on('close', () => {
       conns.delete(conn);
+      chatTimes.delete(conn.id);
       if (p2pHosts.delete(conn.id)) broadcastP2PHosts();
       // avvisa gli host P2P annunciati che questo peer (relay) si è disconnesso: grace period lato host
       if (!p2pHosts.has(conn.id)) {

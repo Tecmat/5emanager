@@ -37,6 +37,9 @@ import { scanLanPeers, type LanPeer, type LanServer } from './lan.js';
 import { LAN_BEACON_PORT, beaconStart, beaconSetCode, detectLocalIp, detectLocalIps, lanBeaconSupported } from './lanBeacon.js';
 import { listSavedP2P, getSavedP2P, saveP2PCampaign, onResumeRequest, type SavedP2PCampaign } from './p2pSaved.js';
 import Icon from './icons.js';
+import MdInline from './md.js';
+
+const REACTIONS = ['👍', '❤️', '😂', '😮', '🎉', '😢'];
 import HpBar from './HpBar.js';
 import { campaignSheetId, isCampaignSheetId } from './store.js';
 import TemplateView from './TemplateView.js';
@@ -168,6 +171,14 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
   } = useNet();
   const [mode, setMode] = useState<'create' | 'join'>('create');
   const [chatText, setChatText] = useState('');
+  const [chatTo, setChatTo] = useState(''); // '' = a tutti, altrimenti sussurro a quel playerId
+  const copyInviteText = (txt: string, label: string) => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(txt).then(() => setHostNotice(label), () => window.prompt(t('cg.copyPrompt', 'Copia:'), txt));
+    } else {
+      window.prompt(t('cg.copyPrompt', 'Copia:'), txt);
+    }
+  };
   // promemoria di campagna (master li imposta per giocatore; il giocatore vede i propri)
   const [remPlayer, setRemPlayer] = useState('');
   const [remAt, setRemAt] = useState('');
@@ -1422,7 +1433,7 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
           <b>{t('cg.players', 'Giocatori:')}</b>
           {campaign.players.map((p) => (
             <span key={p.id} className={`tag ${p.id === you.id ? 'custom' : ''}`} title={p.online === false ? t('cg.offlineTitle', 'Disconnesso: in attesa di riconnessione automatica') : undefined}>
-              {p.name}{p.role === 'master' ? ' 👑' : ''}{p.online === false ? ` 🔌 ${t('cg.offline', 'disconnesso')}` : ''}{campaign.characters[p.id] ? ` — ${campaign.characters[p.id].name}` : ` ${t('cg.withoutSheet', '(senza scheda)')}`}
+              {p.name}{p.role === 'master' ? ' 👑' : ''}{p.online === false ? ` 🔌 ${t('cg.offline', 'disconnesso')}` : ''}{p.afk ? ' 😴' : ''}{campaign.characters[p.id] ? ` — ${campaign.characters[p.id].name}` : ` ${t('cg.withoutSheet', '(senza scheda)')}`}
               {p.id !== you.id && (
                 <button style={{ marginLeft: 4, padding: '0 4px' }} title={t('cg.reportTitle', 'Segnala questo giocatore (va nel log di moderazione del server e avvisa il master)')}
                   onClick={() => { const reason = window.prompt(tf('cg.reportReason', 'Motivo della segnalazione di {name} (facoltativo):', { name: p.name })) ?? ''; act({ kind: 'reportPlayer', playerId: p.id, reason }); }}>
@@ -1439,7 +1450,7 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
               const ch = campaign.characters[p.id];
               return (
                 <span key={p.id} className="tag" title={`${ch.name} — liv ${totalLevel(ch)}`}>
-                  {p.name}{p.online === false ? ` \ud83d\udd0c` : ''}: PF {ch.hp.current}/{maxHp(ch, reg)}<HpBar current={ch.hp.current} max={maxHp(ch, reg)} width={44} /> · CA {armorClass(ch, reg).ac}
+                  {p.name}{p.online === false ? ` \ud83d\udd0c` : ''}{p.afk ? ' 😴' : ''}: PF {ch.hp.current}/{maxHp(ch, reg)}<HpBar current={ch.hp.current} max={maxHp(ch, reg)} width={44} /> · CA {armorClass(ch, reg).ac}
                 </span>
               );
             })}
@@ -1451,6 +1462,9 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
           </button>
           {pingState.status === 'ok' && <span className="ok">✅ {pingState.rtt} ms</span>}
           {pingState.status === 'error' && <span className="error">❌ {pingState.message}</span>}
+          <button className={you.afk ? 'primary' : ''} onClick={() => act({ kind: 'setAfk', afk: !you.afk })} title={t('cg.afkTitle', 'Segna il tuo stato come AFK (visibile a tutti)')}>
+            😴 {you.afk ? t('cg.afkOn', 'AFK') : t('cg.afkOff', 'AFK off')}
+          </button>
           {isMaster && (
             <button
               className="danger"
@@ -1484,6 +1498,9 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
               </div>
               <div className="row" style={{ marginBottom: 8, alignItems: 'flex-start' }}>
                 <QrBox text={`5ELAN:ws://${beaconInfo.ip}:${beaconInfo.port}`} />
+                <button style={{ marginLeft: 8 }} onClick={() => copyInviteText(`5ELAN:ws://${beaconInfo.ip}:${beaconInfo.port}`, t('cg.linkCopied', 'Link copiato negli appunti!'))} title={t('cg.copyLinkTitle', 'Copia il link invito (deep link 5ELAN:)')}>
+                  <Icon name="copy" size={13} /> {t('cg.copyLink', 'Copia link')}
+                </button>
                 <div className="muted" style={{ fontSize: 12 }}>
                   {t('cg.lanQrHint', 'Fallback sicuro: gli altri scansionano questo QR (o copiano l\'indirizzo) e entrano direttamente, anche se la scansione automatica non trova nulla.')}
                   <div style={{ marginTop: 4 }}><code>ws://{beaconInfo.ip}:{beaconInfo.port}</code></div>
@@ -1534,6 +1551,9 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
           {inviteCode && (hostMode === 'lan' || discState === 'on') && (
             <div className="row" style={{ marginTop: 8, alignItems: 'flex-start' }}>
               <QrBox text={`${CODE_PREFIX}${inviteCode}`} />
+              <button onClick={() => copyInviteText(`${CODE_PREFIX}${inviteCode}`, t('cg.linkCopied', 'Link copiato negli appunti!'))} title={t('cg.copyLinkTitle', 'Copia il link invito col codice breve')}>
+                <Icon name="copy" size={13} /> {t('cg.copyLink', 'Copia link')}
+              </button>
               <div>
                 <div style={{ fontFamily: 'monospace', fontSize: 18, letterSpacing: 2 }}><b>{inviteCode}</b></div>
                 <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
@@ -1600,6 +1620,9 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
           {inviteCode && discState === 'on' && (
             <div className="row" style={{ marginTop: 10, alignItems: 'flex-start' }}>
               <QrBox text={`${CODE_PREFIX}${inviteCode}`} />
+              <button onClick={() => copyInviteText(`${CODE_PREFIX}${inviteCode}`, t('cg.linkCopied', 'Link copiato negli appunti!'))} title={t('cg.copyLinkTitle', 'Copia il link invito col codice breve')}>
+                <Icon name="copy" size={13} /> {t('cg.copyLink', 'Copia link')}
+              </button>
               <div>
                 <div style={{ fontFamily: 'monospace', fontSize: 22, letterSpacing: 2 }}><b>{inviteCode}</b></div>
                 <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
@@ -1681,11 +1704,11 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
             <tbody>
               {campaign.players.map((p) => {
                 const ch = campaign.characters[p.id];
-                if (!ch) return <tr key={p.id}><td>{p.name}{p.online === false ? ` 🔌 ${t('cg.offline', 'disconnesso')}` : ''}</td><td className="muted" colSpan={8}>{t('cg.noSheet', 'senza scheda')}</td></tr>;
+                if (!ch) return <tr key={p.id}><td>{p.name}{p.online === false ? ` 🔌 ${t('cg.offline', 'disconnesso')}` : ''}{p.afk ? ' 😴' : ''}</td><td className="muted" colSpan={8}>{t('cg.noSheet', 'senza scheda')}</td></tr>;
                 return (
                   <tr key={p.id}>
                     <td>
-                      {p.name}{p.role === 'master' ? ' 👑' : ''}{p.online === false ? ` 🔌 ${t('cg.offline', 'disconnesso')}` : ''}
+                      {p.name}{p.role === 'master' ? ' 👑' : ''}{p.online === false ? ` 🔌 ${t('cg.offline', 'disconnesso')}` : ''}{p.afk ? ' 😴' : ''}
                       {ch && <button style={{ marginLeft: 6, padding: '0 6px' }} title={t('cg.seeFullTitle', 'Vedi la scheda completa di questo giocatore')} onClick={() => setViewChar(ch, p.name)}>👁</button>}
                     </td>
                     <td>{ch.name}</td>
@@ -1820,6 +1843,13 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
               </button>
             </div>
           )}
+          {isMaster && (
+            <div className="row" style={{ marginBottom: 8 }}>
+              <button className={campaign.paused ? 'primary' : ''} onClick={() => act({ kind: 'setPaused', on: !campaign.paused })}>
+                {campaign.paused ? '▶ ' + t('cg.resume', 'Riprendi campagna') : '⏸ ' + t('cg.pause', 'Metti in pausa la campagna')}
+              </button>
+            </div>
+          )}
           {campaign.players.map((p) => {
             const ch = campaign.characters[p.id];
             return (
@@ -1830,7 +1860,7 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
                       onClick={(e) => e.stopPropagation()}
                       onChange={(e) => setSelPlayers((s2) => ({ ...s2, [p.id]: e.target.checked }))} />
                   )}
-                  <b>{p.name}</b> {p.role === 'master' ? '👑' : ''}{p.online === false ? ` 🔌 ${t('cg.offline', 'disconnesso')}` : ''}
+                  <b>{p.name}</b> {p.role === 'master' ? '👑' : ''}{p.online === false ? ` 🔌 ${t('cg.offline', 'disconnesso')}` : ''}{p.afk ? ' 😴' : ''}
                   {ch ? (
                     <span className="row" style={{ display: 'inline-flex', marginLeft: 8 }}>
                       <span className="tag custom">{ch.name} — liv {totalLevel(ch)}</span>
@@ -1840,6 +1870,12 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
                       {ch.conditions.map((cd) => <span key={cd} className="tag custom">{CONDITIONS.find((x) => x.id === cd)?.name ?? cd}</span>)}
                     </span>
                   ) : <span className="muted"> {t('cg.withoutSheet', '(senza scheda)')}</span>}
+                  {p.role !== 'master' && (
+                    <button style={{ marginLeft: 8 }} title={t('cg.promoteTitle', 'Promuovi questo giocatore a master (tu diventi player)')}
+                      onClick={() => { if (window.confirm(tf('cg.promoteConfirm', 'Promuovere {name} a master? Tu diventi un giocatore normale.', { name: p.name }))) act({ kind: 'transferMaster', playerId: p.id }); }}>
+                      👑 {t('cg.promote', 'Promuovi')}
+                    </button>
+                  )}
                   {p.role !== 'master' && (
                     <button className="danger" style={{ marginLeft: 8 }} title={t('cg.kickTitle', 'Espelli questo giocatore dalla campagna (lo disconnette subito)')}
                       onClick={() => { if (window.confirm(tf('cg.kickConfirm', 'Espellere {name} dalla campagna?', { name: p.name }))) act({ kind: 'kickPlayer', playerId: p.id }); }}>
@@ -2246,6 +2282,14 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
 
       {combat && <CombatLog combat={combat} />}
 
+      {campaign.paused && (
+        <div className="card" style={{ borderColor: 'var(--warn)', marginBottom: 10 }}>
+          ⏸ {isMaster
+            ? t('cg.pausedMaster', 'Campagna in pausa: i giocatori non possono agire (riprendila dal pannello master)')
+            : t('cg.pausedPlayer', 'Campagna in pausa dal master: puoi solo chattare')}
+        </div>
+      )}
+
       <div className="card">
         <h3>⏱ {t('cg.chronoLabel', 'Cronometro di sessione')}</h3>
         <div className="row" style={{ alignItems: 'center', gap: 8 }}>
@@ -2271,7 +2315,20 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
               <b><Icon name="pin" size={12} /> {m.fromId === you.id ? t('cg.you', 'tu') : m.from}</b>
               <span className="muted"> {m.at.slice(11, 16)}</span>
               {isMaster && <button style={{ marginLeft: 6, padding: '0 4px' }} title={t('cg.unpin', 'Sfissa')} onClick={() => act({ kind: 'pinChat', id: m.id, on: false })}><Icon name="x" size={11} /></button>}
-              <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
+              {m.toId && <span className="tag custom" title={t('cg.whisperTag', 'Sussurro privato')}>🤫 → {campaign.players.find((p) => p.id === m.toId)?.name ?? '?'}</span>}
+              <div style={{ whiteSpace: 'pre-wrap' }}><MdInline text={m.text} /></div>
+              <div className="row" style={{ gap: 4, marginTop: 2, flexWrap: 'wrap' }}>
+                {REACTIONS.map((em) => {
+                  const n = m.reactions?.[em]?.length ?? 0;
+                  const mine = !!m.reactions?.[em]?.includes(you.id);
+                  return (
+                    <button key={em} style={{ padding: '0 5px', fontSize: 11, border: mine ? '1px solid var(--accent)' : '1px solid var(--border)', background: mine ? 'var(--panel2)' : 'none', cursor: 'pointer' }}
+                      onClick={() => act({ kind: 'reactChat', id: m.id, emoji: em, on: !mine })}>
+                      {em}{n > 0 ? ` ${n}` : ''}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ))}
           {(campaign.chat ?? []).length === 0 ? (
@@ -2284,24 +2341,42 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
                 {isMaster && !(campaign.pinned ?? []).includes(m.id) && (
                   <button style={{ marginLeft: 6, padding: '0 4px' }} title={t('cg.pin', 'Fissa in cima')} onClick={() => act({ kind: 'pinChat', id: m.id, on: true })}><Icon name="pin" size={11} /></button>
                 )}
-                <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
+                {m.toId && <span className="tag custom" title={t('cg.whisperTag', 'Sussurro privato (visibile a mittente, destinatario e master)')}>🤫 → {campaign.players.find((p) => p.id === m.toId)?.name ?? '?'}</span>}
+                <div style={{ whiteSpace: 'pre-wrap' }}><MdInline text={m.text} /></div>
+                <div className="row" style={{ gap: 4, marginTop: 2, flexWrap: 'wrap' }}>
+                  {REACTIONS.map((em) => {
+                    const n = m.reactions?.[em]?.length ?? 0;
+                    const mine = !!m.reactions?.[em]?.includes(you.id);
+                    return (
+                      <button key={em} style={{ padding: '0 5px', fontSize: 11, border: mine ? '1px solid var(--accent)' : '1px solid var(--border)', background: mine ? 'var(--panel2)' : 'none', cursor: 'pointer' }}
+                        title={tf('cg.react', 'Reagisci con {e}', { e: em })}
+                        onClick={() => act({ kind: 'reactChat', id: m.id, emoji: em, on: !mine })}>
+                        {em}{n > 0 ? ` ${n}` : ''}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             ))
           )}
         </div>
-        <div className="row" style={{ marginTop: 8 }}>
+        <div className="row" style={{ marginTop: 8, flexWrap: 'wrap', gap: 6 }}>
+          <select value={chatTo} onChange={(e) => setChatTo(e.target.value)} title={t('cg.chatToTitle', 'Destinatario: tutti, oppure un sussurro privato (lo vedono solo destinatario, tu e il master)')}>
+            <option value="">{t('cg.chatToAll', '📢 a tutti')}</option>
+            {campaign.players.filter((p) => p.id !== you.id).map((p) => <option key={p.id} value={p.id}>🤫 {p.name}</option>)}
+          </select>
           <input
             value={chatText}
             onChange={(e) => setChatText(e.target.value)}
-            onKeyDown={onEnter(() => { const txt = chatText.trim(); if (txt) { act({ kind: 'chat', text: txt }); setChatText(''); } })}
-            placeholder={t('cg.chatPh', 'Scrivi un messaggio alla campagna…')}
+            onKeyDown={onEnter(() => { const txt = chatText.trim(); if (txt) { act(chatTo ? { kind: 'whisper', toPlayerId: chatTo, text: txt } : { kind: 'chat', text: txt }); setChatText(''); } })}
+            placeholder={chatTo ? t('cg.chatWhisperPh', 'Sussurro a…') : t('cg.chatPh', 'Scrivi un messaggio alla campagna…')}
             maxLength={500}
             style={{ flex: 1 }}
           />
           <button
             className="primary"
             disabled={!chatText.trim()}
-            onClick={() => { const txt = chatText.trim(); if (txt) { act({ kind: 'chat', text: txt }); setChatText(''); } }}
+            onClick={() => { const txt = chatText.trim(); if (txt) { act(chatTo ? { kind: 'whisper', toPlayerId: chatTo, text: txt } : { kind: 'chat', text: txt }); setChatText(''); } }}
           >
             {t('cg.chatSend', 'Invia')}
           </button>

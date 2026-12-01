@@ -370,17 +370,17 @@ successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte da
 
 Test: `packages/core/test/map-features.test.ts` (9) + `packages/server/test/master-notes.test.ts` (1)
 
-### Lotto 6 — Multiplayer & server (51–60)
-51. [ ] Chat con **markdown** (grassetto/corsivo/codice inline)
-52. [ ] **Reazioni emoji** ai messaggi chat
-53. [ ] **Sussurro** (messaggio privato master ↔ PG)
-54. [ ] Stato **AFK** visibile nella party strip
-55. [ ] Rimozione manuale di un giocatore offline (oltre al grace automatico)
-56. [ ] **Trasferimento master**: promuovi un altro giocatore a master
-57. [ ] Campagna in **pausa** (blocca le azioni dei giocatori, banner per tutti)
-58. [ ] Copia rapida del **link invito** (oltre al QR) con rigenerazione codice
-59. [ ] Pagina /admin: **statistiche server** (utenti, campagne attive, uptime, memoria)
-60. [ ] Rate limit sui messaggi chat (anti-spam lato server)
+### Lotto 6 — Multiplayer & server (51–60) ✅ completato (Unreleased)
+51. ✅ Chat con **mini-markdown** (`md.tsx`: **grassetto**, *corsivo*, `codice`, ~~barrato~~ — solo nodi React, niente HTML/XSS; test `md.test.ts`)
+52. ✅ **Reazioni emoji** ai messaggi (6 preset 👍❤️😂😮🎉😢 con conteggio, toggle `reactChat`, cap 8 emoji/msg — test core)
+53. ✅ **Sussurri** (`whisper`, `ChatMessage.toId`): il server manda il messaggio solo a mittente, destinatario e master (test `whisper.test.ts`); tag 🤫 in chat + selettore destinatario nell'input
+54. ✅ Stato **AFK** (`setAfk`, toggle 😴) in party strip e pannello master
+55. ✅ Espulsione manuale anche da offline (`kickPlayer` agisce su tutta la lista, grace incluso) — già presente, verificato
+56. ✅ **Trasferimento master** (`transferMaster`, solo master, evento nel log) + bottone 👑 Promuovi nel pannello master
+57. ✅ Campagna in **pausa** (`setPaused`, solo master): blocca le azioni dei giocatori (chat/reazioni/AFK consentite) + banner per tutti + bottone ⏸/▶ nel pannello master — test core
+58. ✅ **Copia link invito** (deep link 5ELAN: e codice breve) con bottone copia accanto al QR
+59. ✅ /admin: statistiche ora con **WS attivi, RAM (heap MB), totale req HTTP** oltre a uptime/campagne/account/schede/pending
+60. ✅ **Rate limit chat lato server**: max 8 messaggi (chat+sussurri) ogni 10 s per connessione, poi errore "Troppe chat" — test `whisper.test.ts`
 
 ### Lotto 7 — Contenuti custom & editor (61–70)
 61. [ ] Editor UI **classi** (form strutturato) + anteprima progressione liv 1–20

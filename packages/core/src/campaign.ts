@@ -48,6 +48,8 @@ export interface PlayerInfo {
   username?: string;
   /** false = disconnesso (in grace period, in attesa di riconnessione); undefined/true = online */
   online?: boolean;
+  /** true = AFK (visibile nella party e nel pannello master) */
+  afk?: boolean;
 }
 
 /** marca un giocatore online/offline (usato da server e host P2P su disconnessione/riconnessione) */
@@ -64,6 +66,10 @@ export interface ChatMessage {
   from: string;
   text: string;
   at: string;
+  /** se presente: sussurro privato (visibile a mittente, destinatario e master) */
+  toId?: string;
+  /** reazioni emoji: emoji -> id dei giocatori che hanno reagito */
+  reactions?: Record<string, string[]>;
 }
 
 /** giocatore bloccato dal master: non puo' rientrare in campagna (per id/token, username o nome) */
@@ -126,6 +132,8 @@ export interface Campaign {
   pinned?: string[];
   /** note private del master: il server le manda solo al master (mai agli altri giocatori) */
   masterNotes?: string;
+  /** true = campagna in pausa: i giocatori non possono fare azioni (solo chat/reazioni/AFK) */
+  paused?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -167,6 +175,7 @@ export function migrateCampaign(c: Campaign): Campaign {
     events: c.events ?? [],
     pinned: c.pinned ?? [],
     masterNotes: c.masterNotes ?? '',
+    paused: c.paused ?? false,
   };
 }
 
@@ -258,6 +267,16 @@ export type ClientAction =
   | { kind: 'masterAddXpAll'; amount: number }
   | { kind: 'groupAddItem'; item: { name: string; quantity?: number; weight?: number; valueGp?: number; rarity?: ItemRarity; magic?: boolean; spellId?: string } }
   | { kind: 'chat'; text: string }
+  /** sussurro privato a un giocatore (visibile a mittente, destinatario e master) */
+  | { kind: 'whisper'; toPlayerId: string; text: string }
+  /** toggle di una reazione emoji su un messaggio */
+  | { kind: 'reactChat'; id: string; emoji: string; on: boolean }
+  /** imposta AFK (solo su sé stessi) */
+  | { kind: 'setAfk'; afk: boolean }
+  /** master: passa il ruolo di master a un altro giocatore */
+  | { kind: 'transferMaster'; playerId: string }
+  /** master: mette in pausa / riprende la campagna (blocca le azioni dei giocatori) */
+  | { kind: 'setPaused'; on: boolean }
   | { kind: 'groupRemoveItem'; itemId: string }
   | { kind: 'groupGiveItem'; itemId: string; playerId: string }
   /** master: trasferisce un oggetto dall'inventario di un giocatore a un altro */
@@ -335,6 +354,9 @@ function eventFor(c: Campaign, playerId: string, action: ClientAction): { kind: 
     case 'clearFog': return { kind: 'map', text: `${who} rimuove tutta la nebbia dalla mappa` };
     case 'setLight': return { kind: 'map', text: `${who} imposta la luce a ${action.cells > 0 ? `${action.cells} celle` : 'spenta'} su un token` };
     case 'pinChat': return { kind: 'chat', text: `${who} ${action.on ? 'fissa' : 'sfissa'} un messaggio in chat` };
+    case 'transferMaster': return { kind: 'moderation', text: `${who} passa il ruolo di master a ${targetName(action.playerId)}` };
+    case 'setPaused': return { kind: 'player', text: `${who} ${action.on ? 'mette in pausa' : 'riprende'} la campagna` };
+    case 'whisper': case 'reactChat': case 'setAfk': return null; // non intasano il log
     default: return null;
   }
 }
@@ -360,6 +382,11 @@ function applyCampaignActionInner(c: Campaign, playerId: string, reg: Registry, 
   const cur = combat ? currentCombatant(combat) : undefined;
   const isTurn = cur !== undefined && (cur.isPlayer && c.characters[playerId]?.id === cur.id);
 
+  // campagna in pausa: i giocatori possono solo chattare/reagire/mettersi AFK
+  if (c.paused && !isMaster && action.kind !== 'chat' && action.kind !== 'whisper' && action.kind !== 'reactChat' && action.kind !== 'setAfk') {
+    return [c, 'La campagna è in pausa dal master'];
+  }
+
   switch (action.kind) {
     case 'setCharacter':
       c.characters[playerId] = action.character;
@@ -371,6 +398,53 @@ function applyCampaignActionInner(c: Campaign, playerId: string, reg: Registry, 
       if (!text) return [c, 'Messaggio vuoto'];
       const msg: ChatMessage = { id: uid('msg'), fromId: playerId, from: player.name, text, at: new Date().toISOString() };
       c.chat = [...(c.chat ?? []), msg].slice(-200);
+      return [c];
+    }
+
+    case 'whisper': {
+      const to = c.players.find((p) => p.id === action.toPlayerId);
+      if (!to) return [c, 'Destinatario non trovato'];
+      const text = String(action.text ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 500);
+      if (!text) return [c, 'Messaggio vuoto'];
+      const msg: ChatMessage = { id: uid('msg'), fromId: playerId, from: player.name, text, at: new Date().toISOString(), toId: action.toPlayerId };
+      c.chat = [...(c.chat ?? []), msg].slice(-200);
+      return [c];
+    }
+
+    case 'reactChat': {
+      const msg = (c.chat ?? []).find((m) => m.id === action.id);
+      if (!msg) return [c, 'Messaggio non trovato'];
+      const emoji = String(action.emoji ?? '').slice(0, 8);
+      if (!emoji) return [c, 'Emoji non valida'];
+      const reactions = { ...(msg.reactions ?? {}) };
+      const list = [...(reactions[emoji] ?? [])];
+      const i = list.indexOf(playerId);
+      if (action.on && i < 0) list.push(playerId);
+      if (!action.on && i >= 0) list.splice(i, 1);
+      if (list.length) reactions[emoji] = list;
+      else delete reactions[emoji];
+      if (Object.keys(reactions).length > 8) return [c, 'Troppe reazioni su questo messaggio'];
+      msg.reactions = reactions;
+      return [c];
+    }
+
+    case 'setAfk': {
+      player.afk = !!action.afk;
+      return [c];
+    }
+
+    case 'transferMaster': {
+      if (!isMaster) return [c, 'Solo il master può trasferire il ruolo di master'];
+      const target = c.players.find((p) => p.id === action.playerId);
+      if (!target || target.role === 'master') return [c, 'Giocatore non valido'];
+      player.role = 'player';
+      target.role = 'master';
+      return [c];
+    }
+
+    case 'setPaused': {
+      if (!isMaster) return [c, 'Solo il master può mettere in pausa la campagna'];
+      c.paused = !!action.on;
       return [c];
     }
 

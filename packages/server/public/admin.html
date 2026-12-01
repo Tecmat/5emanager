@@ -277,7 +277,7 @@ function render(state) {
     if (am) am.textContent = s.requireAuth
       ? 'DND5E_REQUIRE_AUTH attivo: senza login non si accede al sito (si vede solo la pagina di login).'
       : 'DND5E_REQUIRE_AUTH non attivo: il sito \u00e8 aperto (le app native restano indipendenti).';
-    si.innerHTML = 'Avviato: <b>' + fmtDate(s.startedAt) + '</b> · uptime <b>' + up + '</b> · campagne <b>' + s.campaigns + '</b> · account <b>' + s.accounts + '</b> · schede in libreria <b>' + (s.characters ?? 0) + '</b> · campagne P2P salvate <b>' + (s.p2pCampaigns ?? 0) + '</b> · richieste in attesa <b>' + s.pending + '</b>' +
+    si.innerHTML = 'Avviato: <b>' + fmtDate(s.startedAt) + '</b> · uptime <b>' + up + '</b> · campagne <b>' + s.campaigns + '</b> · account <b>' + s.accounts + '</b> · schede in libreria <b>' + (s.characters ?? 0) + '</b> · campagne P2P salvate <b>' + (s.p2pCampaigns ?? 0) + '</b> · richieste in attesa <b>' + s.pending + '</b> · WS <b>' + (s.conns ?? 0) + '</b> · RAM <b>' + (s.memMb ?? 0) + ' MB</b> · req HTTP <b>' + (s.reqTotal ?? 0) + '</b>' +
       (s.lan.length ? '<br>LAN: ' + s.lan.map((a) => '<code>' + esc(a) + '</code>').join(' ') : '');
   }
   // richieste in attesa
