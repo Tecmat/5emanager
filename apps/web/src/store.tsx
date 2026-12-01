@@ -165,11 +165,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       for (const [k, v] of fresh.weapons) reg.weapons.set(k, v);
       for (const [k, v] of fresh.armors) reg.armors.set(k, v);
       for (const [k, v] of fresh.feats) reg.feats.set(k, v);
+      for (const [k, v] of fresh.enemies) reg.enemies.set(k, v); // nemici custom riutilizzabili dal master
+      for (const [k, v] of fresh.fightingStyles) reg.fightingStyles.set(k, v);
       setCustomCount(
         fresh.spells.size + fresh.weapons.size + fresh.armors.size + fresh.classes.size +
-        fresh.subclasses.size + fresh.races.size + fresh.feats.size -
+        fresh.subclasses.size + fresh.races.size + fresh.feats.size + fresh.enemies.size + fresh.fightingStyles.size -
         (SRD_DATA.spells.length + SRD_DATA.weapons.length + SRD_DATA.armors.length + SRD_DATA.classes.length +
-          SRD_DATA.subclasses.length + SRD_DATA.races.length + SRD_DATA.feats.length),
+          SRD_DATA.subclasses.length + SRD_DATA.races.length + SRD_DATA.feats.length +
+          (SRD_DATA.enemies?.length ?? 0) + (SRD_DATA.fightingStyles?.length ?? 0)),
       );
     }).catch(() => { /* ignora custom corrotti */ });
   };

@@ -173,6 +173,9 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
   const [remAt, setRemAt] = useState('');
   const [remText, setRemText] = useState('');
   const [condRounds, setCondRounds] = useState(2);
+  // selezione multipla dei giocatori nel pannello master (azioni di gruppo PF)
+  const [selPlayers, setSelPlayers] = useState<Record<string, boolean>>({});
+  const [selAmount, setSelAmount] = useState(5);
   const [remNowMs, setRemNowMs] = useState(Date.now());
   const notifiedRemRef = useRef<Set<string>>(new Set());
   useEffect(() => {
@@ -1758,11 +1761,30 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
         <div className="card">
           <h3>{t('cg.masterPanel', '👑 Pannello master — schede e status dei giocatori')}</h3>
           {campaign.players.length === 0 && <div className="muted">Nessun giocatore collegato.</div>}
+          {campaign.players.some((p2) => p2.role !== 'master') && (
+            <div className="row" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
+              <input type="number" min={1} max={999} value={selAmount} style={{ width: 64 }} title={t('cg.selAmtTitle', 'Importo applicato a ogni giocatore selezionato')}
+                onChange={(e) => setSelAmount(Math.max(1, Math.min(999, Number(e.target.value) || 1)))} />
+              <button className="danger" disabled={!Object.values(selPlayers).some(Boolean)}
+                onClick={() => { for (const p of campaign.players) if (p.role !== 'master' && selPlayers[p.id]) act({ kind: 'masterDamage', playerId: p.id, amount: selAmount }); }}>
+                {tf('cg.dmgSel', '−{n} PF ai selezionati', { n: selAmount })}
+              </button>
+              <button disabled={!Object.values(selPlayers).some(Boolean)}
+                onClick={() => { for (const p of campaign.players) if (p.role !== 'master' && selPlayers[p.id]) act({ kind: 'masterHeal', playerId: p.id, amount: selAmount }); }}>
+                {tf('cg.healSel', '+{n} PF ai selezionati', { n: selAmount })}
+              </button>
+            </div>
+          )}
           {campaign.players.map((p) => {
             const ch = campaign.characters[p.id];
             return (
               <details key={p.id} style={{ marginBottom: 6 }}>
                 <summary style={{ cursor: 'pointer' }}>
+                  {p.role !== 'master' && (
+                    <input type="checkbox" style={{ marginRight: 6 }} checked={!!selPlayers[p.id]} title={t('cg.selTitle', 'Seleziona per le azioni di gruppo')}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => setSelPlayers((s2) => ({ ...s2, [p.id]: e.target.checked }))} />
+                  )}
                   <b>{p.name}</b> {p.role === 'master' ? '👑' : ''}{p.online === false ? ` 🔌 ${t('cg.offline', 'disconnesso')}` : ''}
                   {ch ? (
                     <span className="row" style={{ display: 'inline-flex', marginLeft: 8 }}>

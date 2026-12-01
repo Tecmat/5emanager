@@ -23,6 +23,12 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 - **Slot incantesimo +/- rapidi**: spendi/recupera uno slot per livello direttamente nel tab Incantesimi e in una riga compatta in Panoramica (`adjustSpellSlot` nel core, clamp 0..totale, testato).
 
 ### Corretto
+- **Nemici custom non ricaricati**: `loadCustom` ora carica nel registry anche `enemies` e `fightingStyles` dei contenuti custom (prima salvati ma mai riletti, quindi invisibili al master); test `custom-enemies.test.tsx`.
+
+### Aggiunto
+- **Azioni di gruppo nel pannello master**: checkbox di selezione su ogni giocatore + toolbar con importo personalizzato e bottoni "−N PF / +N PF ai selezionati".
+
+### Corretto
 - **Mappa tattica che si muoveva col mouse**: il pan dello sfondo ora parte solo sulla vista zoomata e solo dopo aver trascinato oltre una soglia di 6 px (i click non spostano più nulla); il trascinamento di un token non attiva più il pan (stopPropagation). Hint aggiornato.
 - **"Clona" delle schede pregen non funzionava**: `createSheet` + `selectSheet` nello stesso click sovrascrivevano lo stato con la closure stantia (`activeId` puntava a una scheda non presente in `sheets`): la vista restava su Home, `char` era null e lo stato corrotto veniva persistito. Ora `persist` accetta updater funzionali su un ref sincronizzato, quindi chiamate multiple nello stesso handler si compongono; test di regressione `apps/web/test/pregen-clone.test.tsx`.
 

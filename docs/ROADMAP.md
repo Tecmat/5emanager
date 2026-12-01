@@ -332,17 +332,17 @@ successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte da
 19. ✅ Elenco "prepara: …" per classe in cima al tab Incantesimi — già presente, verificato
 20. ✅ Slot +/- rapidi: in SpellsTab (per livello, `adjustSpellSlot` nel core) e riga compatta in Panoramica
 
-### Lotto 3 — Combattimento & tira-dado (21–30)
-21. [ ] **Initiative automatica** = 1d20 + mod Des del PG (niente più tiro cieco)
-22. [ ] **Durata condizioni in round** con decremento automatico a ogni turno (già input, manca il decremento)
-23. [ ] Quick-toggle **vantaggio/svantaggio** applicato al prossimo tiro del tira-dado
-24. [ ] Tiro con **spiegazione passo-passo** (dado + mod + totale, espandibile)
-25. [ ] Selezione **multipla PG** nel DM screen: danno/cura a tutti i selezionati
-26. [ ] Contatore **round** visibile + marker "▶ Round N" nel log di combattimento
-27. [ ] **Timer di turno** + beep sonoro opzionale al cambio turno
-28. [ ] **Statblock nemici custom** salvabili (JSON) e riutilizzabili dal master
-29. [ ] Passaggio turno con **notifica al PG attivo** (banner + suono opzionale)
-30. [ ] Template aree (cono/sfera/linea/cubo) piazzabili sulla mappa con misura in celle
+### Lotto 3 — Combattimento & tira-dado (21–30) ✅ completato (Unreleased)
+21. ✅ **Initiative automatica** = 1d20 + mod Des (`combat.ts`, sia addCombatant sia reroll) — già presente, verificato
+22. ✅ **Durata condizioni in round** con decremento automatico in `nextTurn` (`conditionRounds`) — già presente, verificato
+23. ✅ Vantaggio/svantaggio nel tira-dado (select adv/disadv applicato al tiro) — già presente, verificato
+24. ✅ Storico tiri con **breakdown** ([dadi] scartati + mod → totale) — già presente, verificato
+25. ✅ **Selezione multipla PG** nel pannello master: checkbox per giocatore + toolbar con importo e −PF/+PF ai selezionati (loop `masterDamage`/`masterHeal`)
+26. ✅ **Round** visibile negli header (Campagna + Combattimento locale) e marker nel log esportato — già presente, verificato
+27. ✅ **Timer di turno** (countdown che riparte da `turnStartedAt`) + **beep** opzionale all'inizio del tuo turno (`dnd5e.turnSound`) — già presente, verificato
+28. ✅ **Nemici custom**: editor in CustomTab + fix `loadCustom` che ora carica `enemies` e `fightingStyles` nel registry (test `custom-enemies.test.tsx`)
+29. ✅ Beep + tag turno al PG attivo al cambio turno — già presente, verificato
+30. ✅ Template aree (cono/sfera/linea) piazzabili dal combattimento con misura in celle (`setTemplate` + `TemplateView`) — già presente, verificato
 
 ### Lotto 4 — Inventario (31–40)
 31. [ ] **Ricerca e filtri** inventario (tipo, magico, equipaggiato) + ordinamento colonne
