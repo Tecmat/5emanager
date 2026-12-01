@@ -3,14 +3,6 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import WebSocket from 'ws';
-import { hashPassword } from '../src/campaign.js';
-import {
-  loadAccountsFile,
-  saveAccountsFile,
-  addServerReminder,
-  listServerReminders,
-  dueServerReminders,
-} from '../src/accounts.js';
 
 const DATA_DIR = mkdtempSync(join(tmpdir(), 'dnd5e-rem-'));
 process.env.DND5E_DATA_DIR = DATA_DIR;
@@ -18,8 +10,13 @@ process.env.DND5E_REMINDER_SWEEP_MS = '500'; // sweeper veloce nei test
 
 let server: Awaited<ReturnType<typeof import('../src/index.js').createDndServer>>;
 let port: number;
+let hashPassword: (pw: string) => string;
+let accounts: typeof import('../src/accounts.js');
 
 beforeAll(async () => {
+  const camp = await import('../src/campaign.js');
+  hashPassword = camp.hashPassword;
+  accounts = await import('../src/accounts.js');
   const mod = await import('../src/index.js');
   server = await mod.createDndServer(0, '127.0.0.1');
   port = server.port;
@@ -33,14 +30,14 @@ afterAll(async () => {
 }, 20000);
 
 beforeEach(() => {
-  const f = loadAccountsFile();
+  const f = accounts.loadAccountsFile();
   f.accounts = {
     bob: {
       username: 'bob', passwordHash: hashPassword('pw'), characters: {}, createdAt: new Date().toISOString(),
       role: 'user', savedP2PCampaigns: {}, totp: null, passkeys: [], reminders: [],
     },
   };
-  saveAccountsFile(f);
+  accounts.saveAccountsFile(f);
 });
 
 interface Client {
@@ -80,14 +77,14 @@ describe('promemoria server (push WS + /api/reminders)', () => {
   it('addServerReminder/dueServerReminders: scaduti una sola volta', () => {
     const past = new Date(Date.now() - 60_000).toISOString();
     const future = new Date(Date.now() + 3_600_000).toISOString();
-    addServerReminder('bob', 'Sessione tra poco', past);
-    addServerReminder('bob', 'Sessione domani', future);
-    expect(listServerReminders('bob').length).toBe(2);
-    const due = dueServerReminders();
+    accounts.addServerReminder('bob', 'Sessione tra poco', past);
+    accounts.addServerReminder('bob', 'Sessione domani', future);
+    expect(accounts.listServerReminders('bob').length).toBe(2);
+    const due = accounts.dueServerReminders();
     expect(due.length).toBe(1);
     expect(due[0].reminder.text).toBe('Sessione tra poco');
     // seconda chiamata: niente (gia' marcati done)
-    expect(dueServerReminders().length).toBe(0);
+    expect(accounts.dueServerReminders().length).toBe(0);
   });
 
   it('WS: login + addReminder via action -> reminders list; /api/reminders GET/POST/DELETE', async () => {
@@ -113,12 +110,12 @@ describe('promemoria server (push WS + /api/reminders)', () => {
       body: JSON.stringify({ text: 'Secondo', at }),
     });
     expect(rp.status).toBe(200);
-    expect(listServerReminders('bob').length).toBe(2);
+    expect(accounts.listServerReminders('bob').length).toBe(2);
 
-    const id = listServerReminders('bob')[0].id;
+    const id = accounts.listServerReminders('bob')[0].id;
     const rd = await fetch(`http://127.0.0.1:${port}/api/reminders?id=${id}`, { method: 'DELETE', headers: { authorization: `Bearer ${auth.token}` } });
     expect(rd.status).toBe(200);
-    expect(listServerReminders('bob').length).toBe(1);
+    expect(accounts.listServerReminders('bob').length).toBe(1);
 
     // senza auth -> 401
     expect((await fetch(`http://127.0.0.1:${port}/api/reminders`)).status).toBe(401);
@@ -127,7 +124,7 @@ describe('promemoria server (push WS + /api/reminders)', () => {
 
   it('sweeper: promemoria scaduto -> push WS al client loggato', async () => {
     // promemoria scaduto 1 minuto fa
-    addServerReminder('bob', 'Scaduto!', new Date(Date.now() - 60_000).toISOString());
+    accounts.addServerReminder('bob', 'Scaduto!', new Date(Date.now() - 60_000).toISOString());
     const c = await connect();
     c.send({ t: 'login', username: 'bob', password: 'pw' });
     await c.waitFor((m) => m.t === 'auth');
@@ -135,7 +132,7 @@ describe('promemoria server (push WS + /api/reminders)', () => {
     const push = await c.waitFor((m) => m.t === 'push' && m.kind === 'reminder', 15_000);
     expect(push.reminder.text).toBe('Scaduto!');
     // dopo il push e' marcato done
-    expect(listServerReminders('bob').every((r) => r.done)).toBe(true);
+    expect(accounts.listServerReminders('bob').every((r) => r.done)).toBe(true);
     c.ws.close();
   }, 30_000);
 });

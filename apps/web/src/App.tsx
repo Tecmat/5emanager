@@ -79,6 +79,8 @@ export default function App() {
   const [newsAllOpen, setNewsAllOpen] = useState(false);
   useEffect(() => {
     if (!ready) return;
+    // niente tour nei test automatici (navigator.webdriver): bloccherebbe i click degli e2e
+    if (navigator.webdriver) return;
     try { if (!localStorage.getItem(TOUR_KEY)) setTourStep(0); } catch { /* ignore */ }
   }, [ready]);
   const [editing, setEditing] = useState(false);
