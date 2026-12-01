@@ -160,14 +160,18 @@ if "signingConfigs" not in g:
         g = "android {" + debug_block + "\n" + g
 gradle.write_text(g)
 
-# 2e) SDK 36 (requisito Play Store): compileSdk/targetSdk -> 36, AGP 8.13 (supporta compileSdk 36),
-#      Gradle 8.14 (minimo per AGP 8.13), androidx Activity/Core/AppCompat aggiornate per API 36.
+# 2e) SDK 36 (requisito Play Store): compileSdk/targetSdk -> 36, AGP 9.0.1 (repackaging delle classi
+#      + R8 full mode: migliora l'ottimizzazione DEX del pre-launch report di Play), Gradle 9.1
+#      (minimo per AGP 9.x), androidx Activity/Core/AppCompat aggiornate per API 36.
+AGP_VER = "9.0.1"
+GRADLE_VER = "9.1.0"
 #      File opzionali: in un progetto finto/minimale (test) lo script non deve fallire.
 vg = root / "variables.gradle"
 if vg.exists():
     v = vg.read_text()
     v = re.sub(r"compileSdkVersion\s*=\s*\d+", "compileSdkVersion = 36", v, count=1)
     v = re.sub(r"targetSdkVersion\s*=\s*\d+", "targetSdkVersion = 36", v, count=1)
+    v = re.sub(r"agpVersion\s*=\s*'[^']*'", "agpVersion = '" + AGP_VER + "'", v, count=1)
     v = re.sub(r"androidxActivityVersion\s*=\s*'[^']*'", "androidxActivityVersion = '1.10.1'", v, count=1)
     v = re.sub(r"androidxCoreVersion\s*=\s*'[^']*'", "androidxCoreVersion = '1.16.0'", v, count=1)
     v = re.sub(r"androidxAppCompatVersion\s*=\s*'[^']*'", "androidxAppCompatVersion = '1.7.1'", v, count=1)
@@ -176,23 +180,42 @@ if vg.exists():
 root_build = root / "build.gradle"
 if root_build.exists():
     b = root_build.read_text()
-    b = re.sub(r"classpath 'com\.android\.tools\.build:gradle:[^']*'", "classpath 'com.android.tools.build:gradle:8.13.0'", b, count=1)
+    b = re.sub(r'classpath\s+["\']com\.android\.tools\.build:gradle:[^"\']*["\']', lambda m: "classpath 'com.android.tools.build:gradle:" + AGP_VER + "'", b, count=1)
     root_build.write_text(b)
 
 gw = root / "gradle" / "wrapper" / "gradle-wrapper.properties"
 if gw.exists():
     w = gw.read_text()
-    w = re.sub(r"distributionUrl=.*", r"distributionUrl=https\\://services.gradle.org/distributions/gradle-8.14.2-bin.zip", w, count=1)
+    w = re.sub(r"distributionUrl=.*", lambda m: "distributionUrl=https\\://services.gradle.org/distributions/gradle-" + GRADLE_VER + "-bin.zip", w, count=1)
     gw.write_text(w)
 
-# 2f) R8 attivo in release: mapping.txt dentro l'AAB (avviso Play "Nessun file di deoffuscamento").
-#     NIENTE proguard-android-optimize.txt: le ottimizzazioni aggressive possono rompere il
-#     bridge WebView/plugin a runtime (crash all'avvio) -> si usa il default non-ottimizzato
-#     proguard-android.txt, che cmq offusca e produce mapping.txt.
+# 2f) R8 attivo in release: minify + shrinkResources + proguard-android-optimize.txt (AGP 9 ha
+#     rimosso proguard-android.txt; il file -optimize abilita tutti i pass di ottimizzazione e
+#     produce mapping.txt nell'AAB -> miglior punteggio DEX su Play). Le keep rules in 2g
+#     proteggono bridge WebView e plugin custom dal repackaging aggressivo.
 if "minifyEnabled true" not in g:
     g = re.sub(r"minifyEnabled\s+false", "minifyEnabled true", g, count=1)
     g = g.replace("minifyEnabled true", "minifyEnabled true\n            shrinkResources true", 1)
-    gradle.write_text(g)
+g = g.replace("getDefaultProguardFile('proguard-android.txt')", "getDefaultProguardFile('proguard-android-optimize.txt')")
+g = g.replace('getDefaultProguardFile("proguard-android.txt")', 'getDefaultProguardFile("proguard-android-optimize.txt")')
+gradle.write_text(g)
+
+# 2h) gradle.properties: R8 full mode ("modalita' completa" del report Play) + resource shrinking
+#     ottimizzato + opt-out per proguard-android.txt nei moduli Capacitor 7 (AGP 9 l'ha rimosso;
+#     il modulo app usa pero' gia' -optimize, vedi 2f)
+gp = root / "gradle.properties"
+if gp.exists():
+    p = gp.read_text()
+    for k, val in {
+        "android.enableR8.fullMode": "true",
+        "android.r8.optimizedResourceShrinking": "true",
+        "android.r8.proguardAndroidTxt.disallowed": "false",
+    }.items():
+        if re.search(r"^" + re.escape(k) + r"\s*=", p, flags=re.M):
+            p = re.sub(r"^" + re.escape(k) + r"\s*=.*$", k + "=" + val, p, flags=re.M)
+        else:
+            p = p.rstrip("\n") + "\n" + k + "=" + val + "\n"
+    gp.write_text(p)
 
 # 2g) keep R8: il bridge Capacitor usa il simple name della classe come plugin ID e le
 #      annotazioni @PluginMethod/@JavascriptInterface -> niente rinomina/rimozione

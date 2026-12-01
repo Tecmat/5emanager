@@ -267,6 +267,7 @@ Priorità: **P0** = subito, alto valore/basso costo · **P1** = medio termine ·
 - **P1** Firma/notarizzazione pacchetti desktop (macOS, Windows)
 - **P1** PWA completa offline (già service worker base: migliorare con Workbox)
 - **P2** iOS via Capacitor (stesso codice), notifiche push (promemoria sessione)
+- ✅ **Build Android ottimizzata (AGP 9 + R8 full mode)** (Unreleased): `patch_android.py` porta AGP 9.0.1 + Gradle 9.1, `android.enableR8.fullMode=true`, `android.r8.optimizedResourceShrinking=true`, `proguard-android-optimize.txt` nel modulo app + opt-out `android.r8.proguardAndroidTxt.disallowed=false` per i moduli Capacitor 7 (AGP 9 ha rimosso `proguard-android.txt`); nuovo job `android` in `ci.yml` valida `assembleDebug bundleRelease` a ogni push di main, prima di ogni tag
 
 ## 9. UX e accessibilità (apps/web)
 

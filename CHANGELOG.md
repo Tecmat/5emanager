@@ -15,6 +15,7 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 - **Scala interfaccia** (accessibilità): slider 85–125% in Aspetto → `uiScale` in `dnd5e.ui.v1`, applicato come zoom CSS su `:root`, clampato in `loadUISettings`.
 - **Barra PF colorata** (verde→giallo→rosso, `HpBar`) sotto i PF nel DM screen, tabella combattimento, striscia party e Panoramica; helper `hpColor`/`hpRatio` testati.
 - **Filtro dello storico tiri** nel log di combattimento: chip tutti/attacchi/danni/initiative.
+- **Build Android ottimizzata per il pre-launch report di Play**: AGP 9.0.1 + Gradle 9.1, R8 full mode (`android.enableR8.fullMode=true`), resource shrinking ottimizzato (`android.r8.optimizedResourceShrinking=true`), `proguard-android-optimize.txt` nel modulo app (repackaging delle classi + `mapping.txt` nell'AAB) e opt-out `android.r8.proguardAndroidTxt.disallowed=false` per i moduli Capacitor 7; nuovo job `android` in CI esegue `assembleDebug bundleRelease` a ogni push di main, così la toolchain si valida prima di ogni release.
 
 ### Corretto
 - **Mappa tattica che si muoveva col mouse**: il pan dello sfondo ora parte solo sulla vista zoomata e solo dopo aver trascinato oltre una soglia di 6 px (i click non spostano più nulla); il trascinamento di un token non attiva più il pan (stopPropagation). Hint aggiornato.

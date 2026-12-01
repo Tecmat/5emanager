@@ -20,6 +20,37 @@ jobs:
       - run: npm run typecheck
       - run: npm run build -w @dnd5e/web
 
+  android:
+    # build Android su ogni push: valida AGP/Gradle/R8 (patch_android.py) PRIMA di ogni tag,
+    # cosi' una regressione della toolchain non rompe mai una release. bundleRelease esegue
+    # R8 full mode + shrinkResources (l'AAB qui resta unsigned: serve solo a validare la build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android SDK (preinstallato sul runner)
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - run: npm ci
+      - run: npm run build -w @dnd5e/web
+      - run: cd apps/web && npx cap add android && npx cap sync
+      - run: python3 apps/web/android-overlay/patch_android.py apps/web/android
+      - name: Build debug + release (esegue R8 full mode + shrinkResources)
+        run: |
+          cd apps/web/android
+          ./gradlew assembleDebug bundleRelease --stacktrace
+
   docker:
     # verifica che l'immagine del server si buildi (Dockerfile + compose)
     runs-on: ubuntu-latest
