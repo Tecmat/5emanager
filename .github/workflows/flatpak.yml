@@ -73,15 +73,15 @@ jobs:
           FPR=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10; exit}')
           if [ -z "$FPR" ]; then echo "::error::nessuna chiave privata importata"; exit 1; fi
           if [ -n "$FLATPAK_GPG_PASSPHRASE" ]; then
-            # CI senza tty: rimuovo la passphrase dalla copia della chiave (ostree usa GPGME,
-            # che non legge il preset dell'agente) e tengo anche loopback+preset come fallback
+            # CI senza tty: pinentry loopback + passphrase (hex) pre-impostata sull'agente
+            # per TUTTI i keygrip delle (sotto)chiavi segrete: GPGME firma con la subkey di firma
             printf 'pinentry-mode loopback\nbatch\n' >> "$GNUPGHOME/gpg.conf"
             echo -e "allow-preset-passphrase\nallow-loopback-pinentry" >> "$GNUPGHOME/gpg-agent.conf"
-            gpg --batch --yes --pinentry-mode loopback --passphrase "$FLATPAK_GPG_PASSPHRASE" --new-passphrase "" --change-passphrase "$FPR" || true
             gpg-connect-agent reloadagent /bye
-            KEYGRIP=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="grp"{print $10; exit}')
             HEXPW=$(printf '%s' "$FLATPAK_GPG_PASSPHRASE" | od -An -tx1 | tr -d ' \n')
-            gpg-connect-agent "PRESET_PASSPHRASE $KEYGRIP -1 $HEXPW" /bye
+            gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="grp"{print $10}' | while read -r grip; do
+              [ -n "$grip" ] && gpg-connect-agent "PRESET_PASSPHRASE $grip -1 $HEXPW" /bye
+            done
           fi
           flatpak build-update-repo --gpg-sign="$FPR" flatpak-repo
           gpg --batch --export "$FPR" > flatpak-repo/5emanager.gpg
