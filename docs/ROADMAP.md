@@ -356,17 +356,19 @@ successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte da
 39. ✅ Filtri rapidi magico/equipaggiato (select sì/no) — già presenti, verificati
 40. ✅ **Esporta inventario in Markdown e CSV** (`inventoryExport.ts`: tabella con tutte le colonne, riepilogo peso/monete/tesoro; testato)
 
-### Lotto 5 — Mappa & strumenti master (41–50)
-41. [ ] Griglia: toggle celle 5 ft / 10 ft / off + colore griglia personalizzabile
-42. [ ] Zoom mappa con rotella **centrato sul cursore** + tasti +/- e reset (0)
-43. [ ] **Ping sulla mappa**: punto lampeggiante con coordinate, per attirare l'attenzione
-44. [ ] **Importa immagine mappa da file** (upload → sfondo), oltre al solo URL
-45. [ ] **Layer overlay** di disegno sopra lo sfondo (penna/forme, non tocca lo sfondo)
-46. [ ] **Cronometro di sessione** visibile in Campagna (start/pausa/reset)
-47. [ ] **Note private del master** (visibili solo al master, salvate in campagna)
-48. [ ] Bottone **incontro casuale** rapido: tira dalla tabella e popola i nemici in mappa
-49. [ ] Riordina a mano i token nella **lista initiative** (drag & drop)
-50. [ ] Nascondi/mostra **singolo token** ai giocatori (visibilità per token)
+### Lotto 5 — Mappa & strumenti master (41–50) ✅ completato (Unreleased)
+41. ✅ Griglia: select 5 ft / 10 ft / off + selettore colore linee (`setMapGrid`, `map.gridFt`/`gridColor`)
+42. ✅ Zoom rotella centrato sul cursore (già presente) + **tasti/bottoni + e −** e reset vista (`zoomBy`)
+43. ✅ **Ping sulla mappa**: modalità ping, click = ping lampeggiante 4 s per tutti (`addPing`, azione `pingMap` per tutti, cap 20)
+44. ✅ **Sfondo mappa da URL o da file** (upload → downscale 1024px → dataURL; `setMapBg`, azione `setMapBg` solo master)
+45. ✅ **Penna del master** sopra la mappa: tratti colorati condivisi (`addStroke`/`clearStrokes`, cap 100, azioni `drawStroke`/`clearStrokes`)
+46. ✅ **Cronometro di sessione** in Campagna (avvia/pausa/azzera, persistito in `dnd5e.chrono.v1`)
+47. ✅ **Note private del master** (`campaign.masterNotes`, azione `setMasterNotes`): il server le manda SOLO al master nello `state` (test `master-notes.test.ts`); in P2P LAN restano nel relay locale
+48. ✅ Incontro casuale rapido con popolamento nemici — già presente, verificato
+49. ✅ Riordino manuale ordine di turno: bottoni ↑/↓ per riga (`reorderCombatants`, azione `reorderCombat` solo master)
+50. ✅ Nascondi/mostra singolo token ai giocatori: occhio per riga (`setTokenHidden`, azione `setTokenHidden`); i giocatori non renderizzano il token, il master lo vede semitrasparente
+
+Test: `packages/core/test/map-features.test.ts` (9) + `packages/server/test/master-notes.test.ts` (1)
 
 ### Lotto 6 — Multiplayer & server (51–60)
 51. [ ] Chat con **markdown** (grassetto/corsivo/codice inline)

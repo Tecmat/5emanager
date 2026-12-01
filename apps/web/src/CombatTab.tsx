@@ -8,6 +8,13 @@ import {
   healCombatant,
   logJournal,
   moveToken,
+  addPing,
+  addStroke,
+  clearStrokes,
+  reorderCombatants,
+  setMapBg,
+  setMapGrid,
+  setTokenHidden,
   nextTurn,
   removeCombatant,
   rerollInitiatives,
@@ -142,6 +149,12 @@ export default function CombatTab() {
             onMove={(id, x, y) => setCombat(moveToken(combat, id, x, y))}
             canResize
             onResize={(cols, rows) => setCombat(setMapSize(combat, cols, rows))}
+            onSetGrid={(g, col) => setCombat(setMapGrid(combat, g, col))}
+            onSetBg={(u) => setCombat(setMapBg(combat, u))}
+            onToggleHidden={(id, h) => setCombat(setTokenHidden(combat, id, h))}
+            onStroke={(pts, col) => setCombat(addStroke(combat, pts, col, char?.name ?? 'io'))}
+            onClearStrokes={() => setCombat(clearStrokes(combat))}
+            onPing={(x, y) => setCombat(addPing(combat, x, y, char?.name ?? 'io'))}
           />
         </div>
         <div className="row" style={{ marginBottom: 10 }}>
@@ -156,7 +169,17 @@ export default function CombatTab() {
           <tbody>
             {combat.combatants.map((c, i) => (
               <tr key={c.id} style={i === combat.turnIndex ? { background: 'var(--panel2)' } : undefined}>
-                <td><b>{c.initiative}</b></td>
+                <td>
+                  <b>{c.initiative}</b>
+                  <span className="row" style={{ gap: 2 }}>
+                    <button disabled={i === 0} title={t('cb.upTitle', "Sposta su nell'ordine di turno")} onClick={() => setCombat(reorderCombatants(combat, i, i - 1))}>↑</button>
+                    <button disabled={i === combat.combatants.length - 1} title={t('cb.downTitle', "Sposta giù nell'ordine di turno")} onClick={() => setCombat(reorderCombatants(combat, i, i + 1))}>↓</button>
+                    <button title={combat.map?.hidden?.[c.id] ? t('cb.showTokenTitle', 'Mostra questo token a tutti') : t('cb.hideTokenTitle', 'Nascondi questo token ai giocatori')}
+                      onClick={() => setCombat(setTokenHidden(combat, c.id, !combat.map?.hidden?.[c.id]))}>
+                      <Icon name="eye" size={12} />
+                    </button>
+                  </span>
+                </td>
                 <td>
                   {c.name} {c.isPlayer && <span className="tag">{t('cb.player', 'PG')}</span>}
                   {c.concentrating && (

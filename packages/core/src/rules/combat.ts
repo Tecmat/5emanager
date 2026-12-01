@@ -56,7 +56,22 @@ export interface TacticalMap {
   fog?: Record<string, true>;
   /** raggio di luce/visione per token: tokenId -> numero di celle */
   lights?: Record<string, number>;
-} 
+  /** immagine di sfondo della mappa (URL o dataURL) */
+  bgUrl?: string;
+  /** passo della griglia in piedi (default 5); 0 = griglia nascosta */
+  gridFt?: number;
+  /** colore delle linee di griglia (hex o var CSS) */
+  gridColor?: string;
+  /** token nascosti ai giocatori (il master li vede semitrasparenti) */
+  hidden?: Record<string, true>;
+  /** tratti di penna del master (punti in celle: "x,y;x,y") */
+  strokes?: MapStroke[];
+  /** ping recenti sulla mappa (celle) */
+  pings?: MapPing[];
+}
+
+export interface MapStroke { id: string; points: string; color: string; by: string; at: string }
+export interface MapPing { id: string; x: number; y: number; by: string; at: string }
 
 export const DEFAULT_MAP_COLS = 16;
 export const DEFAULT_MAP_ROWS = 12;
@@ -182,6 +197,55 @@ export function setMapSize(c: CombatState, cols: number, rows: number): CombatSt
     tokens[id] = { x: Math.max(0, Math.min(nCols - 1, t.x)), y: Math.max(0, Math.min(nRows - 1, t.y)) };
   }
   return { ...withMap, map: { cols: nCols, rows: nRows, tokens } };
+}
+
+/** imposta/rimuove l'immagine di sfondo della mappa */
+export function setMapBg(c: CombatState, url: string | null): CombatState {
+  const m = ensureMap(c).map!;
+  return { ...c, map: { ...m, bgUrl: url ?? undefined } };
+}
+
+/** passo griglia in ft (0 = spenta) e colore linee */
+export function setMapGrid(c: CombatState, gridFt: number, color?: string): CombatState {
+  const m = ensureMap(c).map!;
+  return { ...c, map: { ...m, gridFt: Math.max(0, Math.round(gridFt)), gridColor: color ?? m.gridColor } };
+}
+
+/** nasconde/mostra un token ai giocatori (solo il master lo vede, semitrasparente) */
+export function setTokenHidden(c: CombatState, tokenId: string, hidden: boolean): CombatState {
+  const m = ensureMap(c).map!;
+  const h = { ...(m.hidden ?? {}) };
+  if (hidden) h[tokenId] = true;
+  else delete h[tokenId];
+  return { ...c, map: { ...m, hidden: h } };
+}
+
+/** aggiunge un tratto di penna (punti in celle "x,y;x,y"), max 100 */
+export function addStroke(c: CombatState, points: string, color: string, by: string): CombatState {
+  const m = ensureMap(c).map!;
+  const stroke: MapStroke = { id: `s-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, points, color, by, at: new Date().toISOString() };
+  return { ...c, map: { ...m, strokes: [...(m.strokes ?? []), stroke].slice(-100) } };
+}
+
+export function clearStrokes(c: CombatState): CombatState {
+  const m = ensureMap(c).map!;
+  return { ...c, map: { ...m, strokes: [] } };
+}
+
+/** ping sulla mappa (cella x,y), max 20 (i client ignorano quelli più vecchi di 4 s) */
+export function addPing(c: CombatState, x: number, y: number, by: string): CombatState {
+  const m = ensureMap(c).map!;
+  const ping: MapPing = { id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, x, y, by, at: new Date().toISOString() };
+  return { ...c, map: { ...m, pings: [...(m.pings ?? []), ping].slice(-20) } };
+}
+
+/** riordino manuale dell'ordine di turno (indici nella lista combatants) */
+export function reorderCombatants(c: CombatState, from: number, to: number): CombatState {
+  const arr = [...c.combatants];
+  if (from < 0 || from >= arr.length || to < 0 || to >= arr.length || from === to) return c;
+  const [x] = arr.splice(from, 1);
+  arr.splice(to, 0, x);
+  return { ...c, combatants: arr };
 }
 
 const DEFAULT_SPEED = 30;

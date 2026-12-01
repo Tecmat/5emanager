@@ -12,13 +12,20 @@ import {
   moveCombatant,
   moveToken,
   nextTurn,
+  reorderCombatants,
   rerollInitiatives,
   setCombatantCondition,
   setFogRect,
   clearFog,
   setLight,
+  setMapBg,
+  setMapGrid,
   setMapSize,
   setTemplate,
+  setTokenHidden,
+  addStroke,
+  clearStrokes,
+  addPing,
   setTurnTimer,
   startPartyCombat,
   useBonus,
@@ -117,6 +124,8 @@ export interface Campaign {
   events?: CampaignEvent[];
   /** id dei messaggi chat fissati in cima (solo master; cap 20) */
   pinned?: string[];
+  /** note private del master: il server le manda solo al master (mai agli altri giocatori) */
+  masterNotes?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -157,6 +166,7 @@ export function migrateCampaign(c: Campaign): Campaign {
     reminders: c.reminders ?? [],
     events: c.events ?? [],
     pinned: c.pinned ?? [],
+    masterNotes: c.masterNotes ?? '',
   };
 }
 
@@ -268,6 +278,15 @@ export type ClientAction =
   | { kind: 'moveToken'; targetId: string; x: number; y: number }
   /** mappa tattica: ridimensiona la griglia (solo master) */
   | { kind: 'setMapSize'; cols: number; rows: number }
+  | { kind: 'setMapBg'; url: string | null }
+  | { kind: 'setMapGrid'; gridFt: number; color?: string }
+  | { kind: 'setTokenHidden'; tokenId: string; hidden: boolean }
+  | { kind: 'drawStroke'; points: string; color: string }
+  | { kind: 'clearStrokes' }
+  | { kind: 'pingMap'; x: number; y: number }
+  | { kind: 'reorderCombat'; from: number; to: number }
+  /** master: note private (visibili solo a lui) */
+  | { kind: 'setMasterNotes'; text: string }
   /** mappa tattica: copre/scopre la nebbia su un rettangolo di celle (solo master) */
   | { kind: 'setFogRect'; x0: number; y0: number; x1: number; y1: number; on: boolean }
   /** mappa tattica: rimuove tutta la nebbia (solo master) */
@@ -301,6 +320,11 @@ function eventFor(c: Campaign, playerId: string, action: ClientAction): { kind: 
     case 'masterAddXpAll': return { kind: 'xp', text: `${who} dà ${action.amount} XP a tutti` };
     case 'masterDamage': return { kind: 'hp', text: `${who} infligge ${action.amount} danni a ${targetName(action.playerId)}` };
     case 'transferItem': return { kind: 'player', text: `${who} trasferisce un oggetto a ${targetName(action.toPlayerId)}` };
+    case 'setMapBg': return { kind: 'map', text: `${who} cambia lo sfondo della mappa` };
+    case 'setMapGrid': return { kind: 'map', text: `${who} cambia la griglia della mappa (${action.gridFt || 'spenta'} ft)` };
+    case 'reorderCombat': return { kind: 'combat', text: `${who} riordina l'ordine di turno` };
+    case 'pingMap': return null; // i ping non intasano il log
+    case 'drawStroke': case 'clearStrokes': case 'setTokenHidden': case 'setMasterNotes': return null;
     case 'masterHeal': return { kind: 'hp', text: `${who} cura ${action.amount} PF a ${targetName(action.playerId)}` };
     case 'masterSetCondition': return { kind: 'condition', text: `${who} ${action.on ? 'aggiunge' : 'rimuove'} ${action.conditionId} a ${targetName(action.playerId)}` };
     case 'setReminder': return { kind: 'reminder', text: `${who} imposta un promemoria per ${targetName(action.playerId)} (${action.at})` };
@@ -710,6 +734,39 @@ function applyCampaignActionInner(c: Campaign, playerId: string, reg: Registry, 
       if (!isMaster) return [c, 'Solo il master può ridimensionare la mappa'];
       if (!c.combat) return [c, 'Nessun combattimento in corso'];
       c.combat = setMapSize(ensureMap(c.combat), action.cols, action.rows);
+      return [c];
+    }
+
+    case 'setMapBg':
+    case 'setMapGrid':
+    case 'setTokenHidden':
+    case 'drawStroke':
+    case 'clearStrokes':
+    case 'reorderCombat': {
+      if (!isMaster) return [c, 'Solo il master può modificare la mappa'];
+      if (!c.combat) return [c, 'Nessun combattimento in corso'];
+      const cmb = ensureMap(c.combat);
+      if (action.kind === 'setMapBg') c.combat = setMapBg(cmb, action.url);
+      else if (action.kind === 'setMapGrid') c.combat = setMapGrid(cmb, action.gridFt, action.color);
+      else if (action.kind === 'setTokenHidden') c.combat = setTokenHidden(cmb, action.tokenId, action.hidden);
+      else if (action.kind === 'drawStroke') c.combat = addStroke(cmb, action.points, action.color, player.name);
+      else if (action.kind === 'clearStrokes') c.combat = clearStrokes(cmb);
+      else c.combat = reorderCombatants(cmb, action.from, action.to);
+      return [c];
+    }
+
+    case 'pingMap': {
+      if (!c.combat) return [c, 'Nessun combattimento in corso'];
+      const m = ensureMap(c.combat).map!;
+      const x = Math.max(0, Math.min(m.cols - 1, Math.round(action.x)));
+      const y = Math.max(0, Math.min(m.rows - 1, Math.round(action.y)));
+      c.combat = addPing(ensureMap(c.combat), x, y, player.name);
+      return [c];
+    }
+
+    case 'setMasterNotes': {
+      if (!isMaster) return [c, 'Solo il master può modificare le note private'];
+      c.masterNotes = action.text.slice(0, 20000);
       return [c];
     }
 

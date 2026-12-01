@@ -643,9 +643,15 @@ function send(ws: WebSocket, msg: ServerMessage): void {
 }
 
 function broadcast(campaign: Campaign): void {
-  const msg: ServerMessage = { t: 'state', campaign };
   for (const c of conns) {
-    if (c.campaignId === campaign.id) send(c.ws, msg);
+    if (c.campaignId !== campaign.id) continue;
+    // le note private del master (campaign.masterNotes) vanno SOLO al master
+    const isMaster = campaign.players.find((p) => p.id === c.playerId)?.role === 'master';
+    const msg: ServerMessage = {
+      t: 'state',
+      campaign: isMaster || !campaign.masterNotes ? campaign : { ...campaign, masterNotes: undefined },
+    };
+    send(c.ws, msg);
   }
 }
 

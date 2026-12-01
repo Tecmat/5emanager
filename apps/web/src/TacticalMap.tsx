@@ -21,6 +21,12 @@ export default function TacticalMap({
   isMasterView = true,
   onFogRect,
   onClearFog,
+  onSetGrid,
+  onSetBg,
+  onToggleHidden,
+  onStroke,
+  onClearStrokes,
+  onPing,
 }: {
   combat: CombatState;
   canMove: (tokenId: string) => boolean;
@@ -34,6 +40,17 @@ export default function TacticalMap({
   /** se presente (master online), abilita la modalità nebbia: trascina un rettangolo per coprire/scoprire */
   onFogRect?: (x0: number, y0: number, x1: number, y1: number, on: boolean) => void;
   onClearFog?: () => void;
+  /** solo master: passo griglia (ft, 0=off) e colore */
+  onSetGrid?: (gridFt: number, color?: string) => void;
+  /** solo master: sfondo della mappa (URL/dataURL, null = rimuovi) */
+  onSetBg?: (url: string | null) => void;
+  /** solo master: nascondi/mostra un token ai giocatori */
+  onToggleHidden?: (tokenId: string, hidden: boolean) => void;
+  /** solo master: tratto di penna (punti in celle "x,y;x,y") */
+  onStroke?: (points: string, color: string) => void;
+  onClearStrokes?: () => void;
+  /** ping sulla mappa (tutti i partecipanti in campagna) */
+  onPing?: (x: number, y: number) => void;
 }) {
   const { t, tf } = useStore();
   const m = ensureMap(combat).map!;
@@ -57,6 +74,46 @@ export default function TacticalMap({
   // fog of war (solo master): 'cover' = copri con nebbia, 'reveal' = scopri, '' = disattivata
   const [fogMode, setFogMode] = useState<'' | 'cover' | 'reveal'>('');
   const [fogDrag, setFogDrag] = useState<{ from: { x: number; y: number }; to: { x: number; y: number } } | null>(null);
+  // penna del master (disegno sopra la mappa) e ping
+  const [penMode, setPenMode] = useState(false);
+  const [penColor, setPenColor] = useState('#e5484d');
+  const penRef = useRef<string[]>([]);
+  const [pingMode, setPingMode] = useState(false);
+
+  const gridFt = m.gridFt ?? 5;
+  const showGrid = gridFt > 0;
+  const gridStroke = m.gridColor ?? 'var(--border)';
+
+  /** zoom centrato sul centro della vista corrente (tasti +/- e bottoni) */
+  const zoomBy = (factor: number) => {
+    setView((v) => {
+      const cur = v ?? { x: 0, y: 0, w: W, h: H };
+      const w = Math.max(W / 8, Math.min(W * 2, cur.w * factor));
+      const h = w * (cur.h / cur.w);
+      return { x: cur.x + (cur.w - w) / 2, y: cur.y + (cur.h - h) / 2, w, h };
+    });
+  };
+
+  /** upload immagine di sfondo: downscale a max 1024px -> dataURL */
+  const uploadBg = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !onSetBg) return;
+    if (!file.type.startsWith('image/')) { alert(t('cb.bgNotImg', 'Scegli un file immagine')); return; }
+    const img = new Image();
+    img.onload = () => {
+      const max = 1024;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      onSetBg(canvas.toDataURL('image/jpeg', 0.8));
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => alert(t('cb.bgBad', 'Immagine non valida'));
+    img.src = URL.createObjectURL(file);
+  };
 
   // reset della vista quando cambia la dimensione della griglia
   useEffect(() => { setView(null); }, [W, H]);
@@ -104,8 +161,11 @@ export default function TacticalMap({
   };
 
   const lines: React.ReactNode[] = [];
-  for (let x = 0; x <= m.cols; x++) lines.push(<line key={'v' + x} x1={x * c} y1={0} x2={x * c} y2={H} stroke="var(--border)" strokeWidth={x % 2 === 0 ? 1 : 0.5} />);
-  for (let y = 0; y <= m.rows; y++) lines.push(<line key={'h' + y} x1={0} y1={y * c} x2={W} y2={y * c} stroke="var(--border)" strokeWidth={y % 2 === 0 ? 1 : 0.5} />);
+  if (showGrid) {
+    for (let x = 0; x <= m.cols; x++) lines.push(<line key={'v' + x} x1={x * c} y1={0} x2={x * c} y2={H} stroke={gridStroke} strokeWidth={x % 2 === 0 ? 1 : 0.5} />);
+    for (let y = 0; y <= m.rows; y++) lines.push(<line key={'h' + y} x1={0} y1={y * c} x2={W} y2={y * c} stroke={gridStroke} strokeWidth={y % 2 === 0 ? 1 : 0.5} />);
+  }
+  const strokePoints = (pts: string) => pts.split(';').map((pp) => { const [px, py] = pp.split(',').map(Number); return `${px * c},${py * c}`; }).join(' ');
 
   const tokenOf = (cb: Combatant) => m.tokens[cb.id] ?? { x: 0, y: 0 };
   const initial = (name: string) => (name.trim()[0] ?? '?').toUpperCase();
@@ -123,7 +183,17 @@ export default function TacticalMap({
           svgRef.current?.setPointerCapture?.(e.pointerId);
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           // nota: il pointerdown sui token fa stopPropagation, quindi qui arriva solo lo sfondo
-          if (fogMode && onFogRect) {
+          if (pingMode && onPing) {
+            const cell = cellFromEvent(e);
+            if (cell) onPing(cell.x, cell.y);
+            panArmed.current = null;
+            panning.current = false;
+          } else if (penMode && onStroke) {
+            const loc = toMap(e.clientX, e.clientY);
+            penRef.current = loc ? [`${(loc.x / c).toFixed(2)},${(loc.y / c).toFixed(2)}`] : [];
+            panArmed.current = null;
+            panning.current = false;
+          } else if (fogMode && onFogRect) {
             const cell = cellFromEvent(e);
             if (cell) setFogDrag({ from: cell, to: cell });
             panArmed.current = null;
@@ -189,6 +259,12 @@ export default function TacticalMap({
             }
             return;
           }
+          // penna: accumula punti mentre trascini
+          if (penMode && onStroke && penRef.current.length > 0) {
+            const loc = toMap(e.clientX, e.clientY);
+            if (loc) penRef.current.push(`${(loc.x / c).toFixed(2)},${(loc.y / c).toFixed(2)}`);
+            return;
+          }
           // nebbia: aggiorna il rettangolo mentre trascini
           if (fogDrag) {
             const cell = cellFromEvent(e);
@@ -226,6 +302,10 @@ export default function TacticalMap({
             onFogRect(fogDrag.from.x, fogDrag.from.y, fogDrag.to.x, fogDrag.to.y, fogMode === 'cover');
             setFogDrag(null);
           }
+          if (penMode && onStroke && penRef.current.length >= 2) {
+            onStroke(penRef.current.join(';'), penColor);
+          }
+          penRef.current = [];
           if (drag) {
             const cell = cellFromEvent(e);
             if (cell) onMove(drag, cell.x, cell.y);
@@ -240,6 +320,7 @@ export default function TacticalMap({
           if (drag) { setDrag(null); setGhost(null); }
         }}
       >
+        {m.bgUrl && <image href={m.bgUrl} x={0} y={0} width={W} height={H} preserveAspectRatio="xMidYMid slice" />}
         {lines}
         {measure && (() => {
           const f = { x: measure.from.x * c + c / 2, y: measure.from.y * c + c / 2 };
@@ -258,6 +339,8 @@ export default function TacticalMap({
           );
         })()}
         {combat.combatants.map((cb) => {
+          const hiddenTok = !!m.hidden?.[cb.id];
+          if (hiddenTok && !isMasterView) return null; // i giocatori non vedono i token nascosti
           const t = ghost?.id === cb.id ? ghost : tokenOf(cb);
           const cx = t.x * c + c / 2;
           const cy = t.y * c + c / 2;
@@ -268,7 +351,7 @@ export default function TacticalMap({
           return (
             <g
               key={cb.id}
-              style={{ cursor: movable ? 'grab' : 'default', opacity: drag === cb.id ? 0.5 : 1 }}
+              style={{ cursor: movable ? 'grab' : 'default', opacity: drag === cb.id ? 0.5 : hiddenTok ? 0.35 : 1 }}
               onPointerDown={(e) => {
                 if (!movable) return;
                 e.preventDefault();
@@ -308,6 +391,25 @@ export default function TacticalMap({
               pointerEvents="none" />
           );
         })}
+        {/* tratti di penna del master */}
+        {(m.strokes ?? []).map((st) => (
+          <polyline key={st.id} points={strokePoints(st.points)} fill="none" stroke={st.color} strokeWidth={2.5}
+            strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" opacity={0.9} />
+        ))}
+        {penMode && penRef.current.length >= 2 && (
+          <polyline points={strokePoints(penRef.current.join(';'))} fill="none" stroke={penColor} strokeWidth={2.5}
+            strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" opacity={0.8} />
+        )}
+        {/* ping recenti (animati, ignorati dopo 4 s) */}
+        {(m.pings ?? []).filter((pg) => Date.now() - Date.parse(pg.at) < 4000).map((pg) => (
+          <g key={pg.id} pointerEvents="none">
+            <circle cx={pg.x * c + c / 2} cy={pg.y * c + c / 2} r={c * 0.4} fill="none" stroke="var(--warn)" strokeWidth={2}>
+              <animate attributeName="r" values={`${c * 0.3};${c * 1.5}`} dur="0.9s" repeatCount="indefinite" />
+              <animate attributeName="stroke-opacity" values="1;0" dur="0.9s" repeatCount="indefinite" />
+            </circle>
+            <circle cx={pg.x * c + c / 2} cy={pg.y * c + c / 2} r={5} fill="var(--warn)" />
+          </g>
+        ))}
         {fogDrag && (() => {
           const x0 = Math.min(fogDrag.from.x, fogDrag.to.x), x1 = Math.max(fogDrag.from.x, fogDrag.to.x);
           const y0 = Math.min(fogDrag.from.y, fogDrag.to.y), y1 = Math.max(fogDrag.from.y, fogDrag.to.y);
@@ -319,7 +421,9 @@ export default function TacticalMap({
         })()}
       </svg>
       <div className="row" style={{ marginTop: 4, fontSize: 12, color: 'var(--muted)', flexWrap: 'wrap', gap: 8 }}>
-        <span>{t('cb.mapHint', '1 cella = 5 ft · trascina i token per muoverli · rotella/pizzica per zoom · trascina lo sfondo (a mappa zoomata) per spostare la vista')}</span>
+        <span>{tf('cb.mapHint', '1 cella = {ft} ft · trascina i token per muoverli · rotella/pizzica/tasti +− per zoom · trascina lo sfondo (a mappa zoomata) per spostare la vista', { ft: showGrid ? gridFt : '—' })}</span>
+        <button onClick={() => zoomBy(1 / 1.4)} title={t('cb.zoomIn', 'Zoom avanti (+)')} style={{ fontSize: 12, padding: '2px 8px' }}>+</button>
+        <button onClick={() => zoomBy(1.4)} title={t('cb.zoomOut', 'Zoom indietro (−)')} style={{ fontSize: 12, padding: '2px 8px' }}>−</button>
         <button
           onClick={() => { const next = !measureMode; setMeasureMode(next); if (!next) setMeasure(null); }}
           title={t('cb.measureTitle', 'Righello di misura: clicca (o trascina su) due celle per vedere la distanza in celle e piedi')}
@@ -364,6 +468,51 @@ export default function TacticalMap({
         {view && (
           <button onClick={() => setView(null)} title={t('cb.mapReset', 'Torna alla vista intera della mappa')} style={{ fontSize: 12, padding: '2px 8px' }}>
             ⟲ {t('cb.mapResetBtn', 'vista intera')}
+          </button>
+        )}
+        {onSetGrid && (
+          <>
+            <select value={gridFt} onChange={(e) => onSetGrid(Number(e.target.value), m.gridColor)} title={t('cb.gridTitle', 'Passo della griglia (0 = spenta)')} style={{ fontSize: 12 }}>
+              <option value={5}>{t('cb.grid5', 'griglia 5 ft')}</option>
+              <option value={10}>{t('cb.grid10', 'griglia 10 ft')}</option>
+              <option value={0}>{t('cb.gridOff', 'griglia off')}</option>
+            </select>
+            <input type="color" value={m.gridColor ?? '#8a7a5c'} onChange={(e) => onSetGrid(gridFt, e.target.value)} title={t('cb.gridColorTitle', 'Colore delle linee di griglia')}
+              style={{ width: 26, height: 22, padding: 0, border: 'none', background: 'none', cursor: 'pointer' }} />
+          </>
+        )}
+        {onSetBg && (
+          <>
+            <button style={{ fontSize: 12, padding: '2px 8px' }} title={t('cb.bgUrlTitle', "Imposta lo sfondo della mappa da un URL immagine")}
+              onClick={() => { const u = window.prompt(t('cb.bgUrlPrompt', 'URL immagine di sfondo (vuoto = rimuovi):'), m.bgUrl ?? ''); if (u !== null) onSetBg(u.trim() || null); }}>
+              <Icon name="map" size={12} /> {t('cb.bgUrl', 'sfondo URL')}
+            </button>
+            <label style={{ fontSize: 12, padding: '2px 8px', border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer' }} title={t('cb.bgFileTitle', "Carica un'immagine come sfondo della mappa (ridotta a max 1024px)")}>
+              <input type="file" accept="image/*" style={{ display: 'none' }} onChange={uploadBg} />
+              <Icon name="camera" size={12} /> {t('cb.bgFile', 'sfondo da file')}
+            </label>
+            {m.bgUrl && <button className="danger" style={{ fontSize: 12, padding: '2px 8px' }} onClick={() => onSetBg(null)}>{t('cb.bgClear', 'rimuovi sfondo')}</button>}
+          </>
+        )}
+        {onStroke && (
+          <>
+            <button className={penMode ? 'primary' : undefined} aria-pressed={penMode} style={{ fontSize: 12, padding: '2px 8px' }}
+              title={t('cb.penTitle', 'Penna: trascina sulla mappa per disegnare un tratto (visibile a tutti)')}
+              onClick={() => { setPenMode((v) => !v); setPingMode(false); }}>
+              <Icon name="pencil" size={12} /> {t('cb.pen', 'penna')}
+            </button>
+            <input type="color" value={penColor} onChange={(e) => setPenColor(e.target.value)} title={t('cb.penColorTitle', 'Colore della penna')}
+              style={{ width: 26, height: 22, padding: 0, border: 'none', background: 'none', cursor: 'pointer' }} />
+            {(m.strokes?.length ?? 0) > 0 && onClearStrokes && (
+              <button className="danger" style={{ fontSize: 12, padding: '2px 8px' }} onClick={onClearStrokes}>{t('cb.penClear', 'pulisci disegni')}</button>
+            )}
+          </>
+        )}
+        {onPing && (
+          <button className={pingMode ? 'primary' : undefined} aria-pressed={pingMode} style={{ fontSize: 12, padding: '2px 8px' }}
+            title={t('cb.pingTitle', 'Ping: clicca sulla mappa per lanciare un ping (lampeggia a tutti)')}
+            onClick={() => { setPingMode((v) => !v); setPenMode(false); }}>
+            <Icon name="radar" size={12} /> {t('cb.ping', 'ping')}
           </button>
         )}
         {canResize && onResize && (

@@ -178,6 +178,16 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
   const [selAmount, setSelAmount] = useState(5);
   // trasferimento oggetto tra giocatori (master)
   const [transfer, setTransfer] = useState<{ from: string; to: string; item: string }>({ from: '', to: '', item: '' });
+  // bozza note private del master (salvate su blur)
+  const [mnDraft, setMnDraft] = useState<string | null>(null);
+  // cronometro di sessione (persistente in localStorage)
+  const [chrono, setChrono] = useState<{ running: boolean; start: number; acc: number }>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem('dnd5e.chrono.v1') ?? 'null');
+      if (v && typeof v.acc === 'number') return { running: !!v.running, start: Number(v.start) || 0, acc: v.acc };
+    } catch { /* ignora */ }
+    return { running: false, start: 0, acc: 0 };
+  });
   const [remNowMs, setRemNowMs] = useState(Date.now());
   const notifiedRemRef = useRef<Set<string>>(new Set());
   useEffect(() => {
@@ -1762,6 +1772,17 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
       {isMaster && (
         <div className="card">
           <h3>{t('cg.masterPanel', '👑 Pannello master — schede e status dei giocatori')}</h3>
+          <div style={{ marginBottom: 8 }}>
+            <label className="muted" style={{ fontSize: 12 }}>{t('cg.masterNotes', 'Note private del master (sul server non arrivano agli altri giocatori)')}</label>
+            <textarea
+              value={mnDraft ?? campaign.masterNotes ?? ''}
+              onChange={(e) => setMnDraft(e.target.value)}
+              onBlur={() => { if (mnDraft !== null) act({ kind: 'setMasterNotes', text: mnDraft }); setMnDraft(null); }}
+              rows={3}
+              style={{ width: '100%', marginTop: 4 }}
+              placeholder={t('cg.masterNotesPh', 'Appunti privati: trappole, tattiche dei nemici, sospetti...')}
+            />
+          </div>
           {campaign.players.length === 0 && <div className="muted">Nessun giocatore collegato.</div>}
           {campaign.players.some((p2) => p2.role !== 'master') && (
             <div className="row" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
@@ -2138,6 +2159,12 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
               isMasterView={isMaster}
               onFogRect={isMaster ? (x0, y0, x1, y1, on) => act({ kind: 'setFogRect', x0, y0, x1, y1, on }) : undefined}
               onClearFog={isMaster ? () => act({ kind: 'clearFog' }) : undefined}
+              onSetGrid={isMaster ? (g, col) => act({ kind: 'setMapGrid', gridFt: g, color: col }) : undefined}
+              onSetBg={isMaster ? (u) => act({ kind: 'setMapBg', url: u }) : undefined}
+              onToggleHidden={isMaster ? (id, h) => act({ kind: 'setTokenHidden', tokenId: id, hidden: h }) : undefined}
+              onStroke={isMaster ? (pts, col) => act({ kind: 'drawStroke', points: pts, color: col }) : undefined}
+              onClearStrokes={isMaster ? () => act({ kind: 'clearStrokes' }) : undefined}
+              onPing={(x, y) => act({ kind: 'pingMap', x, y })}
             />
           </div>
 
@@ -2148,7 +2175,19 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
             <tbody>
               {combat.combatants.map((c, i) => (
                 <tr key={c.id} className={i === combat.turnIndex ? 'turn-active' : undefined} style={i === combat.turnIndex ? { background: 'var(--panel2)' } : undefined}>
-                  <td><b>{c.initiative}</b></td>
+                  <td>
+                    <b>{c.initiative}</b>
+                    {isMaster && (
+                      <span className="row" style={{ gap: 2 }}>
+                        <button disabled={i === 0} title={t('cb.upTitle', "Sposta su nell'ordine di turno")} onClick={() => act({ kind: 'reorderCombat', from: i, to: i - 1 })}>↑</button>
+                        <button disabled={i === combat.combatants.length - 1} title={t('cb.downTitle', "Sposta giù nell'ordine di turno")} onClick={() => act({ kind: 'reorderCombat', from: i, to: i + 1 })}>↓</button>
+                        <button title={combat.map?.hidden?.[c.id] ? t('cb.showTokenTitle', 'Mostra questo token ai giocatori') : t('cb.hideTokenTitle', 'Nascondi questo token ai giocatori')}
+                          onClick={() => act({ kind: 'setTokenHidden', tokenId: c.id, hidden: !combat.map?.hidden?.[c.id] })}>
+                          <Icon name="eye" size={12} />
+                        </button>
+                      </span>
+                    )}
+                  </td>
                   <td>
                     {c.name} {c.isPlayer && <span className="tag">{t('cb.player', 'PG')}</span>}
                     {c.concentrating && <span className="tag custom" title={t('cb.concTitle', 'Concentrazione attiva')}>{tf('cg.concChip', '🎯 {name}', { name: reg.spells.get(c.concentrating)?.name ?? c.concentrating })}</span>}
@@ -2206,6 +2245,23 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
       )}
 
       {combat && <CombatLog combat={combat} />}
+
+      <div className="card">
+        <h3>⏱ {t('cg.chronoLabel', 'Cronometro di sessione')}</h3>
+        <div className="row" style={{ alignItems: 'center', gap: 8 }}>
+          <span className="tag" style={{ fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>
+            {(() => {
+              const total = chrono.acc + (chrono.running ? nowMs - chrono.start : 0);
+              const h = Math.floor(total / 3600000), m = Math.floor((total % 3600000) / 60000), ss = Math.floor((total % 60000) / 1000);
+              return `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+            })()}
+          </span>
+          {chrono.running
+            ? <button onClick={() => setChrono((c) => { const n = { running: false, start: 0, acc: c.acc + (nowMs - c.start) }; try { localStorage.setItem('dnd5e.chrono.v1', JSON.stringify(n)); } catch { } return n; })}>{t('cg.chronoPause', 'Pausa')}</button>
+            : <button className="primary" onClick={() => setChrono((c) => { const n = { running: true, start: nowMs, acc: c.acc }; try { localStorage.setItem('dnd5e.chrono.v1', JSON.stringify(n)); } catch { } return n; })}>{t('cg.chronoStart', 'Avvia')}</button>}
+          <button onClick={() => { setChrono({ running: false, start: 0, acc: 0 }); try { localStorage.removeItem('dnd5e.chrono.v1'); } catch { } }}>{t('cg.chronoReset', 'Azzera')}</button>
+        </div>
+      </div>
 
       <div className="card">
         <h3>💬 {t('cg.chatTitle', 'Chat di campagna')}</h3>
