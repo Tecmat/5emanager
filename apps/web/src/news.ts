@@ -16,6 +16,19 @@ export const NEWS_SEEN_KEY = 'dnd5e.newsSeen.v1';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: '0.2.13',
+    it: [
+      'Fix Android: footer e overlay fissi (toast, tour) non finiscono più sotto la barra di navigazione di sistema (safe-area bottom/top).',
+      'Fix: icone "candy" sempre centrate nella tile colorata (auto-centramento del glifo misurato sul glifo reale).',
+      'Flatpak: repo OSTree firmato GPG in CI (secret FLATPAK_GPG_PRIVATE_KEY rinominato correttamente) — installabile senza disabilitare la verifica.',
+    ],
+    en: [
+      'Fix Android: footer and fixed overlays (toasts, tour) no longer sit under the system navigation bar (safe-area bottom/top).',
+      'Fix: "candy" icons always centered in the colored tile (glyph auto-centering measured on the real glyph).',
+      'Flatpak: OSTree repo GPG-signed in CI (FLATPAK_GPG_PRIVATE_KEY secret renamed correctly) — installable without disabling verification.',
+    ],
+  },
+  {
     version: '0.2.12',
     it: [
       'Backlog "100 feature in 10 lotti" completato: lotto 6 (chat Markdown, reazioni, sussurri, AFK, pausa campagna, promuovi master), lotto 7 (editor background, .5epack versionati, duplica incantesimo, icone, preset mappa), lotto 8 (export .5esheet, snapshot giornaliera + diff versioni, sync 2 tab, campagne su account, import D&D Beyond/FightClub/CritterDB, backup auto .5ebackup, ricerca globale Ctrl+K), lotto 9 (alto contrasto AAA, testo A−/A+, layout compatto, mappa da tastiera, aria-live dado, tour guidato, tooltip meccaniche), lotto 10 (promemoria server con push, zsync AppImage, docker multi-arch, badge versione + pagina novità storica).',

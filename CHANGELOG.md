@@ -4,6 +4,10 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.13] — 2026-12-01
+- Fix Android: footer e overlay fissi (toast, tour) rispettano la safe-area: niente più pulsanti sotto la barra di navigazione di sistema.
+- Fix: icone "candy" centrate automaticamente nella tile (misura del glifo reale via getBBox).
+
 ## [0.2.12] — 2026-12-01
 - **Lotto 10/10 (piattaforme & polish)**: promemoria server con push WS alla scadenza (notifica su tutti i dispositivi loggati, `/api/reminders` + sweeper), auto-update desktop già attivo via GitHub releases (updater Rust, solo desktop — mai APK/AAB), AppImage `.zsync` per update incrementali, docker multi-arch (amd64+arm64), passi di firma Authenticode macOS/Windows in CI (attivati dai secret), manifest winget/Chocolatey e cask Homebrew in `packaging/`, checklist Flathub in `docs/FLATHUB.md`, badge versione nel footer con link a Release/CHANGELOG, pagina "Novità" navigabile con lo storico completo, e2e CI con retry su `playwright install`.
 - **Lotto 9/10 (UX & accessibilità)**: palette alto contrasto WCAG AAA (anche su theme.js delle pagine statiche), dimensione testo A−/A+ (fattore `--ts` su tutti i font-size), layout compatto on/off, navigazione mappa da tastiera (Tab cicla i token, frecce muovono), annuncio aria-live del tira-dado, badge contrasto WCAG calcolato sui colori custom, tira-dado rapidi (d20/d12/d10/d8/d6/d4/d100/2d6) dalla palette Ctrl/Cmd+K con toast, tour guidato al primo avvio, tooltip "?" sulle meccaniche (CA, PF, Iniziativa, CD).
