@@ -69,20 +69,23 @@ jobs:
         run: |
           export GNUPGHOME="$PWD/.gnupg-ci"
           mkdir -p "$GNUPGHOME" && chmod 700 "$GNUPGHOME"
+          # CI senza tty: pinentry loopback + batch
+          printf 'pinentry-mode loopback\nbatch\n' > "$GNUPGHOME/gpg.conf"
           printf '%s' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --import
           FPR=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10; exit}')
           if [ -z "$FPR" ]; then echo "::error::nessuna chiave privata importata"; exit 1; fi
           if [ -n "$FLATPAK_GPG_PASSPHRASE" ]; then
-            # CI senza tty: pinentry loopback + passphrase (hex) pre-impostata sull'agente
-            # per TUTTI i keygrip delle (sotto)chiavi segrete: GPGME firma con la subkey di firma
-            printf 'pinentry-mode loopback\nbatch\n' >> "$GNUPGHOME/gpg.conf"
-            echo -e "allow-preset-passphrase\nallow-loopback-pinentry" >> "$GNUPGHOME/gpg-agent.conf"
-            gpg-connect-agent reloadagent /bye
-            HEXPW=$(printf '%s' "$FLATPAK_GPG_PASSPHRASE" | od -An -tx1 | tr -d ' \n')
-            gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="grp"{print $10}' | while read -r grip; do
-              [ -n "$grip" ] && gpg-connect-agent "PRESET_PASSPHRASE $grip -1 $HEXPW" /bye
-            done
+            # Rimuove la passphrase dalla COPIA in CI della chiave (primaria + subkey):
+            # GPGME (usato da ostree/flatpak build-update-repo) non usa in modo affidabile
+            # il PRESET_PASSPHRASE dell'agente, mentre una chiave senza passphrase firma
+            # subito in batch. --command-fd 0 legge in sequenza: passphrase attuale,
+            # nuova passphrase (vuota), ripetizione (vuota).
+            PW=$(printf '%s' "$FLATPAK_GPG_PASSPHRASE" | tr -d '\r\n')
+            printf '%s\n\n\n' "$PW" | gpg --batch --yes --pinentry-mode loopback --command-fd 0 --change-passphrase "$FPR"
+            gpg-connect-agent killagent /bye >/dev/null 2>&1 || true
           fi
+          # Self-test: firma di prova senza passphrase (stesso percorso di GPGME)
+          echo "ci-sign-test" | gpg --batch --yes -u "$FPR" --detach-sign --armor -o /dev/null
           flatpak build-update-repo --gpg-sign="$FPR" flatpak-repo
           gpg --batch --export "$FPR" > flatpak-repo/5emanager.gpg
           echo "Repo OSTree firmato (commit + summary) con $FPR; chiave pubblica in flatpak-repo/5emanager.gpg"
