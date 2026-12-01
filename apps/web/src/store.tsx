@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   createRegistry,
+  duplicateCharacter,
   loadData,
   migrateCharacter,
   type Character,
@@ -30,6 +31,8 @@ interface SheetStoreData {
   sheets: Record<string, Character>;
   /** nome/ultima connessione delle campagne viste: campaignId -> { name, server? } */
   campaignMeta?: Record<string, { name: string; server?: string }>;
+  /** id delle schede "preferite" (pin in Home, mostrate in cima) */
+  pinned?: string[];
 }
 
 /** aggiornamento dello store: valore oppure funzione del precedente (così persist multipli nello stesso handler si compongono) */
@@ -45,7 +48,7 @@ function migrateSheets(data: SheetStoreData): SheetStoreData {
     const rest = Object.values(sheets).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
     activeId = rest[0]?.id ?? null;
   }
-  return { activeId, sheets, campaignMeta: data.campaignMeta ?? {} };
+  return { activeId, sheets, campaignMeta: data.campaignMeta ?? {}, pinned: data.pinned ?? [] };
 }
 
 /** carica le schede da IndexedDB (fallback localStorage) e migra dalla v1 */
@@ -79,6 +82,11 @@ interface Store {
   createSheet: (c: Character) => void;
   importSheets: (list: Character[]) => void;
   selectSheet: (id: string | null) => void;
+  /** id delle schede preferite (pin in Home) */
+  pinned: string[];
+  togglePin: (id: string) => void;
+  /** duplica una scheda senza aprirla e senza cambiare la scheda attiva (opz. nuovo nome) */
+  duplicateSheet: (id: string, newName?: string) => void;
   deleteSheet: (id: string) => void;
   resetChar: () => void;
   /** scheda dedicata a una campagna (id 'campagna:<id>'): null se non esiste ancora */
@@ -238,6 +246,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     persist((d) => ({ ...d, activeId: id }));
   };
 
+  const togglePin = (id: string) => {
+    persist((d) => {
+      const pinned = d.pinned ?? [];
+      return { ...d, pinned: pinned.includes(id) ? pinned.filter((x) => x !== id) : [...pinned, id] };
+    });
+  };
+
+  const duplicateSheet = (id: string, newName?: string) => {
+    persist((d) => {
+      const src = d.sheets[id];
+      if (!src) return d;
+      const copy = duplicateCharacter(src);
+      const name = newName?.trim();
+      if (name) copy.name = name;
+      return { ...d, sheets: { ...d.sheets, [copy.id]: copy } };
+    });
+  };
+
   const getCampaignSheet = (campaignId: string): Character | null => data.sheets[campaignSheetId(campaignId)] ?? null;
 
   const setCampaignSheet = (campaignId: string, c: Character | null) => {
@@ -280,6 +306,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     createSheet,
     importSheets,
     selectSheet,
+    pinned: data.pinned ?? [],
+    togglePin,
+    duplicateSheet,
     deleteSheet,
     resetChar: () => { const id = dataRef.current.activeId; if (id) deleteSheet(id); },
     getCampaignSheet,

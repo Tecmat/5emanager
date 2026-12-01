@@ -247,3 +247,18 @@ export function recordDeathSave(char: Character, success: boolean): Character {
 export function isDead(char: Character): boolean {
   return char.hp.current <= 0 && (char.deathSaves?.failures ?? 0) >= 3;
 }
+
+/** stabilizza il PG (a 0 PF): azzera i tiri della morte, resta a 0 PF e incosciente */
+export function stabilize(char: Character): Character {
+  const ds = char.deathSaves ?? { successes: 0, failures: 0 };
+  if (ds.successes === 0 && ds.failures === 0) return char;
+  const next = { ...char, deathSaves: { successes: 0, failures: 0 }, updatedAt: new Date().toISOString() };
+  return logJournal(next, 'Stabilizzato: tiri della morte azzerati (resta a 0 PF, incosciente)', 'combat');
+}
+
+/** azzera i tiri della morte senza toccare i PF (usato dal riposo lungo) */
+export function resetDeathSaves(char: Character): Character {
+  const ds = char.deathSaves ?? { successes: 0, failures: 0 };
+  if (ds.successes === 0 && ds.failures === 0) return char;
+  return { ...char, deathSaves: { successes: 0, failures: 0 }, updatedAt: new Date().toISOString() };
+}

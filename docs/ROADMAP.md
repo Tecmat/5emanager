@@ -308,17 +308,17 @@ Ogni lotto si implementa con test + typecheck + CI verde su main prima di passar
 successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte dal Lotto 1
 (scheda & creazione) salvo diversa indicazione.
 
-### Lotto 1 — Scheda & creazione (1–10)
-1. [ ] Point-buy / standard array / tiro 4d6-scarta il peggiore in creazione (`CreateForm`)
-2. [ ] Toggle **Inspiration** cliccabile in scheda (bottone in Panoramica)
-3. [ ] **Tiri della morte** con click (3 successi / 3 fallimenti, reset a 1 PF o stabilizzato)
-4. [ ] Livelli di **esaurimento** 1–6 con scala di effetti automatici (vantaggio su tutti i tiri a liv 3, velocità dimezzata a liv 2+...)
-5. [ ] **Multiclasse con prerequisiti** (warning in `applyLevelUp`, es. 13 Int per il mago)
-6. [ ] Upload **ritratto PG** da file → IndexedDB (oltre al solo URL)
-7. [ ] **Esporta/importa l'intera libreria** (tutte le schede + contenuti custom) in un file `.5elib`
-8. [ ] Ordinamento schede in Home per nome / livello / ultima modifica
-9. [ ] Scheda **preferita** (pin) in cima alla lista in Home
-10. [ ] Duplica scheda anche da Home (oltre che da Panoramica) con rename inmediato
+### Lotto 1 — Scheda & creazione (1–10) ✅ completato (Unreleased)
+1. ✅ Point-buy / standard array / tiro 4d6-scarta il peggiore in creazione (`CreateForm`, `generateAbilityScores`) — già presente, verificato
+2. ✅ Toggle **Inspiration** cliccabile in scheda (bottone in Panoramica) — già presente, verificato
+3. ✅ **Tiri della morte** con click + nuovi bottoni **Stabilizza** (`stabilize`) e **Reset** (`resetDeathSaves`); il **riposo lungo ora stabilizza** — test `death-saves.test.ts`
+4. ✅ Livelli di **esaurimento** 1–6 con scala di effetti automatici (`exhaustionEffects` applicato in derived/combat/campaign) — già presente, verificato
+5. ✅ **Multiclasse con prerequisiti** (`multiclassPrereq`/`multiclassPrereqAny` in tutti i dati classi + warning in `applyLevelUp`, errori mostrati nel LevelUpDialog) — già presente, verificato
+6. ✅ Upload **ritratto PG** da file → canvas 256px → dataURL → IndexedDB (Overview `uploadPortrait`) — già presente, verificato
+7. ✅ **Esporta/importa l'intera libreria** in `5emanager-libreria.5elib` (schede + contenuti custom, merge per id; su desktop salva via Tauri `save_text_file`)
+8. ✅ Ordinamento schede in Home per ultima modifica / nome / livello (persistito `dnd5e.homeSort.v1`, `homeSort.ts` + test)
+9. ✅ Scheda **preferita** (pin) in cima in Home (`pinned` nello store, `togglePin`, bordo accent2 + badge pin)
+10. ✅ Duplica scheda anche da Home con scelta del nome (`duplicateSheet(id, name?)`, non cambia la scheda attiva) — test `store-pin-dup.test.tsx`
 
 ### Lotto 2 — Incantesimi (11–20)
 11. [ ] **Bonus attacco incantesimo** e **CD TS incantesimo** (8 + prof + mod) in Panoramica

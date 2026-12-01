@@ -4,6 +4,7 @@ import { PREGEN_DATA } from '@dnd5e/data-srd';
 import { useStore, isCampaignSheetId, campaignSheetId } from './store.js';
 import { useNet, loadAuthServer, passkeySupported, type AuthState } from './netStore.js';
 import { defaultWsUrl, toWsUrl, httpUrlFromWs } from './net.js';
+import { loadHomeSort, saveHomeSort, sortSheets, type HomeSort } from './homeSort.js';
 import AppearanceCard from './AppearanceCard.js';
 import ReminderCard from './ReminderCard.js';
 import { parseDdbJson } from './ddbImport.js';
@@ -14,12 +15,14 @@ import Icon from './icons.js';
  * nuova scheda e accesso rapido al multiplayer ("Connetti online").
  */
 export default function HomeTab({ onCreate, onOnline, onOpenSheet, onAccount }: { onCreate: () => void; onOnline: () => void; onOpenSheet: (id: string) => void; onAccount: () => void }) {
-  const { sheets, char, campaignMeta, reg, t, tf, importSheets, createSheet } = useStore();
+  const { sheets, char, campaignMeta, reg, t, tf, importSheets, createSheet, pinned, togglePin, duplicateSheet } = useStore();
   const ddbFileRef = useRef<HTMLInputElement>(null);
   const { auth, registration, act, conn, url, setUrl, servers, doLoginToken, savedSession } = useNet();
 
   const local = sheets.filter((s) => !isCampaignSheetId(s.id));
   const campaigns = sheets.filter((s) => isCampaignSheetId(s.id));
+  const [sortMode, setSortMode] = useState<HomeSort>(loadHomeSort);
+  const localSorted = sortSheets(local, sortMode, pinned);
   // già dentro una campagna: il pulsante "Connetti online" non serve
   const connected = conn.phase === 'online' || conn.phase === 'reconnecting';
 
@@ -53,29 +56,59 @@ export default function HomeTab({ onCreate, onOnline, onOpenSheet, onAccount }: 
     if (msgs.length) alert(tf('home.ddbWarn', 'Importato "{name}" con avvisi:\n{m}', { name: res.character.name, m: msgs.join('\n') }));
   };
 
-  const Card = ({ c, campaign }: { c: Character; campaign?: boolean }) => (
-    <button
-      key={c.id}
-      className="card sheet-card"
-      onClick={() => onOpenSheet(c.id)}
-      title={campaign ? labelOf(c) : t('home.openSheet', 'Apri questa scheda')}
-      style={{ textAlign: 'left', cursor: 'pointer', borderColor: c.id === char?.id ? 'var(--accent)' : undefined }}
-    >
-      <span className="row" style={{ alignItems: 'flex-start' }}>
-        {c.portrait
-          ? <img className="portrait" style={{ width: 56, height: 56 }} src={c.portrait} alt={c.name} />
-          : <span className="portrait-ph" style={{ width: 56, height: 56 }}><Icon name="user" size={26} /></span>}
-        <span style={{ flex: 1 }}>
-          <b style={{ fontSize: 15 }}>{c.name}</b>
-          {campaign && <div className="muted" style={{ fontSize: 11 }}>{labelOf(c)}</div>}
-          <div className="muted" style={{ fontSize: 12 }}>
-            {reg.races.get(c.raceId)?.name ?? c.raceId} · {clsOf(c)} · {t('home.liv', 'liv')} {totalLevel(c)}
-          </div>
+  const Card = ({ c, campaign }: { c: Character; campaign?: boolean }) => {
+    const isPinned = pinned.includes(c.id);
+    return (
+      <div
+        key={c.id}
+        className="card sheet-card"
+        role="button"
+        tabIndex={0}
+        onClick={() => onOpenSheet(c.id)}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenSheet(c.id); } }}
+        title={campaign ? labelOf(c) : t('home.openSheet', 'Apri questa scheda')}
+        style={{ textAlign: 'left', cursor: 'pointer', borderColor: c.id === char?.id ? 'var(--accent)' : isPinned ? 'var(--accent2)' : undefined }}
+      >
+        <span className="row" style={{ alignItems: 'flex-start' }}>
+          {c.portrait
+            ? <img className="portrait" style={{ width: 56, height: 56 }} src={c.portrait} alt={c.name} />
+            : <span className="portrait-ph" style={{ width: 56, height: 56 }}><Icon name="user" size={26} /></span>}
+          <span style={{ flex: 1 }}>
+            <b style={{ fontSize: 15 }}>{c.name}</b>
+            {campaign && <div className="muted" style={{ fontSize: 11 }}>{labelOf(c)}</div>}
+            <div className="muted" style={{ fontSize: 12 }}>
+              {reg.races.get(c.raceId)?.name ?? c.raceId} · {clsOf(c)} · {t('home.liv', 'liv')} {totalLevel(c)}
+            </div>
+          </span>
+          {isPinned && <span className="tag custom" title={t('home.pinTitle', 'Metti questa scheda in cima (preferita)')}><Icon name="pin" size={11} /></span>}
+          {c.id === char?.id && <span className="tag custom"><Icon name="check" size={11} /> {t('home.active', 'attiva')}</span>}
         </span>
-        {c.id === char?.id && <span className="tag custom"><Icon name="check" size={11} /> {t('home.active', 'attiva')}</span>}
-      </span>
-    </button>
-  );
+        {!campaign && (
+          <span className="row" style={{ marginTop: 6, gap: 6 }}>
+            <button
+              className={isPinned ? 'primary' : ''}
+              aria-label={isPinned ? t('home.unpinTitle', 'Rimuovi dalle preferite') : t('home.pinTitle', 'Metti questa scheda in cima (preferita)')}
+              title={isPinned ? t('home.unpinTitle', 'Rimuovi dalle preferite') : t('home.pinTitle', 'Metti questa scheda in cima (preferita)')}
+              onClick={(e) => { e.stopPropagation(); togglePin(c.id); }}
+            >
+              <Icon name="pin" size={13} /> {isPinned ? t('home.unpinShort', 'Rimuovi') : t('home.pinShort', 'Preferita')}
+            </button>
+            <button
+              aria-label={t('home.dupTitle', 'Crea una copia di questa scheda senza aprirla (scegli il nome)')}
+              title={t('home.dupTitle', 'Crea una copia di questa scheda senza aprirla (scegli il nome)')}
+              onClick={(e) => {
+                e.stopPropagation();
+                const name = window.prompt(tf('home.dupPrompt', 'Nome della copia di "{name}"?', { name: c.name }), `${c.name} ${t('home.dupCopy', '(copia)')}`);
+                if (name !== null) duplicateSheet(c.id, name);
+              }}
+            >
+              <Icon name="copy" size={13} /> {t('home.dup', 'Duplica')}
+            </button>
+          </span>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="grid" style={{ maxWidth: 860 }}>
@@ -126,8 +159,20 @@ export default function HomeTab({ onCreate, onOnline, onOpenSheet, onAccount }: 
       {local.length > 0 && (
         <>
           <h3 className="home-h"><Icon name="book" size={15} /> {t('home.localSheets', 'Schede locali')}</h3>
+          <div className="row" style={{ margin: '-4px 0 8px' }}>
+            <label className="muted" style={{ margin: 0 }} htmlFor="home-sort">{t('home.sortLabel', 'Ordina:')}</label>
+            <select
+              id="home-sort"
+              value={sortMode}
+              onChange={(e) => { const m = e.target.value as HomeSort; setSortMode(m); saveHomeSort(m); }}
+            >
+              <option value="updated">{t('home.sortUpdated', 'ultime modificate')}</option>
+              <option value="name">{t('home.sortName', 'nome (A-Z)')}</option>
+              <option value="level">{t('home.sortLevel', 'livello (alto-basso)')}</option>
+            </select>
+          </div>
           <div className="cols3 grid">
-            {local.map((c) => <Card key={c.id} c={c} />)}
+            {localSorted.map((c) => <Card key={c.id} c={c} />)}
           </div>
         </>
       )}

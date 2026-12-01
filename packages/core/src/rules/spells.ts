@@ -310,6 +310,7 @@ export function longRest(char: Character, reg: Registry): Character {
     ...char,
     spellSlots: slots,
     hp: { current: maxHp(char, reg), temp: 0 },
+    deathSaves: { successes: 0, failures: 0 }, // il riposo lungo stabilizza
     concentrationSpellId: undefined,
     updatedAt: new Date().toISOString(),
   };

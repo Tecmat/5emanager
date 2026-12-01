@@ -20,8 +20,10 @@ import {
   passivePerception,
   proficiencyBonus,
   recordDeathSave,
+  resetDeathSaves,
   savingThrowBonus,
   setExhaustion,
+  stabilize,
   shortRest,
   skillBonus,
   spellcastingInfoAll,
@@ -251,14 +253,14 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
     const content = JSON.stringify(data, null, 2);
     if (detectPlatform() === 'desktop') {
       const { invoke } = await import('@tauri-apps/api/core');
-      const p = await invoke('save_text_file', { name: '5emanager-libreria.json', content });
+      const p = await invoke('save_text_file', { name: '5emanager-libreria.5elib', content });
       alert(tf('ov.savedTo', 'Salvato in {p}', { p: String(p) }));
       return;
     }
     const blob = new Blob([content], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = '5emanager-libreria.json';
+    a.download = '5emanager-libreria.5elib';
     a.click();
   };
 
@@ -386,6 +388,12 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
               {[0, 1, 2].map((i) => (
                 <button key={'f' + i} className="danger" style={{ opacity: i < (char.deathSaves?.failures ?? 0) ? 1 : 0.45 }} onClick={() => setChar(recordDeathSave(char, false))} title={t('ov.deathFail', 'Fallimento')}><Icon name="x" size={14} /></button>
               ))}
+              <button onClick={() => setChar(stabilize(char))} title={t('ov.stabilizeTitle', 'Azzera i tiri della morte; il PG resta a 0 PF e incosciente')}>
+                <Icon name="heart" size={14} /> {t('ov.stabilize', 'Stabilizza')}
+              </button>
+              <button onClick={() => setChar(resetDeathSaves(char))} title={t('ov.resetDSTitle', 'Azzera successi e fallimenti dei tiri della morte')}>
+                <Icon name="refresh" size={13} /> {t('ov.resetDS', 'Reset')}
+              </button>
               {isDead(char) ? <span className="error">{<Icon name="skull" size={14} />}{t('ov.dead', '💀 morto')}</span> : <span className="muted">{t('ov.deathHint', '3 ✓ = risveglio a 1 PF · 3 ✗ = morto')}</span>}
             </div>
           )}
@@ -576,7 +584,7 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
           <div className="row" style={{ marginTop: 8 }}>
             <button onClick={exportLibrary} title={t('ov.exportLibTitle', 'Tutte le schede + i contenuti custom in un file')}>{<Icon name="bag" size={14} />}{tf('ov.exportLib', '📦 Esporta libreria ({n} schede)', { n: sheets.length })}</button>
             <label style={{ margin: 0, width: 'auto' }} className="row">
-              <input type="file" accept="application/json" onChange={importLibrary} style={{ width: 'auto' }} /> {t('ov.importLib', 'Importa libreria')}
+              <input type="file" accept=".5elib,.json,application/json" onChange={importLibrary} style={{ width: 'auto' }} /> {t('ov.importLib', 'Importa libreria')}
             </label>
           </div>
           <div className="row" style={{ marginTop: 8, flexWrap: 'wrap' }}>

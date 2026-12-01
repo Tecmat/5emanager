@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import {
-  ArrowLeft, Backpack, Bell, BookOpen, Camera, Check, Clock, Cloud, Coins, Dices, DoorOpen, Download,
+  ArrowLeft, Backpack, Bell, BookOpen, Camera, Check, Clock, Cloud, Coins, Copy, Dices, DoorOpen, Download,
   Eye, FlaskConical, Globe, Hand, Heart, Home, Key, Lock, Mail, Map as MapIcon, MapPin, Monitor, Moon,
   Pencil, Play, Plus, QrCode, Radar, RefreshCw, Ruler, Save, ScrollText, Search, Send, Settings,
   Shield, Signal, Skull, Sparkles, Star, Sun, Swords, TriangleAlert, Undo2, User, Users, Volume2,
@@ -63,7 +63,8 @@ export type IconName =
   | 'gear'
   | 'volume'
   | 'mute'
-  | 'ruler';
+  | 'ruler'
+  | 'copy';
 
 const PATHS: Record<IconName, ReactElement> = {
   home: (
@@ -430,6 +431,12 @@ const PATHS: Record<IconName, ReactElement> = {
       <path d="m14 7 1.8 1.8" />
     </>
   ),
+  copy: (
+    <>
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </>
+  ),
 };
 
 /** set di icone open source Lucide (licenza ISC — vedi README, sezione Licenze) */
@@ -505,7 +512,7 @@ const LUCIDE: Record<IconName, LucideIcon> = {
   shield: Shield, skull: Skull, clock: Clock, star: Star, warn: TriangleAlert, sparkles: Sparkles,
   cloud: Cloud, mail: Mail, send: Send, download: Download, coins: Coins, hand: Hand, pin: MapPin,
   heart: Heart, scroll: ScrollText,
-  camera: Camera, gear: Settings, volume: Volume2, mute: VolumeX, ruler: Ruler,
+  camera: Camera, gear: Settings, volume: Volume2, mute: VolumeX, ruler: Ruler, copy: Copy,
 };
 
 

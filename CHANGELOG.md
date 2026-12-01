@@ -16,6 +16,9 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 - **Barra PF colorata** (verde→giallo→rosso, `HpBar`) sotto i PF nel DM screen, tabella combattimento, striscia party e Panoramica; helper `hpColor`/`hpRatio` testati.
 - **Filtro dello storico tiri** nel log di combattimento: chip tutti/attacchi/danni/initiative.
 - **Build Android ottimizzata per il pre-launch report di Play**: AGP 9.0.1 + Gradle 9.1, R8 full mode (`android.enableR8.fullMode=true`), resource shrinking ottimizzato (`android.r8.optimizedResourceShrinking=true`), `proguard-android-optimize.txt` nel modulo app (repackaging delle classi + `mapping.txt` nell'AAB) e opt-out `android.r8.proguardAndroidTxt.disallowed=false` per i moduli Capacitor 7; nuovo job `android` in CI esegue `assembleDebug bundleRelease` a ogni push di main, così la toolchain si valida prima di ogni release.
+- **Home più ordinata**: ordinamento delle schede locali per ultima modifica / nome / livello (persistito in `dnd5e.homeSort.v1`), **pin "preferita"** (scheda in cima con bordo e badge), **Duplica** direttamente dalla card con scelta del nome (`duplicateSheet` nello store: nuovo id, non cambia la scheda attiva); le card sono ora accessibili da tastiera (role=button + Invio/Spazio).
+- **Tiri della morte completi**: oltre a successi/fallimenti con click, i bottoni **Stabilizza** (azzera i tiri della morte, resta a 0 PF e incosciente) e **Reset**; il **riposo lungo ora stabilizza** il PG. Test in `packages/core/test/death-saves.test.ts`.
+- **Export libreria come `.5elib`**: stesso formato di prima, ma il file si chiama `5emanager-libreria.5elib` (anche su desktop via Tauri).
 
 ### Corretto
 - **Mappa tattica che si muoveva col mouse**: il pan dello sfondo ora parte solo sulla vista zoomata e solo dopo aver trascinato oltre una soglia di 6 px (i click non spostano più nulla); il trascinamento di un token non attiva più il pan (stopPropagation). Hint aggiornato.
