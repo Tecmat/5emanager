@@ -128,10 +128,23 @@ try {
   console.log(`Edit creato: ${editId}`);
 
   // upload media: host /upload/ + uploadType=media, body = AAB raw
-  const uploaded = await api(token, 'POST', `edits/${editId}/bundles?uploadType=media`, bytes, true, UPLOAD_API);
-  const versionCode = uploaded.versionCode;
-  if (!versionCode) throw new Error('upload bundle OK ma versionCode mancante nella risposta');
-  console.log(`Bundle caricato: versionCode=${versionCode}`);
+  // versionCode = X*10000+Y*100+Z dalla versione del tag (usato anche nel percorso idempotente sotto)
+  const refV = (process.env.GITHUB_REF_NAME || '').replace(/^v/, '');
+  const [vX, vY, vZ] = refV.split('.').map((n) => Number(n) || 0);
+  let versionCode = vX * 10000 + vY * 100 + vZ || null;
+  try {
+    const uploaded = await api(token, 'POST', `edits/${editId}/bundles?uploadType=media`, bytes, true, UPLOAD_API);
+    versionCode = uploaded.versionCode;
+    if (!versionCode) throw new Error('upload bundle OK ma versionCode mancante nella risposta');
+    console.log(`Bundle caricato: versionCode=${versionCode}`);
+  } catch (e) {
+    // re-tag della stessa versione: il versionCode risulta gia' usato -> riuso quello e continuo con la traccia
+    if (e instanceof Error && e.message.includes('already been used') && versionCode) {
+      console.log(`versionCode ${versionCode} gia' caricato in precedenza: salto l'upload e aggiorno la traccia (idempotente)`);
+    } else {
+      throw e;
+    }
+  }
 
   try {
     await api(token, 'PUT', `edits/${editId}/tracks/${encodeURIComponent(track)}`, {

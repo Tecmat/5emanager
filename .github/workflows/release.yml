@@ -139,8 +139,12 @@ jobs:
             echo "APPLE_SIGNING_IDENTITY non configurato: salto firma macOS"
           fi
           zip -rq "$GITHUB_WORKSPACE/5e.Manager-macos-arm64.zip" "5e Manager.app"
+      # identité di firma esportata solo se il secret esiste (vuoto = Tauri tenta codesign con "" e fallisce)
+      - shell: bash
         env:
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID_SECRET: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [ -n "$APPLE_ID_SECRET" ]; then echo "APPLE_SIGNING_IDENTITY=$APPLE_ID_SECRET" >> "$GITHUB_ENV"; else echo "APPLE_SIGNING_IDENTITY non impostata: build non firmata"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-macos
