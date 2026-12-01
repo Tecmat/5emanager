@@ -101,7 +101,14 @@ jobs:
             gpg-connect-agent killagent /bye >/dev/null 2>&1 || true
           fi
           # Self-test finale: firma di prova senza passphrase (stesso percorso di GPGME)
-          sign_ok || { echo "::error::la chiave non firma senza passphrase dopo il tentativo di strip"; exit 1; }
+          if ! sign_ok; then
+            if [ -z "$FLATPAK_GPG_PASSPHRASE" ]; then
+              echo "::error::la chiave importata ($FPR) e' protetta da passphrase ma FLATPAK_GPG_PASSPHRASE e' vuoto: sostituisci FLATPAK_GPG_PRIVATE_KEY con la NUOVA chiave esportata senza passphrase, oppure imposta la passphrase corretta."
+            else
+              echo "::error::la chiave $FPR non firma senza passphrase dopo il tentativo di strip: controlla che i secret corrispondano alla stessa chiave"
+            fi
+            exit 1
+          fi
           flatpak build-update-repo --gpg-sign="$FPR" flatpak-repo
           gpg --batch --export "$FPR" > flatpak-repo/5emanager.gpg
           echo "Repo OSTree firmato (commit + summary) con $FPR; chiave pubblica in flatpak-repo/5emanager.gpg"
