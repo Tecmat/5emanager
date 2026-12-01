@@ -14,6 +14,21 @@ export const NEWS_SEEN_KEY = 'dnd5e.newsSeen.v1';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: '0.2.11',
+    it: [
+      'Mappa tattica: righello di misura (celle e piedi con un clic), fog of war per il master (copri/scopri aree, pulisci) e luce dei token con cerchi sulla mappa; il pan parte ora solo zoomati e dopo 6 px di trascinamento, i token non spostano più la mappa.',
+      'Campagna: diario tipizzato con filtri, promemoria del master per giocatore con notifica alla scadenza, log eventi con timestamp, pin dei messaggi in chat ed export di diario/chat in Markdown.',
+      'Scheda: macro dadi nominate (clic = tira), esporta in Markdown/JSON, "Duplica scheda", scala interfaccia 85–125%, barra PF colorata e filtro dei tiri nel log di combattimento.',
+      'Fix: "Clona" delle schede pregen ora crea e apre davvero la scheda.',
+    ],
+    en: [
+      'Tactical map: measure ruler (cells and feet on click), master fog of war (cover/reveal areas, clear) and token lights with circles on the map; panning now only when zoomed and after 6 px of drag, tokens no longer move the map.',
+      'Campaign: typed journal with filters, master per-player reminders with expiry notification, timestamped event log, chat message pinning and Markdown export of journal/chat.',
+      'Sheet: named dice macros (click = roll), Markdown/JSON export, "Duplicate sheet", 85–125% UI scale, colored HP bar and roll filter in the combat log.',
+      'Fix: "Clone" on pregen sheets now really creates and opens the sheet.',
+    ],
+  },
+  {
     version: '0.2.10',
     it: [
       'Flatpak ora è l\'app desktop nativa (come l\'AppImage): finestra propria, niente browser — multiplayer P2P LAN integrato o server remoto configurabile in Campagna.',

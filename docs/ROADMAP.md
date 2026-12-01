@@ -59,19 +59,20 @@ Prossimo blocco di lavoro, in ordine di valore/costo. Ogni voce indica dove si i
 - ✅ **Fix tema condiviso su Docker** (v0.2.10): impostazioni UI per-account (`dnd5e.ui.v1::<username>`) sulla webapp server con login + tema applicato anche a login/admin/setup/invite via `theme.js` (route pubblica `/theme.js`, palette sync testate)
 - ✅ **Icone rework** (v0.2.10): tile candy con gradiente del tema e glifo centrato (`.candy-icon`), 20 icone nuove, emoji principali dell'UI convertite in icone
 - ✅ **Flatpak app nativa (Tauri)** (v0.2.10): il manifest compila il binario desktop (`cargo build --release`, ext rust-stable, dev WebKitGTK via apt) — niente più browser su 127.0.0.1; come l'AppImage
-- ✅ **Diario tipizzato** (Unreleased): tipi di voce (sessione/combattimento/nota/ricompensa/level-up/altro) con badge, selettore e filtro; voci automatiche con kind corretto
-- ✅ **Campagna: promemoria master per giocatore** (Unreleased): set/sospendi/riattiva/elimina dal master, banner + notifica al giocatore alla scadenza, dismiss "Ho visto"
-- ✅ **Log eventi campagna con timestamp + export Markdown** (Unreleased): `campaign.events` (cap 300) + pulsante "Esporta diario (Markdown)" con note/eventi/chat/log/statistiche
-- ✅ **Condizioni con durata in round scelta dall'UI** (Unreleased): input round nel selettore condizioni (prima hardcoded 2)
-- ✅ **Fix pan mappa col mouse** (Unreleased): pan solo zoomato + soglia 6px; token stopPropagation — la mappa non segue più il mouse sui click
-- ✅ **Righello di misura sulla mappa** (Unreleased): modalità "Misura", distanza in celle/ft (Chebyshev × 5 ft) con `measureCells` in core + test
-- ✅ **Fog of war + luci token** (Unreleased): master copre/scopre rettangoli di celle (`setFogRect`/`clearFog`), joueurs vedono celle nere; luce per token dal DM screen (`setLight`) con cerchi sulla mappa; sync WS/P2P + eventi
-- ✅ **Pin messaggi chat** (Unreleased): master fija/sfissa in cima (`pinChat`, `campaign.pinned`)
-- ✅ **Macro dadi nominate** (Unreleased): salva {nome,expr} (max 30, validata), click = tira subito; migra il vecchio formato string[]
-- ✅ **Esporta scheda Markdown + JSON singola + Duplica scheda** (Unreleased): `sheetToMarkdown` (testato), export `.json` reimportabile, `duplicateCharacter` (nuovo id, copia profonda)
-- ✅ **Scala UI 85–125%** (Unreleased): slider in Aspetto, `uiScale` in uiSettings, zoom CSS su :root, clamp in load
-- ✅ **Barra PF colorata** (Unreleased): HpBar in DM screen/combat/party/Overview, `hpColor` testato
-- ✅ **Filtro storico tiri** (Unreleased): chip tutti/attacchi/danni/initiative in CombatLog
+- ✅ **Diario tipizzato** (v0.2.11): tipi di voce (sessione/combattimento/nota/ricompensa/level-up/altro) con badge, selettore e filtro; voci automatiche con kind corretto
+- ✅ **Campagna: promemoria master per giocatore** (v0.2.11): set/sospendi/riattiva/elimina dal master, banner + notifica al giocatore alla scadenza, dismiss "Ho visto"
+- ✅ **Log eventi campagna con timestamp + export Markdown** (v0.2.11): `campaign.events` (cap 300) + pulsante "Esporta diario (Markdown)" con note/eventi/chat/log/statistiche
+- ✅ **Condizioni con durata in round scelta dall'UI** (v0.2.11): input round nel selettore condizioni (prima hardcoded 2)
+- ✅ **Fix pan mappa col mouse** (v0.2.11): pan solo zoomato + soglia 6px; token stopPropagation — la mappa non segue più il mouse sui click
+- ✅ **Fix "Clona" schede pregen** (v0.2.11): createSheet+selectSheet nello stesso click sovrascrivevano lo stato (closure stantia) — ora `persist` con updater funzionali su `dataRef`; test di regressione `pregen-clone.test.tsx`
+- ✅ **Righello di misura sulla mappa** (v0.2.11): modalità "Misura", distanza in celle/ft (Chebyshev × 5 ft) con `measureCells` in core + test
+- ✅ **Fog of war + luci token** (v0.2.11): master copre/scopre rettangoli di celle (`setFogRect`/`clearFog`), joueurs vedono celle nere; luce per token dal DM screen (`setLight`) con cerchi sulla mappa; sync WS/P2P + eventi
+- ✅ **Pin messaggi chat** (v0.2.11): master fija/sfissa in cima (`pinChat`, `campaign.pinned`)
+- ✅ **Macro dadi nominate** (v0.2.11): salva {nome,expr} (max 30, validata), click = tira subito; migra il vecchio formato string[]
+- ✅ **Esporta scheda Markdown + JSON singola + Duplica scheda** (v0.2.11): `sheetToMarkdown` (testato), export `.json` reimportabile, `duplicateCharacter` (nuovo id, copia profonda)
+- ✅ **Scala UI 85–125%** (v0.2.11): slider in Aspetto, `uiScale` in uiSettings, zoom CSS su :root, clamp in load
+- ✅ **Barra PF colorata** (v0.2.11): HpBar in DM screen/combat/party/Overview, `hpColor` testato
+- ✅ **Filtro storico tiri** (v0.2.11): chip tutti/attacchi/danni/initiative in CombatLog
 - ✅ **Versionamento delle schede** (v0.2.0): snapshot persistenti per scheda (auto max 1/ora, manuali con etichetta, automatico prima del level-up) + ripristino/elimina — `versions.ts`, `VersionsCard.tsx`, hook in `store.tsx`
 - ✅ **E2E multiplayer** (v0.2.0): server di gioco in CI (porta 3999) + host via UI e player via WS: join, scheda, XP del master — `e2e/multiplayer.spec.ts`, `playwright.config.ts`
 - ✅ **Audit dati SRD in CI** (v0.2.0): validazione completa + conteggi (12 classi, ≥3 archetipi/classe, ≥100 incantesimi) — `packages/data-srd/test/audit.test.ts`

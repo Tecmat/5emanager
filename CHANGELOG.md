@@ -4,6 +4,8 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.11] — 2026-12-01
+
 ### Aggiunto
 - **Fog of war sulla mappa tattica** (solo master): modalità "Copri"/"Scopri" — trascina un rettangolo di celle per coprire/scoprire, "Pulisci nebbia" per azzerare. I giocatori vedono le celle coperte nere (token nascosti), il master vede un overlay semitrasparente. Stato in `combat.map.fog`, sincronizzato via WS/P2P, azioni `setFogRect`/`clearFog` + eventi.
 - **Luce/visione dei token**: input "Luce" (celle) per ogni PG nel DM screen → cerchi tratteggiati sulla mappa; azione `setLight` (0 = spento, clamp 1–20).
