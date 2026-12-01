@@ -17,6 +17,8 @@ export default function DiceRoller() {
 
   const [rolling, setRolling] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
+  /** ultimo risultato annunciato agli screen reader (aria-live) */
+  const [announce, setAnnounce] = useState('');
   const [soundOn, setSoundOn] = useState(() => {
     try { return localStorage.getItem(SOUND_KEY) === '1'; } catch { return false; }
   });
@@ -63,9 +65,12 @@ export default function DiceRoller() {
   const commit = (r: DiceRollResult | null) => {
     if (!r) {
       setHistory((h) => [{ expr, rolls: [], dropped: [], mod: 0, total: 0, mode }]);
+      setAnnounce(tf('dr.announceInvalid', 'Tiro non valido: {expr}', { expr }));
       return;
     }
     setHistory((h) => [r, ...h].slice(0, 8));
+    const rollsTxt = r.rolls.length ? ` [${r.rolls.join(', ')}]` : '';
+    setAnnounce(tf('dr.announce', 'Tiro {expr}: risultato {total}{rolls}', { expr: r.expr, total: String(r.total), rolls: rollsTxt }));
   };
 
   const rollWith = (e: string) => {
@@ -143,6 +148,7 @@ export default function DiceRoller() {
       {rolling && preview !== null && (
         <div className="dice-preview" aria-hidden="true">{preview}</div>
       )}
+      <div className="sr-only" aria-live="polite" role="status">{announce}</div>
       <div style={{ marginTop: 8 }}>
         {history.map((r, i) => {
           const isD20 = /(^|[^a-z])d20($|[^0-9])/i.test(r.expr);

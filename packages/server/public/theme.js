@@ -27,7 +27,11 @@
     forest: accentOnly({ accent: '#4caf7d', accent2: '#d8a03f' }, { accent: '#2e7d4f', accent2: '#9a7a0c' }),
     blood: accentOnly({ accent: '#d05a5a', accent2: '#8a6fd8' }, { accent: '#a82f2f', accent2: '#5f43d6' }),
     ocean: accentOnly({ accent: '#4f9dd8', accent2: '#d8a03f' }, { accent: '#2273b8', accent2: '#9a7a0c' }),
-    mono: accentOnly({ accent: '#b8b8c0', accent2: '#8a6fd8' }, { accent: '#55555e', accent2: '#5f43d6' })
+    mono: accentOnly({ accent: '#b8b8c0', accent2: '#8a6fd8' }, { accent: '#55555e', accent2: '#5f43d6' }),
+    highcontrast: {
+      dark: { bg: '#000000', panel: '#0d0d0d', panel2: '#181818', border: '#ffffff', text: '#ffffff', muted: '#e6e6e6', accent: '#ffd60a', accent2: '#00e5ff' },
+      light: { bg: '#ffffff', panel: '#ffffff', panel2: '#f0f0f0', border: '#000000', text: '#000000', muted: '#333333', accent: '#0047ab', accent2: '#6a00b8' }
+    }
   };
 
   var HEX_RE = /^#[0-9a-f]{6}$/i;

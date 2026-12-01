@@ -50,6 +50,7 @@ import { sheetToMarkdown } from './sheetMd.js';
 import HpBar from './HpBar.js';
 import { detectPlatform } from './update.js';
 import Icon from './icons.js';
+import MechTip from './MechTip.js';
 
 import type { JournalKind } from '@dnd5e/core';
 import type { IconName } from './icons.js';
@@ -360,10 +361,10 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
                 PF <input type="number" value={char.hp.current} onChange={(e) => setChar({ ...char, hp: { ...char.hp, current: Math.max(0, Number(e.target.value)) }, updatedAt: new Date().toISOString() })} style={{ width: 56 }} />/{hpMax}
               </span>
             ) : (
-              <span className="tag">{tf('ov.hp', 'PF {cur}/{max}{temp}', { cur: char.hp.current, max: hpMax, temp: char.hp.temp > 0 ? ` (+${char.hp.temp} temp)` : '' })}</span>
+              <span className="tag">{tf('ov.hp', 'PF {cur}/{max}{temp}', { cur: char.hp.current, max: hpMax, temp: char.hp.temp > 0 ? ` (+${char.hp.temp} temp)` : '' })} <MechTip k="hp" /></span>
             )}
-            <span className="tag">{tf('ov.ac', 'CA {ac}', { ac })}</span>
-            <span className="tag">{tf('ov.initiative', 'Iniziativa {v}', { v: fmt(initiativeBonus(char)) })}</span>
+            <span className="tag">{tf('ov.ac', 'CA {ac}', { ac })} <MechTip k="ca" /></span>
+            <span className="tag">{tf('ov.initiative', 'Iniziativa {v}', { v: fmt(initiativeBonus(char)) })} <MechTip k="init" /></span>
             <span className="tag">{tf('ov.passivePerception', 'Percezione passiva {v}', { v: passivePerception(char) })}</span>
             <span className="tag">{tf('ov.profBonus', 'Bonus proficiency {v}', { v: fmt(pb) })}</span>
             <button
@@ -383,7 +384,7 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
             <div className="row" style={{ marginTop: 6 }}>
               {spellcastingInfoAll(char, reg).map((si) => (
                 <span key={si.classId} className="tag" title={tf('ov.spellTagTitle', 'Incantesimi di {cls} (caratteristica {ab})', { cls: reg.classes.get(si.classId)?.name ?? si.classId, ab: si.ability.toUpperCase() })}>
-                  {<Icon name="wand" size={14} />}{tf('ov.spellTag', '🔮 {cls}: attacco {atk} · CD {dc}', { cls: reg.classes.get(si.classId)?.name ?? si.classId, atk: fmt(si.attackBonus), dc: si.saveDC })}
+                  {<Icon name="wand" size={14} />}{tf('ov.spellTag', '🔮 {cls}: attacco {atk} · CD {dc}', { cls: reg.classes.get(si.classId)?.name ?? si.classId, atk: fmt(si.attackBonus), dc: si.saveDC })} <MechTip k="cd" />
                 </span>
               ))}
             </div>

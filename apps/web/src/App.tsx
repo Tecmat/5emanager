@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { totalLevel } from '@dnd5e/core';
+import { rollDice, totalLevel } from '@dnd5e/core';
 import { useStore, isCampaignSheetId , CUSTOM_KEY } from './store.js';
 import { useNet, sha256Hex } from './netStore.js';
 import { hasPendingDeepLink, onDeepLink, queueDeepLink } from './deepLink.js';
@@ -7,6 +7,7 @@ import CreateForm from './CreateForm.js';
 import Onboarding, { ONBOARD_KEY } from './Onboarding.js';
 import SetupPage, { isSetupDone, SETUP_KEY, shouldShowClientSetup } from './SetupPage.js';
 import CommandPalette, { type Command } from './CommandPalette.js';
+import Tour, { TOUR_KEY } from './Tour.js';
 import { maybeAutoBackup } from './backup.js';
 import { loadJSON } from './storage.js';
 import UpdateButton from './UpdateButton.js';
@@ -60,6 +61,21 @@ export default function App() {
   const [online, setOnline] = useState(() => navigator.onLine);
   const [reminderBanner, setReminderBanner] = useState<Reminder | null>(null);
   const [creating, setCreating] = useState(false);
+  /** risultato del tira-dado rapido dalla palette (toast) */
+  const [rollToast, setRollToast] = useState<string | null>(null);
+  const rollToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const quickRoll = (dice: string) => {
+    const r = rollDice(dice, 'none');
+    setRollToast(r ? `${dice} → ${r.total}${r.rolls.length ? ` [${r.rolls.join(', ')}]` : ''}` : `${dice} → ?`);
+    if (rollToastTimer.current) clearTimeout(rollToastTimer.current);
+    rollToastTimer.current = setTimeout(() => setRollToast(null), 4500);
+  };
+  /** tour guidato al primo avvio */
+  const [tourStep, setTourStep] = useState<number | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    try { if (!localStorage.getItem(TOUR_KEY)) setTourStep(0); } catch { /* ignore */ }
+  }, [ready]);
   const [editing, setEditing] = useState(false);
   const [lock, setLock] = useState<LockRec>(loadLock);
   const [unlocked, setUnlocked] = useState(() => !loadLock().enabled);
@@ -241,6 +257,12 @@ export default function App() {
     ] : []),
     ...(char ? [{ id: 'nav-scheda', label: `${t('app.openSheet', 'Scheda')}: ${char.name}`, run: () => setPage('scheda') }] : []),
     { id: 'new', label: `${t('app.new', 'Nuovo')} — ${t('cf.title', 'Nuovo personaggio')}`, run: () => setCreating(true) },
+    ...['1d20', '2d6', '1d12', '1d10', '1d8', '1d6', '1d4', '1d100'].map((d) => ({
+      id: 'roll-' + d,
+      label: `${t('app.roll', 'Tira dado')}: ${d}`,
+      hint: '🎲',
+      run: () => quickRoll(d),
+    })),
     { id: 'theme', label: t('app.theme', 'Cambia tema'), run: () => toggleTheme() },
     { id: 'lang', label: 'IT / EN', hint: t('app.lang', 'Lingua'), run: () => setLang(lang === 'it' ? 'en' : 'it') },
     ...(canUndo ? [{ id: 'undo', label: t('app.undo', 'Annulla'), hint: '⌘Z', run: () => undo() }] : []),
@@ -464,6 +486,29 @@ export default function App() {
         />
       )}
       {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
+      {rollToast && (
+        <div role="status" style={{ position: 'fixed', bottom: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 95, padding: '8px 14px', borderRadius: 10, background: 'var(--panel2)', border: '1px solid var(--accent)', fontSize: 14 }}>
+          🎲 {rollToast}
+        </div>
+      )}
+      {tourStep !== null && (
+        <Tour
+          pages={[...visibleMain.map((p) => p.id as Page), ...(char ? ['scheda' as Page] : [])]}
+          step={tourStep}
+          onNext={() => {
+            const pages: Page[] = [...visibleMain.map((p) => p.id as Page), ...(char ? ['scheda' as Page] : [])];
+            const next = tourStep + 1;
+            if (next >= pages.length) {
+              try { localStorage.setItem(TOUR_KEY, '1'); } catch { /* ignore */ }
+              setTourStep(null);
+            } else {
+              setPage(pages[next]);
+              setTourStep(next);
+            }
+          }}
+          onSkip={() => { try { localStorage.setItem(TOUR_KEY, '1'); } catch { /* ignore */ } setTourStep(null); }}
+        />
+      )}
       {shouldShowClientSetup(setupDone) && (
         <SetupPage onDone={() => {
           try { localStorage.setItem(SETUP_KEY, '1'); } catch { /* quota */ }

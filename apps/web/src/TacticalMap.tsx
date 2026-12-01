@@ -79,6 +79,8 @@ export default function TacticalMap({
   const [penColor, setPenColor] = useState('#e5484d');
   const penRef = useRef<string[]>([]);
   const [pingMode, setPingMode] = useState(false);
+  // navigazione da tastiera: token attivo (Tab cicla, frecce muovono di una cella)
+  const [focusTok, setFocusTok] = useState<string | null>(null);
 
   const gridFt = m.gridFt ?? 5;
   const showGrid = gridFt > 0;
@@ -175,10 +177,34 @@ export default function TacticalMap({
     <div>
       <svg
         ref={svgRef}
+        tabIndex={0}
         viewBox={view ? `${view.x} ${view.y} ${view.w} ${view.h}` : `0 0 ${W} ${H}`}
-        style={{ maxWidth: '100%', height: 'auto', maxHeight: 420, background: 'var(--panel2)', border: '1px solid var(--border)', borderRadius: 8, touchAction: 'none', userSelect: 'none' }}
-        role="img"
-        aria-label={t('cb.mapAria', 'Mappa tattica')}
+        style={{ maxWidth: '100%', height: 'auto', maxHeight: 420, background: 'var(--panel2)', border: '1px solid var(--border)', borderRadius: 8, touchAction: 'none', userSelect: 'none', outline: 'none' }}
+        role="application"
+        aria-label={t('cb.mapAriaKb', 'Mappa tattica: Tab seleziona un token, frecce lo muovono di una cella, +/- zoom')}
+        onKeyDown={(e) => {
+          const ids = combat.combatants.map((cb) => cb.id);
+          if (!ids.length) return;
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            const i = focusTok ? ids.indexOf(focusTok) : -1;
+            const next = e.shiftKey ? (i <= 0 ? ids.length - 1 : i - 1) : (i + 1) % ids.length;
+            setFocusTok(ids[next]);
+            return;
+          }
+          const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+          const d = arrows[e.key];
+          if (!d) return;
+          e.preventDefault();
+          const id = focusTok ?? currentTurnId ?? ids[0];
+          if (!canMove(id)) return;
+          const tk = m.tokens[id];
+          if (!tk) return;
+          const nx = Math.max(0, Math.min(m.cols - 1, tk.x + d[0]));
+          const ny = Math.max(0, Math.min(m.rows - 1, tk.y + d[1]));
+          if (nx !== tk.x || ny !== tk.y) onMove(id, nx, ny);
+          setFocusTok(id);
+        }}
         onPointerDown={(e) => {
           svgRef.current?.setPointerCapture?.(e.pointerId);
           pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -361,6 +387,7 @@ export default function TacticalMap({
               }}
             >
               {isTurn && <circle cx={cx} cy={cy} r={c * 0.48} fill="none" stroke="var(--warn)" strokeWidth={2} strokeDasharray="4 3" />}
+              {focusTok === cb.id && <circle cx={cx} cy={cy} r={c * 0.46} fill="none" stroke="var(--accent2)" strokeWidth={3} />}
               <circle cx={cx} cy={cy} r={c * 0.38} fill={fill} fillOpacity={hpRatio < 1 ? 0.55 : 0.9} stroke="var(--text)" strokeOpacity={0.4} strokeWidth={1} />
               <text x={cx} y={cy + c * 0.14} textAnchor="middle" fontSize={c * 0.42} fontWeight="bold" fill="#fff" pointerEvents="none">
                 {initial(cb.name)}

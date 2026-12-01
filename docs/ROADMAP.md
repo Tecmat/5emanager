@@ -407,16 +407,16 @@ Test: `packages/core/test/map-features.test.ts` (9) + `packages/server/test/mast
 80. [✅] **Ricerca globale** (cmd-K) su schede, incantesimi, oggetti, regole, voci diario
 
 ### Lotto 9 — UX, accessibilità & qualità (81–90)
-81. [ ] Tema **alto contrasto** WCAG AAA
-82. [ ] Toggle manuale **riduci animazioni** (oltre a prefers-reduced-motion)
-83. [ ] Dimensione **testo base** regolabile (A−/A+, oltre allo zoom UI 85–125%)
-84. [ ] Navigazione mappa **da tastiera** (tab sui token, frecce per muovere il token attivo)
-85. [ ] Annuncio **aria-live** nel tira-dado ("tiro 1d20+3 = 17")
-86. [ ] Selettore colori con **contrasto calcolato** automatico (testo leggibile su accent)
-87. [ ] Layout **compatto / riempitivo** toggle
-88. [ ] Paletta cmd-K ampliata (vai a…, crea…, tira…)
-89. [ ] **Tour guidato** al primo avvio (onboarding a step)
-90. [ ] Tooltip "?" sulle meccaniche (es. perché CA = 10 + Des + armatura)
+81. [✅] Tema **alto contrasto** WCAG AAA
+82. [✅] Toggle manuale **riduci animazioni** (oltre a prefers-reduced-motion)
+83. [✅] Dimensione **testo base** regolabile (A−/A+, oltre allo zoom UI 85–125%)
+84. [✅] Navigazione mappa **da tastiera** (tab sui token, frecce per muovere il token attivo)
+85. [✅] Annuncio **aria-live** nel tira-dado ("tiro 1d20+3 = 17")
+86. [✅] Selettore colori con **contrasto calcolato** automatico (testo leggibile su accent)
+87. [✅] Layout **compatto / riempitivo** toggle
+88. [✅] Paletta cmd-K ampliata (vai a…, crea…, tira…)
+89. [✅] **Tour guidato** al primo avvio (onboarding a step)
+90. [✅] Tooltip "?" sulle meccaniche (es. perché CA = 10 + Des + armatura)
 
 ### Lotto 10 — Piattaforme, distribuzione & polish (91–100)
 91. [ ] Notifiche **push server** per i promemoria (oltre a quelle locali PWA)

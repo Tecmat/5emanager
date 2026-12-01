@@ -41,6 +41,9 @@ const TAVERN_DARK: ThemeColors = { bg: '#191008', panel: '#251a0f', panel2: '#31
 const PARCHMENT_LIGHT: ThemeColors = { bg: '#efe4c8', panel: '#fbf3dd', panel2: '#f0e3c2', border: '#d3bd90', text: '#3b2f1a', muted: '#7c6b4a', accent: '#9a6b10', accent2: '#b0561d' };
 const ARCANE_DARK: ThemeColors = { bg: '#0e0c1e', panel: '#1b1633', panel2: '#262052', border: '#3d3476', text: '#e9e5fa', muted: '#9d95c8', accent: '#a06cd5', accent2: '#e0b34a' };
 const ARCANE_LIGHT: ThemeColors = { bg: '#eeebfa', panel: '#faf8ff', panel2: '#e7e1f6', border: '#cfc5ea', text: '#2b2450', muted: '#6f679c', accent: '#7d3fc4', accent2: '#9a7a0c' };
+/** alto contrasto WCAG AAA: nero puro + giallo (15:1) / bianco puro + blu scuro (8.6:1) */
+const HC_DARK: ThemeColors = { bg: '#000000', panel: '#0d0d0d', panel2: '#181818', border: '#ffffff', text: '#ffffff', muted: '#e6e6e6', accent: '#ffd60a', accent2: '#00e5ff' };
+const HC_LIGHT: ThemeColors = { bg: '#ffffff', panel: '#ffffff', panel2: '#f0f0f0', border: '#000000', text: '#000000', muted: '#333333', accent: '#0047ab', accent2: '#6a00b8' };
 
 /** palette = tema completo (superfici + accenti); le "solo accento" riusan le superfici classiche */
 function accentOnly(id: string, nameKey: string, nameFb: string, dark: PaletteColors, light: PaletteColors): PalettePreset {
@@ -56,6 +59,7 @@ export const PALETTES: PalettePreset[] = [
   accentOnly('blood', 'ui.pal.blood', 'Sangue', { accent: '#d05a5a', accent2: '#8a6fd8' }, { accent: '#a82f2f', accent2: '#5f43d6' }),
   accentOnly('ocean', 'ui.pal.ocean', 'Oceano', { accent: '#4f9dd8', accent2: '#d8a03f' }, { accent: '#2273b8', accent2: '#9a7a0c' }),
   accentOnly('mono', 'ui.pal.mono', 'Monocromatico', { accent: '#b8b8c0', accent2: '#8a6fd8' }, { accent: '#55555e', accent2: '#5f43d6' }),
+  { id: 'highcontrast', nameKey: 'ui.pal.hc', nameFb: 'Alto contrasto (AAA)', dark: HC_DARK, light: HC_LIGHT },
 ];
 
 export interface UISettings {
@@ -73,6 +77,10 @@ export interface UISettings {
   animations: boolean;
   /** scala dell'interfaccia (zoom CSS su :root): 0.85–1.25, default 1 */
   uiScale: number;
+  /** dimensione del testo base (fattore su tutti i font-size px del CSS): 0.85–1.25, default 1 */
+  textScale: number;
+  /** layout compatto: padding e gap ridotti */
+  compact: boolean;
   /** ordinamento tab principali (id delle pagine) */
   mainTabOrder: string[];
   mainTabHidden: string[];
@@ -115,6 +123,8 @@ export function defaultUISettings(): UISettings {
     iconSet: 'classic',
     animations: true,
     uiScale: 1,
+    textScale: 1,
+    compact: false,
     mainTabOrder: [],
     mainTabHidden: [],
     sheetTabOrder: [],
@@ -150,6 +160,8 @@ export function loadUISettings(): UISettings {
       border: p.border === 'soft' || p.border === 'sharp' || p.border === 'pill' ? p.border : d.border,
       iconSet: p.iconSet === 'classic' || p.iconSet === 'lucide' || p.iconSet === 'rpg' ? p.iconSet : d.iconSet,
       animations: typeof p.animations === 'boolean' ? p.animations : d.animations,
+    textScale: typeof p.textScale === 'number' && Number.isFinite(p.textScale) ? Math.max(0.85, Math.min(1.25, p.textScale)) : d.textScale,
+    compact: typeof p.compact === 'boolean' ? p.compact : d.compact,
       uiScale: typeof p.uiScale === 'number' && Number.isFinite(p.uiScale) ? Math.max(0.85, Math.min(1.25, p.uiScale)) : d.uiScale,
       mainTabOrder: strArr(p.mainTabOrder),
       mainTabHidden: strArr(p.mainTabHidden),
@@ -226,6 +238,11 @@ export function applyUISettings(s: UISettings): void {
   const scale = Math.max(0.85, Math.min(1.25, Number.isFinite(s.uiScale) ? s.uiScale : 1));
   root.style.zoom = String(scale);
   root.dataset.uiScale = String(scale);
+  // dimensione testo base: fattyore --ts applicato da styles.css su ogni font-size
+  const ts = Math.max(0.85, Math.min(1.25, Number.isFinite(s.textScale) ? s.textScale : 1));
+  root.style.setProperty('--ts', String(ts));
+  root.dataset.textScale = String(ts);
+  root.dataset.compact = s.compact ? 'on' : 'off';
   try { localStorage.setItem(uiStorageKey(), JSON.stringify(s)); } catch { /* quota */ }
 }
 

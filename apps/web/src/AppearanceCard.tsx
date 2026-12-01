@@ -12,6 +12,7 @@ import {
   type IconSet,
   type ThemePref,
 } from './uiSettings.js';
+import { contrastRatio, wcagLevel } from './contrast.js';
 
 /**
  * Card "Personalizza interfaccia" (Home): tema chiaro/scuro/auto, palette colori
@@ -100,6 +101,26 @@ export default function AppearanceCard() {
           />
         </div>
         <div>
+          <label>{t('ui.textScale', 'Dimensione testo')}: {Math.round(ui.textScale * 100)}%</label>
+          <div className="row" style={{ gap: 6, alignItems: 'center' }}>
+            <button type="button" onClick={() => updateUISettings({ textScale: Math.max(0.85, +(ui.textScale - 0.05).toFixed(2)) })} aria-label={t('ui.textSmaller', 'Testo più piccolo')}>A−</button>
+            <input
+              type="range" min={0.85} max={1.25} step={0.05} value={ui.textScale}
+              onChange={(e) => updateUISettings({ textScale: Number(e.target.value) })}
+              style={{ flex: 1 }}
+              aria-label={t('ui.textScale', 'Dimensione testo')}
+            />
+            <button type="button" onClick={() => updateUISettings({ textScale: Math.min(1.25, +(ui.textScale + 0.05).toFixed(2)) })} aria-label={t('ui.textBigger', 'Testo più grande')}>A+</button>
+          </div>
+        </div>
+        <div>
+          <label>{t('ui.compact', 'Layout compatto')}</label>
+          <div className="segmented">
+            <button type="button" className={!ui.compact ? 'seg active' : 'seg'} onClick={() => updateUISettings({ compact: false })}>{t('ui.compactOff', 'Normale')}</button>
+            <button type="button" className={ui.compact ? 'seg active' : 'seg'} onClick={() => updateUISettings({ compact: true })}>{t('ui.compactOn', 'Compatto')}</button>
+          </div>
+        </div>
+        <div>
           <label>{t('ui.border', 'Stile bordi')}</label>
           <select value={ui.border} onChange={(e) => updateUISettings({ border: e.target.value as BorderStyle })}>
             <option value="soft">{t('ui.borderSoft', 'Morbido (arrotondato)')}</option>
@@ -137,6 +158,23 @@ export default function AppearanceCard() {
           <input type="color" value={ui.accent} onChange={(e) => updateUISettings({ paletteId: 'custom', accent: e.target.value })} style={{ width: 40, height: 28, padding: 0 }} aria-label={t('ui.accent', 'Colore principale')} />
           <input type="color" value={ui.accent2} onChange={(e) => updateUISettings({ paletteId: 'custom', accent2: e.target.value })} style={{ width: 40, height: 28, padding: 0 }} aria-label={t('ui.accent2', 'Colore secondario')} />
           {ui.paletteId === 'custom' && <span className="tag custom">{t('ui.custom', 'personalizzata')}</span>}
+          {ui.paletteId === 'custom' && (() => {
+            const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#14110d';
+            const r1 = contrastRatio(ui.accent, bg);
+            const r2 = contrastRatio(ui.accent2, bg);
+            const w1 = wcagLevel(r1);
+            const w2 = wcagLevel(r2);
+            return (
+              <span className="row" style={{ gap: 6, fontSize: 11 }} title={t('ui.contrastHint', 'Contrasto WCAG del colore rispetto allo sfondo: AAA ≥ 7:1, AA ≥ 4.5:1')}>
+                <span className={w1 === 'fail' ? 'error' : w1 === 'AAA' ? 'ok' : 'warn'} style={{ padding: '0 6px' }}>
+                  {t('ui.contrast', 'contrasto')} {r1.toFixed(1)}:1 {w1}
+                </span>
+                <span className={w2 === 'fail' ? 'error' : w2 === 'AAA' ? 'ok' : 'warn'} style={{ padding: '0 6px' }}>
+                  {r2.toFixed(1)}:1 {w2}
+                </span>
+              </span>
+            );
+          })()}
         </span>
       </div>
       <div className="muted" style={{ marginTop: 4, fontSize: 11 }}>
