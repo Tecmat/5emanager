@@ -74,18 +74,34 @@ jobs:
           printf '%s' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --import
           FPR=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10; exit}')
           if [ -z "$FPR" ]; then echo "::error::nessuna chiave privata importata"; exit 1; fi
-          if [ -n "$FLATPAK_GPG_PASSPHRASE" ]; then
-            # Rimuove la passphrase dalla COPIA in CI della chiave (primaria + subkey):
-            # GPGME (usato da ostree/flatpak build-update-repo) non usa in modo affidabile
-            # il PRESET_PASSPHRASE dell'agente, mentre una chiave senza passphrase firma
-            # subito in batch. --command-fd 0 legge in sequenza: passphrase attuale,
-            # nuova passphrase (vuota), ripetizione (vuota).
-            PW=$(printf '%s' "$FLATPAK_GPG_PASSPHRASE" | tr -d '\r\n')
-            printf '%s\n\n\n' "$PW" | gpg --batch --yes --pinentry-mode loopback --command-fd 0 --change-passphrase "$FPR"
+          # Self-test: se la chiave firma gia' senza passphrase (copia senza protezione) ok,
+          # altrimenti la rimuoviamo noi dalla COPIA in CI (primaria + subkey).
+          # GPGME (usato da ostree/flatpak build-update-repo) non usa in modo affidabile
+          # il PRESET_PASSPHRASE dell'agente, mentre una chiave senza passphrase firma
+          # subito in batch. --command-fd 0 legge in sequenza: passphrase attuale,
+          # nuova passphrase (vuota), ripetizione (vuota).
+          sign_ok() { echo "ci-sign-test" | gpg --batch --yes -u "$FPR" --detach-sign --armor -o /dev/null 2>/dev/null; }
+          strip_pw() { printf '%s\n\n\n' "$1" | gpg --batch --yes --pinentry-mode loopback --command-fd 0 --change-passphrase "$FPR" >/dev/null 2>&1; }
+          if ! sign_ok && [ -n "$FLATPAK_GPG_PASSPHRASE" ]; then
+            # Prova varianti della passphrase (spazi/newline iniziali o finali): con una
+            # passphrase sbagliata gpg esce con errore e NON modifica la chiave.
+            RAW="$FLATPAK_GPG_PASSPHRASE"
+            TRIMNL=$(printf '%s' "$RAW" | tr -d '\r\n')
+            TRIMWS=$(printf '%s' "$RAW" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+            FOUND=""
+            for cand in "$TRIMWS" "$TRIMNL" "$RAW"; do
+              [ -z "$cand" ] && continue
+              gpg-connect-agent killagent /bye >/dev/null 2>&1 || true
+              if strip_pw "$cand"; then FOUND=1; break; fi
+            done
+            if [ -z "$FOUND" ]; then
+              echo "::error::FLATPAK_GPG_PASSPHRASE non corrisponde alla chiave importata (gpg: Bad passphrase). Reinseriscila in Settings > Secrets > Actions senza incollarla in chat, oppure esporta una copia della chiave SENZA passphrase e sostituisci FLATPAK_GPG_PRIVATE_KEY."
+              exit 1
+            fi
             gpg-connect-agent killagent /bye >/dev/null 2>&1 || true
           fi
-          # Self-test: firma di prova senza passphrase (stesso percorso di GPGME)
-          echo "ci-sign-test" | gpg --batch --yes -u "$FPR" --detach-sign --armor -o /dev/null
+          # Self-test finale: firma di prova senza passphrase (stesso percorso di GPGME)
+          sign_ok || { echo "::error::la chiave non firma senza passphrase dopo il tentativo di strip"; exit 1; }
           flatpak build-update-repo --gpg-sign="$FPR" flatpak-repo
           gpg --batch --export "$FPR" > flatpak-repo/5emanager.gpg
           echo "Repo OSTree firmato (commit + summary) con $FPR; chiave pubblica in flatpak-repo/5emanager.gpg"
