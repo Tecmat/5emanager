@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Character } from '@dnd5e/core';
 import { useStore } from './store.js';
 import { deleteVersion, listVersions, type SheetVersion } from './versions.js';
+import { diffJson, type JsonDiff } from './diff.js';
 import Icon from './icons.js';
 
 /**
@@ -13,6 +14,7 @@ export default function VersionsCard() {
   const { char, setChar, snapshotActive, t, tf } = useStore();
   const [versions, setVersions] = useState<SheetVersion[]>([]);
   const [label, setLabel] = useState('');
+  const [diffAt, setDiffAt] = useState<string | null>(null);
   if (!char) return null;
 
   const refresh = () => { void listVersions(char.id).then(setVersions); };
@@ -35,6 +37,10 @@ export default function VersionsCard() {
     void deleteVersion(char.id, v.at).then(refresh);
   };
 
+  const diffs: JsonDiff[] = diffAt
+    ? diffJson(versions.find((v) => v.at === diffAt)?.character ?? {}, char)
+    : [];
+
   return (
     <div className="card">
       <h3>{<Icon name="clock" size={14} />}{t('vc.title', '🕘 Versioni della scheda')}</h3>
@@ -51,11 +57,24 @@ export default function VersionsCard() {
             <span className="muted">· {tf('vc.levelXp', 'liv {l} · {xp} XP', { l: v.character.classLevels?.reduce((s, c) => s + c.level, 0) ?? 1, xp: v.character.xp ?? 0 })}</span>
           </span>
           <span className="row">
+            <button onClick={() => setDiffAt(diffAt === v.at ? null : v.at)} title={t('vc.diffTitle', 'Confronta questa versione con lo stato attuale (campo per campo)')}>{t('vc.diff', 'Diff')}</button>
             <button onClick={() => restore(v)} title={t('vc.restoreTitle', 'Ripristina questa versione')}>{t('vc.restore', 'Ripristina')}</button>
             <button className="danger" onClick={() => remove(v)} title={t('vc.deleteTitle', 'Elimina questa versione')}><Icon name="x" size={12} /></button>
           </span>
         </div>
       ))}
+      {diffAt && (
+        <div className="card" style={{ marginTop: 8, fontSize: 12 }}>
+          <b>{t('vc.diffHead', 'Differenze: versione selezionata → stato attuale')}</b>
+          {diffs.length === 0 && <div className="muted">{t('vc.diffNone', 'Nessuna differenza.')}</div>}
+          {diffs.slice(0, 60).map((d, i) => (
+            <div key={i} style={{ marginTop: 2 }}>
+              <code>{d.path}</code>: <span className="error">{d.from}</span> → <span className="ok">{d.to}</span>
+            </div>
+          ))}
+          {diffs.length > 60 && <div className="muted">… {tf('vc.diffMore', 'e altre {n} modifiche', { n: diffs.length - 60 })}</div>}
+        </div>
+      )}
     </div>
   );
 }

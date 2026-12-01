@@ -34,9 +34,9 @@ export async function listVersions(sheetId: string): Promise<SheetVersion[]> {
 }
 
 /** salva una versione (cap 20 per scheda) e ritorna la lista aggiornata */
-export async function saveVersion(sheetId: string, character: Character, label: string): Promise<SheetVersion[]> {
+export async function saveVersion(sheetId: string, character: Character, label: string, at?: string): Promise<SheetVersion[]> {
   const all = await loadAll();
-  const v: SheetVersion = { at: new Date().toISOString(), label, character };
+  const v: SheetVersion = { at: at ?? new Date().toISOString(), label, character };
   const list = [...(all[sheetId] ?? []), v].slice(-MAX_PER_SHEET);
   all[sheetId] = list;
   saveJSON(KEY, all);

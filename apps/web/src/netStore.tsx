@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Campaign, Character, PlayerInfo, SavedCampaignSnapshot } from '@dnd5e/core';
-import { NetClient, defaultWsUrl, isServerWebapp, toWsUrl } from './net.js';
+import { NetClient, defaultWsUrl, isServerWebapp, toWsUrl , httpUrlFromWs } from './net.js';
 import { checkServerSession, logoutServerSession } from './serverSession.js';
 import { setUISettingsAccount } from './uiSettings.js';
 
@@ -142,6 +142,36 @@ export async function sha256Hex(s: string): Promise<string> {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** link a una campagna del server salvato sull'account (sincronizzato via /api/campaigns) */
+export interface AccountCampaignLink {
+  id: string;
+  name: string;
+  role: 'master' | 'player';
+  playerToken: string;
+  updatedAt: string;
+}
+
+/** GET /api/campaigns: campagne collegate all'account (sync cross-device) */
+export async function fetchAccountCampaigns(server: string, token: string): Promise<AccountCampaignLink[]> {
+  const r = await fetch(`${httpUrlFromWs(server)}/api/campaigns`, {
+    headers: token ? { authorization: `Bearer ${token}` } : undefined,
+    credentials: 'include',
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const j = (await r.json()) as { campaigns?: AccountCampaignLink[] };
+  return j.campaigns ?? [];
+}
+
+/** DELETE /api/campaigns?id=... : rimuove il link dall'account */
+export async function deleteAccountCampaign(server: string, token: string, id: string): Promise<void> {
+  const r = await fetch(`${httpUrlFromWs(server)}/api/campaigns?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: token ? { authorization: `Bearer ${token}` } : undefined,
+    credentials: 'include',
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+}
+
 export interface ConnectOpts {
   mode: 'create' | 'join';
   password: string;
@@ -167,6 +197,12 @@ interface NetCtx {
   setName: (n: string) => void;
   servers: string[];
   savedCampaigns: SavedCampaign[];
+  /** campagne del server collegate all'account (sincronizzate cross-device) */
+  accountCampaigns: AccountCampaignLink[];
+  refreshAccountCampaigns: () => Promise<void>;
+  /** apre una campagna dall'elenco account usando il token di rientro (senza password) */
+  openAccountCampaign: (link: AccountCampaignLink) => Promise<void>;
+  removeAccountCampaign: (id: string) => Promise<void>;
   send: (m: unknown) => void;
   act: (action: unknown) => void;
   setConn: React.Dispatch<React.SetStateAction<ConnState>>;
@@ -222,6 +258,7 @@ export function NetProvider({ children }: { children: ReactNode }) {
   const [lastUsername, setLastUsername] = useState('');
   const [servers, setServers] = useState<string[]>(loadServers);
   const [savedCampaigns, setSavedCampaigns] = useState<SavedCampaign[]>(loadJoined);
+  const [accountCampaigns, setAccountCampaigns] = useState<AccountCampaignLink[]>([]);
   const [totpPending, setTotpPending] = useState<string | null>(null);
   const [totpSetup, setTotpSetup] = useState<TotpSetupMsg | null>(null);
   const [passkeys, setPasskeys] = useState<PasskeyInfo[]>([]);
@@ -713,9 +750,41 @@ export function NetProvider({ children }: { children: ReactNode }) {
     setConn({ phase: 'offline' });
   };
 
+  /** ricarica dal server le campagne collegate all'account (cross-device) */
+  const refreshAccountCampaigns = async () => {
+    const server = auth?.server ?? urlRef.current;
+    if (!server || !auth) { setAccountCampaigns([]); return; }
+    try {
+      setAccountCampaigns(await fetchAccountCampaigns(server, auth.token));
+    } catch { /* server non raggiungibile: tengo l'ultima lista */ }
+  };
+
+  /** apre una campagna dall'elenco account: token di rientro salvato in locale, niente password */
+  const openAccountCampaign = async (link: AccountCampaignLink) => {
+    saveRejoinToken(link.id, link.playerToken);
+    await connect({ mode: 'join', joinId: link.id, password: '', campaignName: link.name, asMaster: link.role === 'master' });
+  };
+
+  const removeAccountCampaign = async (id: string) => {
+    const server = auth?.server ?? urlRef.current;
+    if (!server || !auth) return;
+    try {
+      await deleteAccountCampaign(server, auth.token, id);
+      setAccountCampaigns((l) => l.filter((x) => x.id !== id));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  // refresh automatico quando arriva l'auth
+  useEffect(() => {
+    if (auth) void refreshAccountCampaigns();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth?.username, auth?.server]);
+
   const value: NetCtx = {
     conn, auth, registration: auth?.registration ?? serverRegistration, error, setError, notice, setNotice, pingState, campaignList,
-    url, setUrl, name, setName, servers, savedCampaigns,
+    url, setUrl, name, setName, servers, savedCampaigns, accountCampaigns, refreshAccountCampaigns, openAccountCampaign, removeAccountCampaign,
     send, act, setConn, handleNetMessage: (m: any) => handleMsg(m), setP2PTransport,
     connect, disconnect, checkConnection, refreshCampaignList,
     doRegister, doLogin, doLoginToken, logout, savedSession,

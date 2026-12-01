@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { totalLevel } from '@dnd5e/core';
-import { useStore, isCampaignSheetId } from './store.js';
+import { useStore, isCampaignSheetId , CUSTOM_KEY } from './store.js';
 import { useNet, sha256Hex } from './netStore.js';
 import { hasPendingDeepLink, onDeepLink, queueDeepLink } from './deepLink.js';
 import CreateForm from './CreateForm.js';
 import Onboarding, { ONBOARD_KEY } from './Onboarding.js';
 import SetupPage, { isSetupDone, SETUP_KEY, shouldShowClientSetup } from './SetupPage.js';
 import CommandPalette, { type Command } from './CommandPalette.js';
+import { maybeAutoBackup } from './backup.js';
+import { loadJSON } from './storage.js';
 import UpdateButton from './UpdateButton.js';
 import Icon from './icons.js';
 import { MAIN_PAGES, SHEET_TABS, type Page, type SheetTabId } from './tabs.js';
@@ -45,7 +47,7 @@ function loadLock(): LockRec {
 }
 
 export default function App() {
-  const { char, sheets, ready, selectSheet, lang, setLang, t, tf, viewChar, viewLabel, setViewChar, undo, canUndo, campaignMeta } = useStore();
+  const { char, sheets, ready, selectSheet, reg, lang, setLang, t, tf, viewChar, viewLabel, setViewChar, undo, canUndo, campaignMeta } = useStore();
   const { conn } = useNet();
   // page null = auto: pagina scheda se c'è una scheda attiva, altrimenti home
   const [page, setPage] = useState<Page | null>(null);
@@ -190,9 +192,53 @@ export default function App() {
     updateUISettings({ theme: effTheme === 'dark' ? 'light' : 'dark' });
   };
 
-  // comandi della palette (Ctrl/Cmd+K)
+  // backup automatico .5ebackup ogni 7 giorni all'avvio (dopo il caricamento delle schede)
+  useEffect(() => {
+    if (!ready) return;
+    void (async () => {
+      try {
+        const custom = (await loadJSON(CUSTOM_KEY)) ?? {};
+        await maybeAutoBackup(sheets, custom as never);
+      } catch { /* best effort */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  // comandi della palette (Ctrl/Cmd+K): pagine + ricerca globale su schede, incantesimi, oggetti, diario
   const commands: Command[] = [
     ...visibleMain.map((p, i) => ({ id: 'nav-' + p.id, label: t(p.key, p.fb), hint: `${i + 1}`, run: () => setPage(p.id) })),
+    ...sheets.map((sh) => ({
+      id: 'sheet-' + sh.id,
+      label: `${t('app.openSheet', 'Scheda')}: ${sh.name}`,
+      hint: `${sh.classLevels?.map((c) => `liv ${c.level}`).join(' ') ?? ''}`,
+      run: () => { selectSheet(sh.id); setPage('scheda'); },
+    })),
+    ...(char ? [
+      ...[...reg.spells.values()].map((sp) => ({
+        id: 'sp-' + sp.id,
+        label: `${sp.level === 0 ? '✦' : '✨'} ${sp.name}${sp.level ? ` (${sp.level}°)` : ''}`,
+        hint: t('tab.incantesimi', 'Incantesimi'),
+        run: () => { setPage('scheda'); setSheetTab('incantesimi'); },
+      })),
+      ...char.inventory.map((it) => ({
+        id: 'inv-' + it.id + '-' + it.name,
+        label: `🎒 ${it.name}${it.quantity && it.quantity > 1 ? ` ×${it.quantity}` : ''}`,
+        hint: t('tab.inventario', 'Inventario'),
+        run: () => { setPage('scheda'); setSheetTab('inventario'); },
+      })),
+      ...[...(char.journal ?? [])].slice(-40).map((j, i) => ({
+        id: 'jr-' + i,
+        label: `📖 ${j.text.slice(0, 70)}`,
+        hint: t('tab.panoramica', 'Panoramica'),
+        run: () => { setPage('scheda'); setSheetTab('panoramica'); },
+      })),
+      ...[...reg.weapons.values()].slice(0, 60).map((w) => ({
+        id: 'wp-' + w.id,
+        label: `⚔ ${w.name}`,
+        hint: t('tab.inventario', 'Inventario'),
+        run: () => { setPage('scheda'); setSheetTab('inventario'); },
+      })),
+    ] : []),
     ...(char ? [{ id: 'nav-scheda', label: `${t('app.openSheet', 'Scheda')}: ${char.name}`, run: () => setPage('scheda') }] : []),
     { id: 'new', label: `${t('app.new', 'Nuovo')} — ${t('cf.title', 'Nuovo personaggio')}`, run: () => setCreating(true) },
     { id: 'theme', label: t('app.theme', 'Cambia tema'), run: () => toggleTheme() },

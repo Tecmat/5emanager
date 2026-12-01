@@ -15,6 +15,18 @@ import { clearVersions, saveVersion } from './versions.js';
 import { getLang, storeLang, t as translate, tf as translateF, type Lang } from './i18n.js';
 
 export const SHEETS_KEY = 'dnd5e.sheets.v2';
+
+/** sync live fra le tab aperte sulla stessa app: BroadcastChannel sullo stato delle schede */
+const SYNC_CHANNEL = 'dnd5e.store.v1';
+const newTabId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+/** un canale per provider (= per tab): il BroadcastChannel non recapita i messaggi allo stesso oggetto mittente */
+function createSyncChannel(): BroadcastChannel | null {
+  try {
+    return typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(SYNC_CHANNEL) : null;
+  } catch {
+    return null;
+  }
+}
 const LEGACY_CHAR_KEY = 'dnd5e.character.v1';
 export const CUSTOM_KEY = 'dnd5e.custom.v1';
 
@@ -119,6 +131,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const [data, setData] = useState<SheetStoreData>({ activeId: null, sheets: {}, campaignMeta: {} });
+  const syncChannelRef = useRef<BroadcastChannel | null>(null);
+  if (syncChannelRef.current === null) syncChannelRef.current = createSyncChannel();
+  const tabIdRef = useRef('');
+  if (!tabIdRef.current) tabIdRef.current = newTabId();
+  const applyingRemoteRef = useRef(false);
   // ref sempre sincronizzato con data: due persist nello stesso handler React (es. createSheet +
   // selectSheet nel "Clona" delle pregen) devono comporsi, non sovrascriversi con la closure stantia
   const dataRef = useRef(data);
@@ -142,10 +159,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // sync live 2+ tab: quando un'altra tab salva, applique qui lo stesso stato
+  useEffect(() => {
+    const ch = syncChannelRef.current;
+    if (!ch) return;
+    const onMsg = (e: MessageEvent) => {
+      const m = e.data as { type?: string; from?: string; data?: SheetStoreData } | undefined;
+      if (!m || m.type !== 'state' || m.from === tabIdRef.current || !m.data) return;
+      applyingRemoteRef.current = true;
+      try {
+        persist(() => m.data as SheetStoreData);
+      } finally {
+        applyingRemoteRef.current = false;
+      }
+    };
+    ch.addEventListener('message', onMsg);
+    return () => { ch.removeEventListener('message', onMsg); ch.close(); syncChannelRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const persist = (update: SheetStoreUpdate) => {
     const d = typeof update === 'function' ? update(dataRef.current) : update;
     dataRef.current = d;
     setData(d);
+    if (!applyingRemoteRef.current) {
+      try { syncChannelRef.current?.postMessage({ type: 'state', from: tabIdRef.current, at: Date.now(), data: d }); } catch { /* best effort */ }
+    }
     saveJSON(SHEETS_KEY, d)
       .then((ok) => { if (!ok) alert("Archiviazione piena: il ritratto è troppo grande? Riprova con un'immagine più piccola."); })
       .catch(() => {});
@@ -209,11 +248,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (prev && prev !== c) {
       histRef.current = [...histRef.current.slice(-29), prev];
       setCanUndo(true);
-      // snapshot automatico persistente al massimo una volta ogni ora di modifiche
+      // snapshot automatico persistente: max una volta ogni ora di modifiche,
+      // più una snapshot giornaliera (una per giorno, la prima modifica del giorno)
       const now = Date.now();
-      if (now - (lastAutoVersionRef.current[data.activeId] ?? 0) > 60 * 60 * 1000) {
+      const lastAuto = lastAutoVersionRef.current[data.activeId] ?? 0;
+      const dayKey = new Date(now).toISOString().slice(0, 10);
+      const lastDay = lastAuto ? new Date(lastAuto).toISOString().slice(0, 10) : '';
+      if (now - lastAuto > 60 * 60 * 1000 || dayKey !== lastDay) {
         lastAutoVersionRef.current[data.activeId] = now;
-        void saveVersion(data.activeId, prev, 'auto');
+        void saveVersion(data.activeId, prev, dayKey !== lastDay ? 'auto (giornaliera)' : 'auto');
       }
     }
     persist((d) => (d.activeId ? { ...d, sheets: { ...d.sheets, [d.activeId]: c } } : d));

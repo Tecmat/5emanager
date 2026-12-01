@@ -64,6 +64,8 @@ export interface Account {
   role: AccountRole;
   /** campagne P2P salvate dall'host e sincronizzate su questo account (senza password) */
   savedP2PCampaigns: Record<string, SavedCampaignSnapshot>;
+  /** campagne del server (WS) a cui l'account partecipa: id -> link con token di rientro */
+  campaigns?: Record<string, AccountCampaignLink>;
   /** 2FA TOTP; null = non configurata */
   totp: TotpState | null;
   /** passkey WebAuthn registrate (login passwordless) */
@@ -75,6 +77,16 @@ export interface Account {
   rememberTokens?: RememberToken[];
   /** se impostato, le sessioni create prima di questa data sono invalide (adminRevokeSessions) */
   sessionsRevokedAt?: string;
+}
+
+/** link a una campagna server salvato sull'account (per ritrovarla su altri dispositivi) */
+export interface AccountCampaignLink {
+  id: string;
+  name: string;
+  role: 'master' | 'player';
+  /** token di rientro del giocatore: permette di riaprire la campagna senza password */
+  playerToken: string;
+  updatedAt: string;
 }
 
 export interface PendingRequest {
@@ -565,6 +577,33 @@ export function adminClearPasskeys(username: string): number {
   f.accounts[username.toLowerCase()] = acc;
   saveAccountsFile(f);
   return n;
+}
+
+/** registra/aggiorna il link campagna sull'account (chiamato quando un utente con sessione crea/entra in una campagna) */
+export function linkAccountCampaign(username: string, link: AccountCampaignLink): void {
+  const f = loadAccountsFile();
+  const key = username.toLowerCase();
+  const acc = f.accounts[key];
+  if (!acc) return;
+  acc.campaigns = { ...(acc.campaigns ?? {}), [link.id]: { ...link, updatedAt: new Date().toISOString() } };
+  f.accounts[key] = acc;
+  saveAccountsFile(f);
+}
+
+/** rimuove il link campagna dall'account (es. campagna eliminata) */
+export function unlinkAccountCampaign(username: string, campaignId: string): void {
+  const f = loadAccountsFile();
+  const acc = f.accounts[username.toLowerCase()];
+  if (!acc?.campaigns) return;
+  delete acc.campaigns[campaignId];
+  saveAccountsFile(f);
+}
+
+/** lista delle campagne collegate all'account, dalla più recente */
+export function listAccountCampaigns(username: string): AccountCampaignLink[] {
+  const acc = getAccount(username);
+  if (!acc?.campaigns) return [];
+  return Object.values(acc.campaigns).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 /** risolve la sessione; se l'admin ha revocato le sessioni dell'account (sessionsRevokedAt) quelle vecchie muoiono */

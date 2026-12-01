@@ -7,6 +7,7 @@ import { initDeepLinks } from './deepLink.js';
 import { requestStartupPermissions } from './permissions.js';
 import { detectPlatform } from './update.js';
 import { applyUISettings, clearAllUISettings, loadUISettings } from './uiSettings.js';
+import { migrateLocalStorageToIdb } from './storage.js';
 import '@fontsource-variable/cinzel'; // font display "epico" (OFL), woff2 self-hosted nel bundle
 import './styles.css';
 import Icon from './icons.js';
@@ -74,6 +75,7 @@ try {
 
 // applica subito tema/palette/icone/tab salvati (prima del primo render, niente flash)
 applyUISettings(loadUISettings());
+void migrateLocalStorageToIdb(); // migra le chiavi dnd5e.* da localStorage a IndexedDB (una volta)
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

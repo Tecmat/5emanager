@@ -61,6 +61,8 @@ import {
   findPasskeyOwner,
   getAccount,
   getAccountPasskey,
+  linkAccountCampaign,
+  listAccountCampaigns,
   listAccountPasskeys,
   listPending,
   loadAccountsFile,
@@ -75,6 +77,7 @@ import {
   saveAccountP2PCampaign,
   sessionUsername,
   setAccountRole,
+  unlinkAccountCampaign,
   setupAccountTotp,
   setupRequired,
   updatePasskeyCounter,
@@ -250,6 +253,11 @@ function wsOriginAllowed(req: IncomingMessage): boolean {
 
 /** token di sessione valido dalla richiesta (cookie di sessione in memoria o token "mantieni l'accesso") */
 function sessionTokenOf(req: IncomingMessage): string | undefined {
+  const bearer = req.headers.authorization;
+  if (bearer && bearer.startsWith('Bearer ')) {
+    const t = bearer.slice(7);
+    if (sessionUsername(t)) return t;
+  }
   const tok = cookieOf(req, SESSION_COOKIE);
   if (!tok) return undefined;
   if (sessionUsername(tok)) return tok;
@@ -275,7 +283,7 @@ function isPublicPath(path: string): boolean {
     path === '/login' || path === '/login.html' ||
     path === '/api/login' || path === '/api/login-token' || path === '/api/register' ||
     path === '/api/passkey/options' || path === '/api/passkey/verify' ||
-    path === '/api/logout' || path === '/api/me' || path === '/api/info' ||
+    path === '/api/logout' || path === '/api/me' || path === '/api/campaigns' || path === '/api/info' ||
     path === '/api/setup' || path === '/setup' || path === '/setup.html' ||
     path === '/invite' || path === '/invite.html' || path === '/api/invite' ||
     path === '/version.json' || path === '/api/update' || path === '/api/update/asset' ||
@@ -774,13 +782,26 @@ function readJsonBody(req: IncomingMessage, limit = 64 * 1024): Promise<Record<s
 /** gestisce /api/login, /api/login-token, /api/register, /api/logout, /api/me. Ritorna true se servita. */
 async function handleAuthApi(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
   const path = new URL(req.url ?? '/', 'http://localhost').pathname;
-  if (!['/api/login', '/api/login-token', '/api/register', '/api/logout', '/api/me', '/api/passkey/options', '/api/passkey/verify'].includes(path)) return false;
+  if (!['/api/login', '/api/login-token', '/api/register', '/api/logout', '/api/me', '/api/campaigns', '/api/passkey/options', '/api/passkey/verify'].includes(path)) return false;
   const secure = isSecureReq(req);
   const json = (code: number, obj: unknown, token?: string, remember = false) => {
     if (token) setSessionCookie(res, token, remember, secure);
     res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(obj));
   };
+
+  if (path === '/api/campaigns') {
+    const tok = sessionTokenOf(req) ?? cookieOf(req, SESSION_COOKIE);
+    const username = tok ? (sessionUsername(tok) ?? loginByRememberToken(tok)?.username) : undefined;
+    if (!username) return void json(401, { error: 'non autenticato' }), true;
+    if (req.method === 'DELETE') {
+      const id = new URL(req.url ?? '/', 'http://localhost').searchParams.get('id');
+      if (!id) return void json(400, { error: 'id mancante' }), true;
+      unlinkAccountCampaign(username, id);
+      return void json(200, { ok: true }), true;
+    }
+    return void json(200, { campaigns: listAccountCampaigns(username) }), true;
+  }
 
   if (path === '/api/me') {
     const tok = sessionTokenOf(req) ?? cookieOf(req, SESSION_COOKIE);
@@ -1589,6 +1610,10 @@ async function handleMessage(conn: Conn, raw: string): Promise<void> {
     conn.playerId = player.id;
     conns.add(conn);
     if (msg.playerToken) rejoinTokens.set(msg.playerToken, { campaignId: c.id, playerId: player.id });
+    if (conn.token && msg.playerToken) {
+      const u = sessionUsername(conn.token);
+      if (u) linkAccountCampaign(u, { id: c.id, name: c.name, role: 'master', playerToken: String(msg.playerToken), updatedAt: new Date().toISOString() });
+    }
     send(conn.ws, { t: 'welcome', you: player, campaign: c });
     return;
   }
@@ -1622,6 +1647,10 @@ async function handleMessage(conn: Conn, raw: string): Promise<void> {
         conn.campaignId = c.id;
         conn.playerId = existing.id;
         conns.add(conn);
+        if (conn.token && msg.playerToken) {
+          const u = sessionUsername(conn.token);
+          if (u) linkAccountCampaign(u, { id: c.id, name: c.name, role: existing.role, playerToken: String(msg.playerToken), updatedAt: new Date().toISOString() });
+        }
         send(conn.ws, { t: 'welcome', you: existing, campaign: c });
         broadcast(c);
         return;
@@ -1655,6 +1684,10 @@ async function handleMessage(conn: Conn, raw: string): Promise<void> {
     conn.playerId = player.id;
     conns.add(conn);
     if (msg.playerToken) rejoinTokens.set(msg.playerToken, { campaignId: c.id, playerId: player.id });
+    if (conn.token && msg.playerToken) {
+      const u = sessionUsername(conn.token);
+      if (u) linkAccountCampaign(u, { id: c.id, name: c.name, role: player.role, playerToken: String(msg.playerToken), updatedAt: new Date().toISOString() });
+    }
     send(conn.ws, { t: 'welcome', you: player, campaign: c });
     broadcast(c);
     return;

@@ -29,6 +29,7 @@ export default function AccountTab() {
     doLogin, doRegister, doLoginTotp, doLoginTotpBackup, logout,
     totpPending, totpSetup, setupTotp, enableTotp, disableTotp,
     passkeys, passkeyLogin, passkeyRegister, refreshPasskeys, removePasskey,
+    accountCampaigns, refreshAccountCampaigns, openAccountCampaign, removeAccountCampaign,
     act,
   } = useNet();
   const [accountName, setAccountName] = useState('');
@@ -132,6 +133,28 @@ export default function AccountTab() {
       </div>
 
       {auth && (
+        <>
+          <div className="card">
+            <h3><Icon name="map" candy size={16} /> {t('acc.campaigns', 'Le mie campagne (sincronizzate sull\'account)')}</h3>
+            <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>
+              {t('acc.campaignsHint', 'Le campagne a cui partecipi con questo account vengono salvate sul server: le ritrovi qui su ogni dispositivo e le riapri senza password.')}
+            </div>
+            <div className="row" style={{ marginBottom: 6 }}>
+              <button onClick={() => void refreshAccountCampaigns()}>{t('acc.refresh', 'Aggiorna')}</button>
+            </div>
+            {accountCampaigns.length === 0 && <div className="muted">{t('acc.noCampaigns', 'Nessuna campagna collegata: entra in una campagna con l\'account loggato e la ritrovi qui.')}</div>}
+            {accountCampaigns.map((c) => (
+              <div key={c.id} className="row" style={{ marginTop: 4, fontSize: 13, justifyContent: 'space-between' }}>
+                <span>
+                  <b>{c.name}</b> <span className="muted">· {c.id.slice(0, 8)}… · {c.role === 'master' ? t('acc.roleMaster', 'master') : t('acc.rolePlayer', 'giocatore')} · {new Date(c.updatedAt).toLocaleDateString('it-IT')}</span>
+                </span>
+                <span className="row">
+                  <button className="primary" onClick={() => void openAccountCampaign(c)} title={t('acc.openTitle', 'Riapri la campagna con il token di rientro (senza password)')}>{t('acc.open', 'Apri')}</button>
+                  <button className="danger" onClick={() => void removeAccountCampaign(c.id)} title={t('acc.removeTitle', 'Rimuovi il link dall\'account')}>✕</button>
+                </span>
+              </div>
+            ))}
+          </div>
         <div className="card">
           <h3><Icon name="lock" candy size={16} /> {t('acc.security', 'Sicurezza (2FA e passkey)')}</h3>
           <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
@@ -211,6 +234,7 @@ export default function AccountTab() {
             </div>
           )}
         </div>
+        </>
       )}
 
       {auth && (

@@ -187,3 +187,20 @@ describe('lotto 7: setMapSize via azione campagna (preset dimensioni)', () => {
     expect(c.map!.tokens['a']).toEqual({ x: 9, y: 9 });
   });
 });
+
+describe('lotto 8: validateCharacter', () => {
+  it('scheda valida -> nessun errore; scheda rotta -> errori puntuali', async () => {
+    const { validateCharacter } = await import('../src/index.js');
+    const { createCharacter } = await import('../src/index.js');
+    const reg = createSrdRegistry();
+    const r = createCharacter({ name: 'Ok', raceId: 'human', classId: 'fighter', abilityScores: { str: 16, dex: 14, con: 15, int: 10, wis: 12, cha: 8 } }, reg);
+    expect(r.character).toBeTruthy();
+    expect(validateCharacter(r.character)).toEqual([]);
+    expect(validateCharacter(null).length).toBeGreaterThan(0);
+    expect(validateCharacter({ id: 'x' }).length).toBeGreaterThan(5);
+    const bad = { ...r.character!, classLevels: [{ classId: 'fighter', level: 99 }] };
+    expect(validateCharacter(bad).some((e) => e.includes('level'))).toBe(true);
+    const badAb = { ...r.character!, abilityScores: { ...r.character!.abilityScores, str: 99 } };
+    expect(validateCharacter(badAb).some((e) => e.includes('str'))).toBe(true);
+  });
+});

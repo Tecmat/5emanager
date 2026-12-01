@@ -1,4 +1,4 @@
-import { applyLevelUp, createCharacter, type Ability, type Character, type Registry } from '@dnd5e/core';
+import { addItem, addSpellKnown, applyLevelUp, createCharacter, maxHp, prepareSpell, type Ability, type Character, type Registry } from '@dnd5e/core';
 
 /**
  * Import best-effort da un export JSON di D&D Beyond (solo dati propri dell'utente).
@@ -140,5 +140,72 @@ export function parseDdbJson(text: string, reg: Registry): DdbImportResult {
     char = { ...char, houseRules: { ...char.houseRules, bypassXpCheck: false } };
     warnings.push(`Livello ${totalLevel} ricostruito con PF medi e scelte automatiche (l'export D&D Beyond non include tiri, ASI e scelte)`);
   }
+  // --- import avanzato (best-effort): PF, ispirazione, valuta, incantesimi, equipaggiamento ---
+  const num = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const dd = d as Record<string, any>;
+  const hpRaw = dd.health ?? dd.attributes?.hp;
+  const hpVal = typeof hpRaw === 'object' && hpRaw !== null ? num(hpRaw.max ?? hpRaw.value ?? hpRaw.hp) : num(dd.maxHp ?? dd.hp);
+  if (hpVal > 0) {
+    const max = maxHp(char, reg);
+    char = { ...char, hp: { current: Math.min(hpVal, max), temp: 0 } };
+  }
+  if (dd.inspiration) char = { ...char, inspiration: true };
+  const cur = dd.currency;
+  if (cur && typeof cur === 'object') {
+    char = { ...char, currency: { pp: num(cur.pp), gp: num(cur.gp), ep: num(cur.ep), sp: num(cur.sp), cp: num(cur.cp) } };
+  }
+
+  // incantesimi conosciuti/preparati: d.spells[] oppure d.classSpells[].spells[]
+  const nameToSpell = new Map([...reg.spells.values()].map((sp) => [norm(sp.name), sp]));
+  const rawSpells: any[] = [
+    ...(Array.isArray(dd.spells) ? dd.spells : []),
+    ...(Array.isArray(dd.classSpells) ? dd.classSpells.flatMap((cs: any) => (Array.isArray(cs?.spells) ? cs.spells : [])) : []),
+  ];
+  let addedSpells = 0;
+  let preparedSpells = 0;
+  const missedSpells = new Set<string>();
+  for (const sp of rawSpells) {
+    const def = sp?.definition ?? sp;
+    const nm = norm(String(def?.name ?? ''));
+    const sDef = nm ? nameToSpell.get(nm) : undefined;
+    if (!sDef) { if (nm) missedSpells.add(String(def?.name ?? nm)); continue; }
+    if (!char.spellsKnown.includes(sDef.id)) {
+      const r = addSpellKnown(char, sDef.id, reg);
+      if (!r.error) { char = r.character; addedSpells++; }
+    }
+    if (sp?.prepared) {
+      const r = prepareSpell(char, sDef.id, reg);
+      if (!r.error) { char = r.character; preparedSpells++; }
+    }
+  }
+  if (addedSpells) warnings.push(`Importati ${addedSpells} incantesimi conosciuti (${preparedSpells} preparati)`);
+  if (missedSpells.size) warnings.push(`Incantesimi non trovati nel registro: ${[...missedSpells].slice(0, 5).join(', ')}${missedSpells.size > 5 ? '…' : ''}`);
+
+  // equipaggiamento: d.inventory[] con definition.name, quantity, equipped
+  const nameToWeapon = new Map([...reg.weapons.values()].map((w) => [norm(w.name), w]));
+  const nameToArmor = new Map([...reg.armors.values()].map((a) => [norm(a.name), a]));
+  const inv: any[] = Array.isArray(dd.inventory) ? dd.inventory : [];
+  let addedItems = 0;
+  for (const it of inv) {
+    const def = it?.definition ?? it;
+    const nm = norm(String(def?.name ?? ''));
+    if (!nm) continue;
+    const qty = Math.max(1, num(it?.quantity) || 1);
+    const equipped = !!it?.equipped;
+    const w = nameToWeapon.get(nm);
+    const a = nameToArmor.get(nm);
+    if (w) {
+      char = addItem(char, { name: w.name, kind: 'weapon', quantity: qty, weight: w.weight, equipped, refId: w.id, magic: (w.bonus ?? 0) > 0, attuned: false }).character;
+      addedItems++;
+    } else if (a) {
+      char = addItem(char, { name: a.name, kind: a.category === 'shield' ? 'shield' : 'armor', quantity: qty, weight: a.weight, equipped, refId: a.id, magic: (a.bonus ?? 0) > 0, attuned: false }).character;
+      addedItems++;
+    } else {
+      char = addItem(char, { name: String(def?.name ?? nm), kind: 'gear', quantity: qty, weight: 0, equipped: false, magic: false, attuned: false }).character;
+      addedItems++;
+    }
+  }
+  if (addedItems) warnings.push(`Importati ${addedItems} oggetti dall'equipaggiamento`);
+
   return { character: char, errors, warnings };
 }

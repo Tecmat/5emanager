@@ -395,16 +395,16 @@ Test: `packages/core/test/map-features.test.ts` (9) + `packages/server/test/mast
 70. [✅] Libreria custom: filtro per tipo + ricerca globale
 
 ### Lotto 8 — Dati, sync & storage (71–80)
-71. [ ] Storage **interamente su IndexedDB** (anche UI settings e macro), localStorage solo come migrazione
-72. [ ] Formato export singola scheda con **versione del formato** + import con validazione
-73. [ ] Versionamento schede: snapshot **giornalieri** automatici (oltre a 1/ora)
-74. [ ] **Diff** tra versioni prima del ripristino (cosa cambia campo per campo)
-75. [ ] Sync campagne sull'account (oltre alle schede) per ritrovarle su altri dispositivi
-76. [ ] Stessa sessione su **2 tab** con sync live via BroadcastChannel
-77. [ ] Import D&D Beyond **avanzato** (equipaggiamento, incantesimi, PF)
-78. [ ] Import da **altri tool** (XML/JSON di exportación propri: FightClub, CritterDB)
-79. [ ] **Backup automatico** periodico in download (ogni N giorni, file `.5ebackup`)
-80. [ ] **Ricerca globale** (cmd-K) su schede, incantesimi, oggetti, regole, voci diario
+71. [✅] Storage **interamente su IndexedDB** (anche UI settings e macro), localStorage solo come migrazione
+72. [✅] Formato export singola scheda con **versione del formato** + import con validazione
+73. [✅] Versionamento schede: snapshot **giornalieri** automatici (oltre a 1/ora)
+74. [✅] **Diff** tra versioni prima del ripristino (cosa cambia campo per campo)
+75. [✅] Sync campagne sull'account (oltre alle schede) per ritrovarle su altri dispositivi
+76. [✅] Stessa sessione su **2 tab** con sync live via BroadcastChannel
+77. [✅] Import D&D Beyond **avanzato** (equipaggiamento, incantesimi, PF)
+78. [✅] Import da **altri tool** (XML/JSON di exportación propri: FightClub, CritterDB)
+79. [✅] **Backup automatico** periodico in download (ogni N giorni, file `.5ebackup`)
+80. [✅] **Ricerca globale** (cmd-K) su schede, incantesimi, oggetti, regole, voci diario
 
 ### Lotto 9 — UX, accessibilità & qualità (81–90)
 81. [ ] Tema **alto contrasto** WCAG AAA

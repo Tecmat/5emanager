@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ABILITIES,
   addXp,
@@ -39,6 +39,8 @@ import { SKILLS } from '@dnd5e/core';
 import { CONDITIONS, DEFAULT_HOUSE_RULES, addCondition, removeCondition, unlockedMechanics, type HouseRules } from '@dnd5e/core';
 import { CUSTOM_KEY, useStore } from './store.js';
 import { loadJSON, saveJSON } from './storage.js';
+import { downloadText, exportSheetFile, parseSheetFile } from './sheetFile.js';
+import { lastBackupInfo, manualBackup } from './backup.js';
 import { sha256Hex } from './netStore.js';
 import LevelUpDialog from './LevelUpDialog.js';
 import VersionsCard from './VersionsCard.js';
@@ -95,6 +97,15 @@ function loadLock(): LockRec {
   } catch {
     return { enabled: false, hash: '' };
   }
+}
+
+/** mostra la data dell'ultimo backup automatico (.5ebackup) */
+function BackupInfo() {
+  const { tf } = useStore();
+  const [info, setInfo] = useState<{ at: string } | null>(null);
+  useEffect(() => { void lastBackupInfo().then(setInfo); }, []);
+  if (!info) return null;
+  return <span className="muted" style={{ fontSize: 11, alignSelf: 'center' }}>{tf('ov.lastBackup', 'ultimo backup: {d}', { d: new Date(info.at).toLocaleDateString('it-IT') })}</span>;
 }
 
 export default function Overview({ editing = false }: { editing?: boolean }) {
@@ -219,8 +230,8 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
   }, [char, reg]);
 
   const exportChar = async () => {
-    const content = JSON.stringify(char, null, 2);
-    const name = `${char.name.replace(/\s+/g, '-').toLowerCase()}.json`;
+    const content = exportSheetFile(char);
+    const name = `${char.name.replace(/\s+/g, '-').toLowerCase()}.5esheet`;
     // su desktop (Tauri/AppImage) i download via blob-anchor sono bloccati dalla WebView:
     // si salva il file con un comando Tauri (Downloads o HOME)
     if (detectPlatform() === 'desktop') {
@@ -240,11 +251,12 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
     const file = e.target.files?.[0];
     if (!file) return;
     file.text().then((txt) => {
-      try {
-        createSheet(migrateCharacter(JSON.parse(txt) as Character));
-      } catch {
-        alert(t('ov.alertJson', 'File JSON non valido'));
+      const r = parseSheetFile(txt);
+      if (!r.ok || !r.character) {
+        alert(tf('ov.alertSheetErr', 'Scheda non valida: {msg}', { msg: r.errors.join('; ') || t('ov.alertJson', 'File JSON non valido') }));
+        return;
       }
+      createSheet(r.character);
     });
   };
 
@@ -594,11 +606,17 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
           <div className="row" style={{ marginTop: 12 }}>
             <button onClick={exportChar}>{t('ov.exportJson', 'Esporta JSON')}</button>
             <label style={{ margin: 0, width: 'auto' }} className="row">
-              <input type="file" accept="application/json" onChange={importChar} style={{ width: 'auto' }} /> {t('ov.import', 'Importa')}
+              <input type="file" accept=".5esheet,.json,application/json" onChange={importChar} style={{ width: 'auto' }} /> {t('ov.import', 'Importa')}
             </label>
             <button className="danger" onClick={() => { if (confirm(t('ov.deleteConfirm', 'Eliminare questa scheda?'))) resetChar(); }}>{t('ov.deleteSheet', 'Elimina scheda')}</button>
           </div>
           <div className="row" style={{ marginTop: 8 }}>
+            <button onClick={async () => {
+              let custom: unknown = {};
+              try { custom = (await loadJSON(CUSTOM_KEY)) ?? {}; } catch { /* vuoto */ }
+              await manualBackup(sheets, custom as never);
+            }} title={t('ov.backupTitle', 'Backup completo (schede + custom) in un file .5ebackup; viene fatto automaticamente ogni 7 giorni')}>{<Icon name="save" size={14} />}{t('ov.backup', 'Backup .5ebackup')}</button>
+            <BackupInfo />
             <button onClick={exportLibrary} title={t('ov.exportLibTitle', 'Tutte le schede + i contenuti custom in un file')}>{<Icon name="bag" size={14} />}{tf('ov.exportLib', '📦 Esporta libreria ({n} schede)', { n: sheets.length })}</button>
             <label style={{ margin: 0, width: 'auto' }} className="row">
               <input type="file" accept=".5elib,.json,application/json" onChange={importLibrary} style={{ width: 'auto' }} /> {t('ov.importLib', 'Importa libreria')}

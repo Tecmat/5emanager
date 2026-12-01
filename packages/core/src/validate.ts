@@ -180,3 +180,45 @@ export function validateEnemyDef(e: Partial<EnemyDef>): string[] {
   }
   return errors;
 }
+
+/**
+ * Validazione strutturale di una scheda Character (usata dagli import .5esheet/.5elib).
+ * Controlla i campi obbligatori e i tipi base; non verifica le regole di gioco
+ * (quelle le controlla il motore quando la scheda viene usata).
+ */
+export function validateCharacter(c: unknown): string[] {
+  const errors: string[] = [];
+  if (typeof c !== 'object' || c === null) return ['La scheda non è un oggetto'];
+  const ch = c as Record<string, unknown>;
+  if (typeof ch.id !== 'string' || !ch.id) errors.push('id mancante o non valido');
+  if (typeof ch.name !== 'string' || !ch.name.trim()) errors.push('name mancante o vuoto');
+  if (typeof ch.raceId !== 'string' || !ch.raceId) errors.push('raceId mancante');
+  if (!Array.isArray(ch.classLevels) || ch.classLevels.length === 0) errors.push('classLevels mancante o vuoto');
+  else for (const cl of ch.classLevels) {
+    const l = cl as Record<string, unknown>;
+    if (typeof l?.classId !== 'string' || !l.classId) errors.push('classLevels: classId mancante');
+    if (typeof l?.level !== 'number' || !Number.isInteger(l.level) || l.level < 1 || l.level > 20) errors.push(`classLevels: level non valido (${String(l?.level)})`);
+  }
+  const ab = ch.abilityScores as Record<string, unknown> | undefined;
+  if (!ab || typeof ab !== 'object') errors.push('abilityScores mancante');
+  else for (const a of ABILITIES) {
+    const v = ab[a];
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 1 || v > 30) errors.push(`abilityScores.${a} non valido (${String(v)})`);
+  }
+  for (const k of ['xp', 'exhaustion'] as const) {
+    if (typeof ch[k] !== 'number' || !Number.isFinite(ch[k] as number)) errors.push(`${k} non valido`);
+  }
+  const hp = ch.hp as Record<string, unknown> | undefined;
+  if (!hp || typeof hp.current !== 'number' || typeof hp.temp !== 'number') errors.push('hp.current/temp mancanti');
+  if (!Array.isArray(ch.inventory)) errors.push('inventory mancante (atteso array)');
+  else for (const [i, it] of ch.inventory.entries()) {
+    const item = it as Record<string, unknown>;
+    if (typeof item?.id !== 'string' || !item.id) errors.push(`inventory[${i}]: id mancante`);
+    if (typeof item?.name !== 'string') errors.push(`inventory[${i}]: name mancante`);
+  }
+  if (!ch.currency || typeof ch.currency !== 'object') errors.push('currency mancante');
+  if (!Array.isArray(ch.spellsKnown) || !Array.isArray(ch.spellsPrepared)) errors.push('spellsKnown/spellsPrepared mancanti');
+  if (!Array.isArray(ch.journal)) errors.push('journal mancante (atteso array)');
+  if (typeof ch.createdAt !== 'string' || typeof ch.updatedAt !== 'string') errors.push('createdAt/updatedAt mancanti');
+  return errors;
+}

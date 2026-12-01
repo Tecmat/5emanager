@@ -28,6 +28,7 @@ import {
 } from '@dnd5e/core';
 import { useStore, persistCustom } from './store.js';
 import Icon, { ICON_NAMES, type IconName } from './icons.js';
+import { parseCritterDbJson, parseFightClubXml } from './importTools.js';
 
 const SCHOOLS: School[] = ['abjuration', 'conjuration', 'divination', 'enchantment', 'evocation', 'illusion', 'necromancy', 'transmutation'];
 
@@ -189,6 +190,22 @@ export default function CustomTab() {
         setMsg({ ok: false, text: 'JSON features non valido: ' + (e as Error).message });
       }
     }
+  };
+
+  /** importa un file da un altro tool (FightClub XML / CritterDB JSON) come contenuti custom */
+  const importTool = (kind: 'fc' | 'cd') => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    file.text().then((txt) => {
+      const r = kind === 'fc' ? parseFightClubXml(txt, reg) : parseCritterDbJson(txt, reg);
+      save();
+      reloadCustom();
+      const parts = [tf('cu.toolImported', 'Aggiunti {n} contenuti', { n: String(r.added.length) })];
+      if (r.skipped.length) parts.push(tf('cu.packSkipped', '{n} già presenti', { n: String(r.skipped.length) }));
+      if (r.errors.length) parts.push(tf('cu.packErrors', '{n} errori: {list}', { n: String(r.errors.length), list: r.errors.slice(0, 2).join(' | ') }));
+      setMsg({ ok: r.ok || r.added.length > 0, text: parts.join(' · ') });
+      e.target.value = '';
+    });
   };
 
   const exportPack = () => {
@@ -550,10 +567,16 @@ export default function CustomTab() {
         {libGroups.map(([k, label, arr]) => (
           <div key={k} style={{ marginTop: 6 }}><b>{label}:</b> {tagList(arr)}</div>
         ))}
-        <div className="row" style={{ marginTop: 10 }}>
+        <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
           <button onClick={exportPack}>{t('cu.exportPack', '📦 Esporta .5epack')}</button>
           <label style={{ margin: 0 }} className="row">
             <input type="file" accept="application/json,.json,.5epack" onChange={importPack} style={{ width: 'auto' }} /> {t('cu.importPack', 'Importa .5epack')}
+          </label>
+          <label style={{ margin: 0 }} className="row">
+            <input type="file" accept=".xml,application/xml,text/xml" onChange={importTool('fc')} style={{ width: 'auto' }} /> {t('cu.importFc', 'Importa FightClub XML')}
+          </label>
+          <label style={{ margin: 0 }} className="row">
+            <input type="file" accept=".json,application/json" onChange={importTool('cd')} style={{ width: 'auto' }} /> {t('cu.importCd', 'Importa CritterDB JSON')}
           </label>
         </div>
         <div className="muted" style={{ marginTop: 8 }}>{t('cu.packHint', 'I custom sono salvati in locale e si possono condividere come file .5epack (JSON).')}</div>
