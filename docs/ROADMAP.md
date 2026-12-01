@@ -299,3 +299,131 @@ Priorità: **P0** = subito, alto valore/basso costo · **P1** = medio termine ·
 "Il gestore di schede che non ti fa più aprire il manuale": ogni regola in un file JSON
 validato, ogni effetto interpretato dal core, custom pack condivisibili, party sync,
 DM screen — su web, desktop e telefono, offline-first.
+
+---
+
+## 🎯 Backlog 100 — 100 feature in 10 lotti da 10 (dic 2026)
+
+Ogni lotto si implementa con test + typecheck + CI verde su main prima di passare al
+successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte dal Lotto 1
+(scheda & creazione) salvo diversa indicazione.
+
+### Lotto 1 — Scheda & creazione (1–10)
+1. [ ] Point-buy / standard array / tiro 4d6-scarta il peggiore in creazione (`CreateForm`)
+2. [ ] Toggle **Inspiration** cliccabile in scheda (bottone in Panoramica)
+3. [ ] **Tiri della morte** con click (3 successi / 3 fallimenti, reset a 1 PF o stabilizzato)
+4. [ ] Livelli di **esaurimento** 1–6 con scala di effetti automatici (vantaggio su tutti i tiri a liv 3, velocità dimezzata a liv 2+...)
+5. [ ] **Multiclasse con prerequisiti** (warning in `applyLevelUp`, es. 13 Int per il mago)
+6. [ ] Upload **ritratto PG** da file → IndexedDB (oltre al solo URL)
+7. [ ] **Esporta/importa l'intera libreria** (tutte le schede + contenuti custom) in un file `.5elib`
+8. [ ] Ordinamento schede in Home per nome / livello / ultima modifica
+9. [ ] Scheda **preferita** (pin) in cima alla lista in Home
+10. [ ] Duplica scheda anche da Home (oltre che da Panoramica) con rename inmediato
+
+### Lotto 2 — Incantesimi (11–20)
+11. [ ] **Bonus attacco incantesimo** e **CD TS incantesimo** (8 + prof + mod) in Panoramica
+12. [ ] Preparazione incantesimi **separata per classe** (multiclasse)
+13. [ ] **Componenti materiali** tracciati: consumabili con cariche nell'inventario, spunta al lancio
+14. [ ] **Ritual casting**: lancio come rituale senza slot (+10 min), toggle nel lancio
+15. [ ] Filtro grimorio per **classe che può lanciarlo**
+16. [ ] Ricerca nel grimorio su nome + descrizione (debounce)
+17. [ ] Incantesimi **preferiti** (stella) con filtro dedicato, per PG
+18. [ ] Scelta dello **slot al lancio** con preview del danno upcast (dado extra)
+19. [ ] Chip rapide degli incantesimi **preparati** nel tab Incantesimi (lancio in 1 click)
+20. [ ] Contatore slot per livello con +/− rapidi anche in Panoramica
+
+### Lotto 3 — Combattimento & tira-dado (21–30)
+21. [ ] **Initiative automatica** = 1d20 + mod Des del PG (niente più tiro cieco)
+22. [ ] **Durata condizioni in round** con decremento automatico a ogni turno (già input, manca il decremento)
+23. [ ] Quick-toggle **vantaggio/svantaggio** applicato al prossimo tiro del tira-dado
+24. [ ] Tiro con **spiegazione passo-passo** (dado + mod + totale, espandibile)
+25. [ ] Selezione **multipla PG** nel DM screen: danno/cura a tutti i selezionati
+26. [ ] Contatore **round** visibile + marker "▶ Round N" nel log di combattimento
+27. [ ] **Timer di turno** + beep sonoro opzionale al cambio turno
+28. [ ] **Statblock nemici custom** salvabili (JSON) e riutilizzabili dal master
+29. [ ] Passaggio turno con **notifica al PG attivo** (banner + suono opzionale)
+30. [ ] Template aree (cono/sfera/linea/cubo) piazzabili sulla mappa con misura in celle
+
+### Lotto 4 — Inventario (31–40)
+31. [ ] **Ricerca e filtri** inventario (tipo, magico, equipaggiato) + ordinamento colonne
+32. [ ] **Consumabili con cariche** (pozioni, munizioni, bacchette): −1 carica al click
+33. [ ] **Contenitori** (zaino dentro zaino) con peso ricorsivo
+34. [ ] **Slot equipaggiamento** standard (testa, amuleto, 2 anelli, armatura, scudo, 2 mani) con validazione
+35. [ ] Barra di **carico** (leggero/medio/pesante) con peso totale vs capacità
+36. [ ] "Usa oggetto" con effetto (es. pozione: cura XdY+Z) dal menu inventario
+37. [ ] **Trasferisci oggetto** a un altro PG (in campagna, dal master)
+38. [ ] Denaro: breakdown per denominazione + totale in rame + conversione
+39. [ ] Quick-chip "solo magici" / "solo equipaggiati" nell'inventario
+40. [ ] Esporta inventario in Markdown/CSV
+
+### Lotto 5 — Mappa & strumenti master (41–50)
+41. [ ] Griglia: toggle celle 5 ft / 10 ft / off + colore griglia personalizzabile
+42. [ ] Zoom mappa con rotella **centrato sul cursore** + tasti +/- e reset (0)
+43. [ ] **Ping sulla mappa**: punto lampeggiante con coordinate, per attirare l'attenzione
+44. [ ] **Importa immagine mappa da file** (upload → sfondo), oltre al solo URL
+45. [ ] **Layer overlay** di disegno sopra lo sfondo (penna/forme, non tocca lo sfondo)
+46. [ ] **Cronometro di sessione** visibile in Campagna (start/pausa/reset)
+47. [ ] **Note private del master** (visibili solo al master, salvate in campagna)
+48. [ ] Bottone **incontro casuale** rapido: tira dalla tabella e popola i nemici in mappa
+49. [ ] Riordina a mano i token nella **lista initiative** (drag & drop)
+50. [ ] Nascondi/mostra **singolo token** ai giocatori (visibilità per token)
+
+### Lotto 6 — Multiplayer & server (51–60)
+51. [ ] Chat con **markdown** (grassetto/corsivo/codice inline)
+52. [ ] **Reazioni emoji** ai messaggi chat
+53. [ ] **Sussurro** (messaggio privato master ↔ PG)
+54. [ ] Stato **AFK** visibile nella party strip
+55. [ ] Rimozione manuale di un giocatore offline (oltre al grace automatico)
+56. [ ] **Trasferimento master**: promuovi un altro giocatore a master
+57. [ ] Campagna in **pausa** (blocca le azioni dei giocatori, banner per tutti)
+58. [ ] Copia rapida del **link invito** (oltre al QR) con rigenerazione codice
+59. [ ] Pagina /admin: **statistiche server** (utenti, campagne attive, uptime, memoria)
+60. [ ] Rate limit sui messaggi chat (anti-spam lato server)
+
+### Lotto 7 — Contenuti custom & editor (61–70)
+61. [ ] Editor UI **classi** (form strutturato) + anteprima progressione liv 1–20
+62. [ ] Editor **archetipi / razze / talenti / background**
+63. [ ] Editor **nemici** (statblock) con preview
+64. [ ] **Mini-DSL degli effetti** interpretato dal core (`+1 CA`, `advantage: saves vs magic`, `+1d6 fire damage`, `proficiency: skill stealth`...)
+65. [ ] Pacchetti **`.5epack`** esportabili/importabili (classi + incantesimi + nemici + oggetti)
+66. [ ] Validazione "**simula il PG**": test automatico che sale di livello fino al 20 senza errori
+67. [ ] Editor incantesimi: **duplica da esistente** + confronto danno medio vs baseline SRD
+68. [ ] Editor oggetti con scelta icona dal set interno
+69. [ ] Preset dimensioni mappa comuni (20×20, 30×30, 40×30...) nel setup mappa
+70. [ ] Libreria custom: filtro per tipo + ricerca globale
+
+### Lotto 8 — Dati, sync & storage (71–80)
+71. [ ] Storage **interamente su IndexedDB** (anche UI settings e macro), localStorage solo come migrazione
+72. [ ] Formato export singola scheda con **versione del formato** + import con validazione
+73. [ ] Versionamento schede: snapshot **giornalieri** automatici (oltre a 1/ora)
+74. [ ] **Diff** tra versioni prima del ripristino (cosa cambia campo per campo)
+75. [ ] Sync campagne sull'account (oltre alle schede) per ritrovarle su altri dispositivi
+76. [ ] Stessa sessione su **2 tab** con sync live via BroadcastChannel
+77. [ ] Import D&D Beyond **avanzato** (equipaggiamento, incantesimi, PF)
+78. [ ] Import da **altri tool** (XML/JSON di exportación propri: FightClub, CritterDB)
+79. [ ] **Backup automatico** periodico in download (ogni N giorni, file `.5ebackup`)
+80. [ ] **Ricerca globale** (cmd-K) su schede, incantesimi, oggetti, regole, voci diario
+
+### Lotto 9 — UX, accessibilità & qualità (81–90)
+81. [ ] Tema **alto contrasto** WCAG AAA
+82. [ ] Toggle manuale **riduci animazioni** (oltre a prefers-reduced-motion)
+83. [ ] Dimensione **testo base** regolabile (A−/A+, oltre allo zoom UI 85–125%)
+84. [ ] Navigazione mappa **da tastiera** (tab sui token, frecce per muovere il token attivo)
+85. [ ] Annuncio **aria-live** nel tira-dado ("tiro 1d20+3 = 17")
+86. [ ] Selettore colori con **contrasto calcolato** automatico (testo leggibile su accent)
+87. [ ] Layout **compatto / riempitivo** toggle
+88. [ ] Paletta cmd-K ampliata (vai a…, crea…, tira…)
+89. [ ] **Tour guidato** al primo avvio (onboarding a step)
+90. [ ] Tooltip "?" sulle meccaniche (es. perché CA = 10 + Des + armatura)
+
+### Lotto 10 — Piattaforme, distribuzione & polish (91–100)
+91. [ ] Notifiche **push server** per i promemoria (oltre a quelle locali PWA)
+92. [ ] Firma/notarizzazione **macOS + Windows** (pkg/msi firmati)
+93. [ ] Auto-update **desktop** via GitHub releases (Tauri updater — solo desktop, mai APK/AAB su Play)
+94. [ ] Pubblicazione su **Flathub** (repo OSTree ora firmabile GPG)
+95. [ ] Manifest **winget / Chocolatey** per Windows
+96. [ ] **Homebrew cask** per macOS
+97. [ ] Immagine Docker **multi-arch** (amd64 + arm64) su ghcr
+98. [ ] AppImage con **zsync** per update incrementali
+99. [ ] Badge versione in-app con link al CHANGELOG
+100. [ ] Pagina **"Novità"** in-app navigabile (storico delle news, non solo il dialog al cambio versione)
