@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import {
   ArrowLeft, Backpack, Bell, BookOpen, Camera, Check, Clock, Cloud, Coins, Copy, Dices, DoorOpen, Download,
   Eye, FlaskConical, Globe, Hand, Heart, Home, Key, Lock, Mail, Map as MapIcon, MapPin, Monitor, Moon,
@@ -520,6 +520,21 @@ export const ICON_NAMES = Object.keys(LUCIDE) as IconName[];
 
 export default function Icon({ name, size = 16, className = '', candy = false }: { name: IconName; size?: number; className?: string; candy?: boolean }) {
   const { iconSet } = useUISettings();
+  // tile candy: alcuni glifi non sono centrati nel viewBox 24x24 -> li recentro misurando il bbox reale
+  const tileRef = useRef<HTMLSpanElement | null>(null);
+  const [glyphShift, setGlyphShift] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!candy) return;
+    const svg = tileRef.current?.querySelector('svg');
+    if (!svg || typeof (svg as SVGSVGElement).getBBox !== 'function') return;
+    try {
+      const bb = (svg as SVGSVGElement).getBBox();
+      if (!bb.width || !bb.height) return;
+      const sx = (12 - (bb.x + bb.width / 2)) / 24 * size;
+      const sy = (12 - (bb.y + bb.height / 2)) / 24 * size;
+      setGlyphShift(Math.abs(sx) < 0.05 && Math.abs(sy) < 0.05 ? null : { x: sx, y: sy });
+    } catch { /* getBBox non disponibile (es. test): niente shift */ }
+  }, [candy, name, iconSet, size]);
   const paths = iconSet === 'rpg' ? (RPG[name] ?? PATHS[name]) : PATHS[name];
   const cls = `icon${className ? ` ${className}` : ''}`;
   const inner =
@@ -552,11 +567,14 @@ export default function Icon({ name, size = 16, className = '', candy = false }:
     const box = size + pad * 2;
     return (
       <span
+        ref={tileRef}
         className={`candy-icon${className ? ` ${className}` : ''}`}
         style={{ width: box, height: box }}
         aria-hidden="true"
       >
-        {inner}
+        <span style={{ display: 'inline-flex', transform: glyphShift ? `translate(${glyphShift.x}px, ${glyphShift.y}px)` : undefined }}>
+          {inner}
+        </span>
       </span>
     );
   }

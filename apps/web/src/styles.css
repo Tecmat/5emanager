@@ -269,6 +269,9 @@ main { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
    cosi' i bottoni in fondo alla pagina restano cliccabili sopra la barra di navigazione di sistema */
 :root[data-platform='android'] header.top { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
 :root[data-platform='android'] main { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+/* footer e overlay fissi in basso: mai sotto la barra di navigazione di sistema (Android) */
+footer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+:root[data-platform='android'] footer { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
 :root[data-platform='android'] .modal-bg { padding-top: calc(12px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 
 /* modali più carine: blur, bordo gradiente, ombra, animazione */

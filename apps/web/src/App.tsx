@@ -485,7 +485,7 @@ export default function App() {
           </>
         )}
       </main>
-      <footer className="row" style={{ justifyContent: 'center', gap: 8, padding: '4px 0 10px', fontSize: 11, color: 'var(--muted)' }}>
+      <footer className="row" style={{ justifyContent: 'center', gap: 8, padding: '4px 0 0', fontSize: 11, color: 'var(--muted)' }}>
         <span className="tag">v{webPkg.version}</span>
         <button style={{ fontSize: 11, padding: '1px 8px' }} onClick={() => setNewsAllOpen(true)}>{t('app.newsBadge', 'Novità')}</button>
         <a href="https://github.com/Tecmat/5emanager/releases" target="_blank" rel="noreferrer" style={{ fontSize: 11, color: 'var(--muted)' }}>
@@ -510,14 +510,14 @@ export default function App() {
       {lastPush && lastPush.at > pushSeen && (
         <div
           role="alert"
-          style={{ position: 'fixed', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 96, padding: '8px 14px', borderRadius: 10, background: 'var(--panel2)', border: '1px solid var(--warn)', fontSize: 13, maxWidth: 420 }}
+          style={{ position: 'fixed', top: 'calc(12px + env(safe-area-inset-top, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 96, padding: '8px 14px', borderRadius: 10, background: 'var(--panel2)', border: '1px solid var(--warn)', fontSize: 13, maxWidth: 420 }}
           onClick={() => setPushSeen(lastPush.at)}
         >
           ⏰ <b>{t('app.pushReminder', 'Promemoria scaduto')}:</b> {lastPush.text}
         </div>
       )}
       {rollToast && (
-        <div role="status" style={{ position: 'fixed', bottom: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 95, padding: '8px 14px', borderRadius: 10, background: 'var(--panel2)', border: '1px solid var(--accent)', fontSize: 14 }}>
+        <div role="status" style={{ position: 'fixed', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 95, padding: '8px 14px', borderRadius: 10, background: 'var(--panel2)', border: '1px solid var(--accent)', fontSize: 14 }}>
           🎲 {rollToast}
         </div>
       )}
