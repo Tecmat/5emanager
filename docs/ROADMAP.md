@@ -344,17 +344,17 @@ successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte da
 29. ✅ Beep + tag turno al PG attivo al cambio turno — già presente, verificato
 30. ✅ Template aree (cono/sfera/linea) piazzabili dal combattimento con misura in celle (`setTemplate` + `TemplateView`) — già presente, verificato
 
-### Lotto 4 — Inventario (31–40)
-31. [ ] **Ricerca e filtri** inventario (tipo, magico, equipaggiato) + ordinamento colonne
-32. [ ] **Consumabili con cariche** (pozioni, munizioni, bacchette): −1 carica al click
-33. [ ] **Contenitori** (zaino dentro zaino) con peso ricorsivo
-34. [ ] **Slot equipaggiamento** standard (testa, amuleto, 2 anelli, armatura, scudo, 2 mani) con validazione
-35. [ ] Barra di **carico** (leggero/medio/pesante) con peso totale vs capacità
-36. [ ] "Usa oggetto" con effetto (es. pozione: cura XdY+Z) dal menu inventario
-37. [ ] **Trasferisci oggetto** a un altro PG (in campagna, dal master)
-38. [ ] Denaro: breakdown per denominazione + totale in rame + conversione
-39. [ ] Quick-chip "solo magici" / "solo equipaggiati" nell'inventario
-40. [ ] Esporta inventario in Markdown/CSV
+### Lotto 4 — Inventario (31–40) ✅ completato (Unreleased)
+31. ✅ **Ricerca e filtri** inventario (testo, tipo, magico, equipaggiato, rarità) + ordinamento (nome/tipo/peso/qtà) — già presenti, verificati
+32. ✅ **Cariche −/+ per oggetto** (`useCharge`/`rechargeItem`/`setCharges`) — già presenti, verificati
+33. ✅ **Contenitori** (zaino dentro zaino, `moveItemToContainer` + peso ricorsivo `itemTreeWeight`) — già presenti, verificati
+34. ✅ **Slot equipaggiamento** (`EQUIP_SLOTS`, `setItemSlot`, warning conflitti `equipConflicts`) — già presenti, verificati
+35. ✅ **Barra di carico** in Inventario (riempimento vs trascinamento, colori normale/impedito/sovraccarico + soglie in chiaro)
+36. ✅ **"Usa oggetto" con effetto**: `useEffect` su `InventoryItem` (cura/danno/PF temp, dado o valore) + `useItem` nel core (spende carica/quantità, diario) + bottone "Usa" in riga e campi nel form — test `inventory-use.test.ts`
+37. ✅ **Trasferisci oggetto tra PG** in campagna: azione `transferItem` (solo master, evento loggato) + widget da/a/oggetto nel pannello master
+38. ✅ Denaro: breakdown per denominazione + totale in rame (`currencyToCopper`) — già presente, verificato
+39. ✅ Filtri rapidi magico/equipaggiato (select sì/no) — già presenti, verificati
+40. ✅ **Esporta inventario in Markdown e CSV** (`inventoryExport.ts`: tabella con tutte le colonne, riepilogo peso/monete/tesoro; testato)
 
 ### Lotto 5 — Mappa & strumenti master (41–50)
 41. [ ] Griglia: toggle celle 5 ft / 10 ft / off + colore griglia personalizzabile

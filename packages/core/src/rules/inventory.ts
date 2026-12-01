@@ -1,5 +1,8 @@
 import type { Character, CraftingIngredient, CraftingRecipe, Currency, EquipSlot, InventoryItem, ShopItem } from '../types.js';
 import type { Registry } from '../registry.js';
+import { damage, heal, logJournal } from '../character.js';
+import { maxHp } from './derived.js';
+import { rollDice } from './dice.js';
 
 export const COPPER_VALUE: Record<keyof Currency, number> = { cp: 1, sp: 10, ep: 50, gp: 100, pp: 1000 };
 
@@ -183,6 +186,35 @@ export function setAttuned(char: Character, itemId: string, attuned: boolean, re
     updatedAt: new Date().toISOString(),
   };
   return { character: next };
+}
+
+/**
+ * usa un oggetto con `useEffect` (consumabile): spende 1 carica (se ha cariche) o 1 unità
+ * di quantità, poi applica l'effetto (cura/danno/PF temporanei) e scrive nel diario
+ */
+export function useItem(char: Character, itemId: string, reg?: Registry): { character: Character; error?: string; used?: string } {
+  const item = char.inventory.find((i) => i.id === itemId);
+  if (!item) return { character: char, error: 'Oggetto non trovato' };
+  if (!item.useEffect) return { character: char, error: "Questo oggetto non ha un effetto all'uso" };
+  let c = char;
+  if (item.charges) {
+    if (item.charges.current <= 0) return { character: char, error: 'Nessuna carica rimasta' };
+    c = updateItem(c, itemId, { charges: { ...item.charges, current: item.charges.current - 1 } });
+  } else if (item.quantity > 1) {
+    c = updateItem(c, itemId, { quantity: item.quantity - 1 });
+  } else {
+    c = removeItem(c, itemId);
+  }
+  const fx = item.useEffect;
+  const rolled = fx.dice ? (rollDice(fx.dice)?.total ?? 0) : 0;
+  const val = rolled + (fx.amount ?? 0);
+  if (fx.type === 'heal') c = heal(c, val, reg ? maxHp(c, reg) : Number.MAX_SAFE_INTEGER);
+  else if (fx.type === 'damage') c = damage(c, val);
+  else if (fx.type === 'tempHp') c = { ...c, hp: { ...c.hp, temp: Math.max(c.hp.temp, val) }, updatedAt: new Date().toISOString() };
+  const text = `Usa ${item.name}${fx.dice ? ` (${fx.dice}=${rolled}${fx.amount ? `+${fx.amount}` : ''})` : ''}: ${
+    fx.type === 'heal' ? `cura ${val} PF` : fx.type === 'damage' ? `subisce ${val} danni` : `+${val} PF temporanei`
+  }`;
+  return { character: logJournal(c, text, 'combat'), used: item.name };
 }
 
 export function removeItem(char: Character, itemId: string): Character {

@@ -25,7 +25,7 @@ import {
   useReaction,
   type AttackMods,
 } from './rules/combat.js';
-import { addCurrencyRaw, addItem } from './rules/inventory.js';
+import { addCurrencyRaw, addItem, removeItem } from './rules/inventory.js';
 import { exhaustionEffects } from './rules/exhaustion.js';
 import { hasAdvantage, damageBonusDice } from './rules/effects.js';
 import { addCondition, removeCondition } from './rules/conditions.js';
@@ -250,6 +250,8 @@ export type ClientAction =
   | { kind: 'chat'; text: string }
   | { kind: 'groupRemoveItem'; itemId: string }
   | { kind: 'groupGiveItem'; itemId: string; playerId: string }
+  /** master: trasferisce un oggetto dall'inventario di un giocatore a un altro */
+  | { kind: 'transferItem'; fromPlayerId: string; toPlayerId: string; itemId: string }
   | { kind: 'groupAddCurrency'; amount: Partial<Currency> }
   | { kind: 'setTemplate'; template: CombatTemplate }
   | { kind: 'clearTemplate' }
@@ -298,6 +300,7 @@ function eventFor(c: Campaign, playerId: string, action: ClientAction): { kind: 
     case 'masterAddXp': return { kind: 'xp', text: `${who} dà ${action.amount} XP a ${targetName(action.playerId)}` };
     case 'masterAddXpAll': return { kind: 'xp', text: `${who} dà ${action.amount} XP a tutti` };
     case 'masterDamage': return { kind: 'hp', text: `${who} infligge ${action.amount} danni a ${targetName(action.playerId)}` };
+    case 'transferItem': return { kind: 'player', text: `${who} trasferisce un oggetto a ${targetName(action.toPlayerId)}` };
     case 'masterHeal': return { kind: 'hp', text: `${who} cura ${action.amount} PF a ${targetName(action.playerId)}` };
     case 'masterSetCondition': return { kind: 'condition', text: `${who} ${action.on ? 'aggiunge' : 'rimuove'} ${action.conditionId} a ${targetName(action.playerId)}` };
     case 'setReminder': return { kind: 'reminder', text: `${who} imposta un promemoria per ${targetName(action.playerId)} (${action.at})` };
@@ -650,6 +653,20 @@ function applyCampaignActionInner(c: Campaign, playerId: string, reg: Registry, 
       c.groupInventory = c.groupInventory.filter((i) => i.id !== action.itemId);
       const r = addItem(target, { ...item, id: undefined });
       c.characters[action.playerId] = r.character;
+      return [c];
+    }
+
+    case 'transferItem': {
+      if (!isMaster) return [c, 'Solo il master può trasferire oggetti tra giocatori'];
+      const from = c.characters[action.fromPlayerId];
+      const to = c.characters[action.toPlayerId];
+      if (!from || !to) return [c, 'Giocatore non trovato'];
+      if (action.fromPlayerId === action.toPlayerId) return [c, 'Sorgente e destinazione coincidono'];
+      const item = from.inventory.find((i) => i.id === action.itemId);
+      if (!item) return [c, 'Oggetto non trovato nell\'inventario di ' + (c.players.find((p) => p.id === action.fromPlayerId)?.name ?? action.fromPlayerId)];
+      c.characters[action.fromPlayerId] = removeItem(from, action.itemId);
+      const r = addItem(to, { ...item, id: undefined });
+      c.characters[action.toPlayerId] = r.character;
       return [c];
     }
 

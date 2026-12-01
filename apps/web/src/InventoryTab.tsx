@@ -18,6 +18,8 @@ import {
   totalTreasureGp,
   totalWeight,
   useCharge,
+  useItem,
+  isValidDice,
   castItemSpell,
   EQUIP_SLOTS,
   equipConflicts,
@@ -30,6 +32,7 @@ import {
 } from '@dnd5e/core';
 import { SHOP_DATA, CRAFTING_DATA } from '@dnd5e/data-srd';
 import { useStore } from './store.js';
+import { downloadText, inventoryToCsv, inventoryToMarkdown } from './inventoryExport.js';
 
 const KINDS: ItemKind[] = ['weapon', 'armor', 'shield', 'gear', 'consumable', 'ammo', 'scroll', 'treasure', 'custom'];
 const KIND_IT: Record<ItemKind, string> = { weapon: 'Arma', armor: 'Armatura', shield: 'Scudo', gear: 'Attrezzatura', consumable: 'Consumabile', ammo: 'Munizioni', scroll: 'Pergamena', treasure: 'Tesoro', custom: 'Custom' };
@@ -63,6 +66,8 @@ export default function InventoryTab() {
   const [valueGp, setValueGp] = useState('');
   const [rarity, setRarity] = useState<ItemRarity | ''>('');
   const [spellId, setSpellId] = useState('');
+  const [useFx, setUseFx] = useState<'' | 'heal' | 'damage' | 'tempHp'>('');
+  const [useFxVal, setUseFxVal] = useState('');
   const [fRarity, setFRarity] = useState('');
   const [q, setQ] = useState('');
   const [fKind, setFKind] = useState('');
@@ -89,6 +94,11 @@ export default function InventoryTab() {
       valueGp: valueGp && v > 0 ? v : undefined,
       rarity: rarity || undefined,
       spellId: spellId || undefined,
+      useEffect: useFx
+        ? (useFxVal.trim() && isValidDice(useFxVal.trim())
+          ? { type: useFx, dice: useFxVal.trim() }
+          : { type: useFx, amount: Number(useFxVal) || 0 })
+        : undefined,
     });
     if (r.error) { alert(r.error); return; }
     setChar(r.character);
@@ -98,6 +108,8 @@ export default function InventoryTab() {
     setValueGp('');
     setRarity('');
     setSpellId('');
+    setUseFx('');
+    setUseFxVal('');
   };
 
   const refOptions = kind === 'weapon' ? [...reg.weapons.values()] : kind === 'armor' || kind === 'shield' ? [...reg.armors.values()].filter((a) => (kind === 'shield' ? a.category === 'shield' : a.category !== 'shield')) : [];
@@ -121,6 +133,10 @@ export default function InventoryTab() {
         <div className="card">
           <h3>{t('inv.weightCurrency', 'Peso e valuta')}</h3>
           <div>{tf('inv.weight', 'Peso: {w} / {cap} libbre', { w: curWeight, cap: cap.normal })} {curWeight > cap.heavyLoad && <span className="error">{t('inv.overload', 'sovraccarico!')}</span>}</div>
+          <div className="hpbar" style={{ marginTop: 4, height: 10 }} title={tf('inv.capBar', 'capacità: normale {n}, impedito {e}, pesante {h}, trascina {p} libbre', { n: cap.normal, e: cap.encumbered, h: cap.heavyLoad, p: cap.pushDrag })}>
+            <div style={{ width: `${Math.min(100, (curWeight / Math.max(1, cap.pushDrag)) * 100)}%`, background: curWeight > cap.heavyLoad ? '#e5484d' : curWeight > cap.normal ? 'var(--accent2)' : 'var(--accent)' }} />
+          </div>
+          <div className="muted" style={{ fontSize: 11 }}>{tf('inv.capBar', 'capacità: normale {n}, impedito {e}, pesante {h}, trascina {p} libbre', { n: cap.normal, e: cap.encumbered, h: cap.heavyLoad, p: cap.pushDrag })}</div>
           <div className="muted">{tf('inv.coins', 'Monete: {copper} rame totale — {gp} mo, {sp} ma, {ep} me, {cp} mr, {pp} mp', { copper: currencyToCopper(char.currency), gp: char.currency.gp, sp: char.currency.sp, ep: char.currency.ep, cp: char.currency.cp, pp: char.currency.pp })}</div>
           <div className="row" style={{ marginTop: 8 }}>
             <input type="number" style={{ width: 80 }} value={gp} onChange={(e) => setGp(Number(e.target.value))} />
@@ -184,6 +200,19 @@ export default function InventoryTab() {
                 <option value="">{t('inv.none', '(nessuno)')}</option>
                 {char.spellsKnown.map((sid) => <option key={sid} value={sid}>{reg.spells.get(sid)?.name ?? sid}</option>)}
               </select>
+            </div>
+            <div>
+              <label>{t('inv.useFx', 'Effetto all\'uso (consumabili, opz.)')}</label>
+              <select value={useFx} onChange={(e) => setUseFx(e.target.value as typeof useFx)}>
+                <option value="">{t('inv.useFxNone', '(nessuno)')}</option>
+                <option value="heal">{t('inv.useFxHeal', 'cura')}</option>
+                <option value="damage">{t('inv.useFxDamage', 'danno')}</option>
+                <option value="tempHp">{t('inv.useFxTemp', 'PF temporanei')}</option>
+              </select>
+            </div>
+            <div>
+              <label>{t('inv.useFxVal', 'Dado o valore (es. 2d4+2 oppure 5)')}</label>
+              <input value={useFxVal} onChange={(e) => setUseFxVal(e.target.value)} placeholder="2d4+2" disabled={!useFx} />
             </div>
           </div>
           <label style={{ marginTop: 8 }}><input type="checkbox" checked={magic} onChange={(e) => setMagic(e.target.checked)} style={{ width: 'auto' }} /> {t('inv.magic', 'Oggetto magico')}</label>
@@ -263,6 +292,8 @@ export default function InventoryTab() {
         <h3>{tf('inv.inventory', 'Inventario ({a}/{b})', { a: items.length, b: char.inventory.length })}</h3>
         <div className="row" style={{ marginBottom: 8 }}>
           <input placeholder={t('inv.search', 'Cerca...')} value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 160 }} />
+          <button title={t('inv.exportMdTitle', 'Esporta l\'inventario in Markdown')} onClick={() => downloadText(`inventario-${char.name.replace(/\s+/g, '-')}.md`, inventoryToMarkdown(char), 'text/markdown')}>{t('inv.exportMd', 'Esporta .md')}</button>
+          <button title={t('inv.exportCsvTitle', 'Esporta l\'inventario in CSV (Excel/LibreOffice)')} onClick={() => downloadText(`inventario-${char.name.replace(/\s+/g, '-')}.csv`, inventoryToCsv(char), 'text/csv')}>{t('inv.exportCsv', 'Esporta .csv')}</button>
           <select value={fKind} onChange={(e) => setFKind(e.target.value)} style={{ width: 'auto' }}>
             <option value="">{t('inv.allKinds', 'tutti i tipi')}</option>
             {KINDS.map((k) => <option key={k} value={k}>{KIND_IT[k]}</option>)}
@@ -360,6 +391,14 @@ export default function InventoryTab() {
                 </td>
                 <td>
                   <span className="row">
+                    {it.useEffect && (
+                      <button
+                        title={t('inv.useTitle', "Usa l'oggetto: spende 1 carica/quantità e applica l'effetto")}
+                        onClick={() => { const r = useItem(char, it.id, reg); if (r.error) alert(r.error); else setChar(r.character); }}
+                      >
+                        {t('inv.use', 'Usa')}
+                      </button>
+                    )}
                     {it.spellId && it.charges && it.charges.current > 0 && (
                       <button
                         title={t('inv.castTitle', "Lancia l'incantesimo dell'oggetto spendendo 1 carica (senza slot)")}

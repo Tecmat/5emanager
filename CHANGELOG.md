@@ -27,6 +27,8 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 
 ### Aggiunto
 - **Azioni di gruppo nel pannello master**: checkbox di selezione su ogni giocatore + toolbar con importo personalizzato e bottoni "−N PF / +N PF ai selezionati".
+- **Inventario**: **barra di carico** visiva (con soglie normale/impedito/pesante/trascina), bottone **"Usa"** sugli oggetti con effetto (`useEffect`: cura/danno/PF temporanei con dado o valore, spende 1 carica/quantità e scrive nel diario — `useItem` nel core, testato), **esporta inventario in Markdown e CSV** (`inventoryExport.ts`, testato).
+- **Trasferisci oggetto tra giocatori** in campagna: il master sposta un oggetto dall'inventario di un PG a un altro (azione `transferItem`, evento nel log di campagna, testato) con widget da/oggetto/a nel pannello master.
 
 ### Corretto
 - **Mappa tattica che si muoveva col mouse**: il pan dello sfondo ora parte solo sulla vista zoomata e solo dopo aver trascinato oltre una soglia di 6 px (i click non spostano più nulla); il trascinamento di un token non attiva più il pan (stopPropagation). Hint aggiornato.

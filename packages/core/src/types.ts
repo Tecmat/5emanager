@@ -273,6 +273,8 @@ export interface InventoryItem {
   valueGp?: number;
   /** se l'oggetto lancia un incantesimo spendendo una carica (pergamene, bacchette...) */
   spellId?: string;
+  /** effetto all'uso (consumabili: pozione di cura, bomba, ecc.) */
+  useEffect?: { type: 'heal' | 'damage' | 'tempHp'; dice?: string; amount?: number };
 }
 
 export interface ClassLevel {

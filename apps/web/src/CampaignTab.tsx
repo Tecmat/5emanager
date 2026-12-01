@@ -176,6 +176,8 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
   // selezione multipla dei giocatori nel pannello master (azioni di gruppo PF)
   const [selPlayers, setSelPlayers] = useState<Record<string, boolean>>({});
   const [selAmount, setSelAmount] = useState(5);
+  // trasferimento oggetto tra giocatori (master)
+  const [transfer, setTransfer] = useState<{ from: string; to: string; item: string }>({ from: '', to: '', item: '' });
   const [remNowMs, setRemNowMs] = useState(Date.now());
   const notifiedRemRef = useRef<Set<string>>(new Set());
   useEffect(() => {
@@ -1772,6 +1774,28 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
               <button disabled={!Object.values(selPlayers).some(Boolean)}
                 onClick={() => { for (const p of campaign.players) if (p.role !== 'master' && selPlayers[p.id]) act({ kind: 'masterHeal', playerId: p.id, amount: selAmount }); }}>
                 {tf('cg.healSel', '+{n} PF ai selezionati', { n: selAmount })}
+              </button>
+            </div>
+          )}
+          {campaign.players.filter((p2) => p2.role !== 'master' && campaign.characters[p2.id]).length >= 2 && (
+            <div className="row" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
+              <span className="muted">{t('cg.transferLabel', 'Trasferisci oggetto:')}</span>
+              <select value={transfer.from} onChange={(e) => setTransfer((s2) => ({ ...s2, from: e.target.value, item: '' }))}>
+                <option value="">{t('cg.fromPlayer', 'da…')}</option>
+                {campaign.players.filter((p2) => p2.role !== 'master' && campaign.characters[p2.id]).map((p2) => <option key={p2.id} value={p2.id}>{p2.name}</option>)}
+              </select>
+              <select value={transfer.item} disabled={!transfer.from} onChange={(e) => setTransfer((s2) => ({ ...s2, item: e.target.value }))}>
+                <option value="">{t('cg.item', 'oggetto…')}</option>
+                {(campaign.characters[transfer.from]?.inventory ?? []).map((it) => <option key={it.id} value={it.id}>{it.name} x{it.quantity}</option>)}
+              </select>
+              <span aria-hidden="true">→</span>
+              <select value={transfer.to} onChange={(e) => setTransfer((s2) => ({ ...s2, to: e.target.value }))}>
+                <option value="">{t('cg.toPlayer', 'a…')}</option>
+                {campaign.players.filter((p2) => p2.role !== 'master' && p2.id !== transfer.from && campaign.characters[p2.id]).map((p2) => <option key={p2.id} value={p2.id}>{p2.name}</option>)}
+              </select>
+              <button disabled={!transfer.from || !transfer.to || !transfer.item}
+                onClick={() => { act({ kind: 'transferItem', fromPlayerId: transfer.from, toPlayerId: transfer.to, itemId: transfer.item }); setTransfer({ from: '', to: '', item: '' }); }}>
+                {t('cg.transferGo', 'Trasferisci')}
               </button>
             </div>
           )}
