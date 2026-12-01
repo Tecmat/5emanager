@@ -172,6 +172,15 @@ export async function deleteAccountCampaign(server: string, token: string, id: s
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
 }
 
+/** promemoria lato server (push alla scadenza su tutti i dispositivi dell'account) */
+export interface ServerReminder {
+  id: string;
+  text: string;
+  at: string;
+  done: boolean;
+  createdAt: string;
+}
+
 export interface ConnectOpts {
   mode: 'create' | 'join';
   password: string;
@@ -199,6 +208,12 @@ interface NetCtx {
   savedCampaigns: SavedCampaign[];
   /** campagne del server collegate all'account (sincronizzate cross-device) */
   accountCampaigns: AccountCampaignLink[];
+  /** promemoria lato server dell'account */
+  serverReminders: ServerReminder[];
+  /** ultimo push ricevuto dal server (promemoria scaduto) */
+  lastPush: { kind: string; text: string; at: number } | null;
+  addServerReminder: (text: string, atIso: string) => void;
+  delServerReminder: (id: string) => void;
   refreshAccountCampaigns: () => Promise<void>;
   /** apre una campagna dall'elenco account usando il token di rientro (senza password) */
   openAccountCampaign: (link: AccountCampaignLink) => Promise<void>;
@@ -247,6 +262,9 @@ export function NetProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState('');
   const [pingState, setPingState] = useState<PingState>({ status: 'idle' });
   const [campaignList, setCampaignList] = useState<{ id: string; name: string; players: number }[]>([]);
+  const [serverReminders, setServerReminders] = useState<ServerReminder[]>([]);
+  /** ultimo push ricevuto dal server (es. promemoria scaduto) */
+  const [lastPush, setLastPush] = useState<{ kind: string; text: string; at: number } | null>(null);
   const [url, setUrlState] = useState(() => {
     const saved = localStorage.getItem(URL_KEY);
     if (saved) return saved;
@@ -394,10 +412,24 @@ export function NetProvider({ children }: { children: ReactNode }) {
       setConn((c) => (c.phase === 'online' ? { ...c, campaign: m.campaign } : c));
     } else if (m.t === 'campaigns') {
       setCampaignList(m.list);
+    } else if (m.t === 'reminders') {
+      setServerReminders(m.reminders ?? []);
+    } else if (m.t === 'reminderAdded') {
+      setServerReminders((rs) => [...rs, m.reminder]);
+    } else if (m.t === 'push') {
+      // push server (promemoria scaduto): notifica di sistema se autorizzata + stato in app
+      const text = m.kind === 'reminder' ? String(m.reminder?.text ?? '') : '';
+      setLastPush({ kind: String(m.kind ?? ''), text, at: Date.now() });
+      try {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+          new Notification('5emanager — promemoria', { body: text, icon: '/icon-192.png' });
+        }
+      } catch { /* le notifiche possono fallire su qualche piattaforma: ignora */ }
     } else if (m.t === 'auth') {
       const server = serverUrl ?? urlRef.current;
       setAuth({ token: m.token, username: m.username, server, role: m.role ?? 'user', characters: m.characters, savedCampaigns: m.savedCampaigns ?? [], totpEnabled: !!m.totpEnabled, registration: m.registration });
       setLastUsername(m.username);
+      act({ kind: 'listReminders' });
       setUISettingsAccount(isServerWebapp() ? m.username : null);
       setTotpPending(null);
       // server del login = default per campagne/sync
@@ -784,7 +816,10 @@ export function NetProvider({ children }: { children: ReactNode }) {
 
   const value: NetCtx = {
     conn, auth, registration: auth?.registration ?? serverRegistration, error, setError, notice, setNotice, pingState, campaignList,
-    url, setUrl, name, setName, servers, savedCampaigns, accountCampaigns, refreshAccountCampaigns, openAccountCampaign, removeAccountCampaign,
+    url, setUrl, name, setName, servers, savedCampaigns, accountCampaigns, serverReminders, lastPush,
+    addServerReminder: (text, atIso) => act({ kind: 'addReminder', text, at: atIso }),
+    delServerReminder: (id) => act({ kind: 'delReminder', id }),
+    refreshAccountCampaigns, openAccountCampaign, removeAccountCampaign,
     send, act, setConn, handleNetMessage: (m: any) => handleMsg(m), setP2PTransport,
     connect, disconnect, checkConnection, refreshCampaignList,
     doRegister, doLogin, doLoginToken, logout, savedSession,

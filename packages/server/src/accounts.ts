@@ -66,6 +66,8 @@ export interface Account {
   savedP2PCampaigns: Record<string, SavedCampaignSnapshot>;
   /** campagne del server (WS) a cui l'account partecipa: id -> link con token di rientro */
   campaigns?: Record<string, AccountCampaignLink>;
+  /** promemoria server dell'account (push alla scadenza su tutti i dispositivi online) */
+  reminders?: ServerReminder[];
   /** 2FA TOTP; null = non configurata */
   totp: TotpState | null;
   /** passkey WebAuthn registrate (login passwordless) */
@@ -77,6 +79,16 @@ export interface Account {
   rememberTokens?: RememberToken[];
   /** se impostato, le sessioni create prima di questa data sono invalide (adminRevokeSessions) */
   sessionsRevokedAt?: string;
+}
+
+/** promemoria lato server: il server avvisa (push WS) tutti i dispositivi online dell'account alla scadenza */
+export interface ServerReminder {
+  id: string;
+  text: string;
+  /** ISO timestamp della scadenza */
+  at: string;
+  done: boolean;
+  createdAt: string;
 }
 
 /** link a una campagna server salvato sull'account (per ritrovarla su altri dispositivi) */
@@ -588,6 +600,54 @@ export function linkAccountCampaign(username: string, link: AccountCampaignLink)
   acc.campaigns = { ...(acc.campaigns ?? {}), [link.id]: { ...link, updatedAt: new Date().toISOString() } };
   f.accounts[key] = acc;
   saveAccountsFile(f);
+}
+
+/** aggiunge un promemoria server all'account */
+export function addServerReminder(username: string, text: string, at: string): ServerReminder {
+  const f = loadAccountsFile();
+  const acc = f.accounts[username.toLowerCase()];
+  if (!acc) throw new Error('Account non trovato');
+  const r: ServerReminder = { id: 'rem-' + Math.random().toString(36).slice(2, 10), text: text.slice(0, 300), at, done: false, createdAt: new Date().toISOString() };
+  acc.reminders = [...(acc.reminders ?? []), r];
+  f.accounts[username.toLowerCase()] = acc;
+  saveAccountsFile(f);
+  return r;
+}
+
+/** elimina un promemoria server */
+export function deleteServerReminder(username: string, id: string): void {
+  const f = loadAccountsFile();
+  const acc = f.accounts[username.toLowerCase()];
+  if (!acc?.reminders) return;
+  acc.reminders = acc.reminders.filter((r) => r.id !== id);
+  saveAccountsFile(f);
+}
+
+/** lista dei promemoria dell'account (non ancora scadati-pronti, tutti) */
+export function listServerReminders(username: string): ServerReminder[] {
+  return (getAccount(username)?.reminders ?? []).slice().sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/**
+ * Ritorna i promemoria scaduti e non ancora notificati di TUTTI gli account e li marca done
+ * (così vengono notificati una sola volta). Chiamato dal sweeper periodico.
+ */
+export function dueServerReminders(now = Date.now()): { username: string; reminder: ServerReminder }[] {
+  const f = loadAccountsFile();
+  const out: { username: string; reminder: ServerReminder }[] = [];
+  let dirty = false;
+  for (const [key, acc] of Object.entries(f.accounts)) {
+    if (!acc.reminders?.length) continue;
+    for (const r of acc.reminders) {
+      if (!r.done && Date.parse(r.at) <= now) {
+        r.done = true;
+        dirty = true;
+        out.push({ username: key, reminder: r });
+      }
+    }
+  }
+  if (dirty) saveAccountsFile(f);
+  return out;
 }
 
 /** rimuove il link campagna dall'account (es. campagna eliminata) */

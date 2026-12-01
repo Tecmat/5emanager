@@ -1,0 +1,8 @@
+# Manifest winget (submit via PR a microsoft/winget-pkgs):
+#   winget validate --manifest packaging/winget
+#   poi PR: manifests/t/Tecmat/Manager5e/<version>/...
+PackageIdentifier: Tecmat.Manager5e
+PackageVersion: 0.2.11
+DefaultLocale: it-IT
+ManifestType: version
+ManifestVersion: 1.6.0

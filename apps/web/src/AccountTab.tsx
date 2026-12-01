@@ -30,11 +30,14 @@ export default function AccountTab() {
     totpPending, totpSetup, setupTotp, enableTotp, disableTotp,
     passkeys, passkeyLogin, passkeyRegister, refreshPasskeys, removePasskey,
     accountCampaigns, refreshAccountCampaigns, openAccountCampaign, removeAccountCampaign,
+    serverReminders, addServerReminder, delServerReminder,
     act,
   } = useNet();
   const [accountName, setAccountName] = useState('');
   const [accountPw, setAccountPw] = useState('');
   const [totpCode, setTotpCode] = useState('');
+  const [remText, setRemText] = useState('');
+  const [remAt, setRemAt] = useState('');
 
   const onEnter = (fn: () => void) => (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') { e.preventDefault(); fn(); }
@@ -155,6 +158,35 @@ export default function AccountTab() {
               </div>
             ))}
           </div>
+        <div className="card">
+          <h3><Icon name="bell" candy size={16} /> {t('acc.reminders', 'Promemoria (server)')}</h3>
+          <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>
+            {t('acc.remindersHint', 'Scadenza avvisata con notifica push su tutti i tuoi dispositivi loggati (anche da un altro browser).')}
+          </div>
+          <div className="row" style={{ flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+            <input value={remText} onChange={(e) => setRemText(e.target.value)} placeholder={t('acc.remPh', 'Sessione di D&D alle 20:30…')} style={{ width: 220 }} aria-label={t('acc.remPh', 'Testo del promemoria')} />
+            <input type="datetime-local" value={remAt} onChange={(e) => setRemAt(e.target.value)} aria-label={t('acc.remAt', 'Data e ora')} />
+            <button
+              className="primary"
+              disabled={!remText.trim() || !remAt}
+              onClick={() => {
+                addServerReminder(remText.trim(), new Date(remAt).toISOString());
+                setRemText('');
+                setRemAt('');
+              }}
+            >{t('acc.remAdd', 'Aggiungi')}</button>
+          </div>
+          {serverReminders.length === 0 && <div className="muted">{t('acc.noReminders', 'Nessun promemoria.')}</div>}
+          {serverReminders.slice().sort((a, b) => a.at.localeCompare(b.at)).map((r) => (
+            <div key={r.id} className="row" style={{ marginTop: 4, fontSize: 13, justifyContent: 'space-between' }}>
+              <span className={r.done ? 'muted' : ''}>
+                {r.done ? '✅' : '⏰'} <b>{r.text}</b>{' '}
+                <span className="muted">· {new Date(r.at).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}</span>
+              </span>
+              <button className="danger" onClick={() => delServerReminder(r.id)} title={t('acc.remDel', 'Elimina promemoria')}>✕</button>
+            </div>
+          ))}
+        </div>
         <div className="card">
           <h3><Icon name="lock" candy size={16} /> {t('acc.security', 'Sicurezza (2FA e passkey)')}</h3>
           <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>

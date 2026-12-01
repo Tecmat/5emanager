@@ -487,7 +487,11 @@ fn pick_release_asset(assets: &[(String, String)]) -> Option<&(String, String)> 
     }
     #[cfg(target_os = "linux")]
     {
-        return assets.iter().find(|(n, _)| n.ends_with(".AppImage"));
+        // preferisce il nome stabile 5emanager-<ver>-x86_64.AppImage (quello con .zsync per gli update incrementali)
+        return assets
+            .iter()
+            .find(|(n, _)| n.starts_with("5emanager-") && n.ends_with(".AppImage"))
+            .or_else(|| assets.iter().find(|(n, _)| n.ends_with(".AppImage")));
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     {

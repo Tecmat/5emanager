@@ -110,4 +110,8 @@ export type ServerMessage =
   | { t: 'p2pOffer'; from: string; name: string; code: string }
   | { t: 'p2pAnswer'; from: string; code: string }
   | { t: 'p2pData'; from: string; data: string }
-  | { t: 'error'; message: string };
+  | { t: 'error'; message: string }
+  /** push server -> client (es. promemoria scaduto): il client mostra una notifica */
+  | { t: 'push'; kind: 'reminder'; reminder: { id: string; text: string; at: string } }
+  | { t: 'reminders'; reminders: { id: string; text: string; at: string; done: boolean; createdAt: string }[] }
+  | { t: 'reminderAdded'; reminder: { id: string; text: string; at: string; done: boolean; createdAt: string } };

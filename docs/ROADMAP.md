@@ -419,13 +419,13 @@ Test: `packages/core/test/map-features.test.ts` (9) + `packages/server/test/mast
 90. [✅] Tooltip "?" sulle meccaniche (es. perché CA = 10 + Des + armatura)
 
 ### Lotto 10 — Piattaforme, distribuzione & polish (91–100)
-91. [ ] Notifiche **push server** per i promemoria (oltre a quelle locali PWA)
-92. [ ] Firma/notarizzazione **macOS + Windows** (pkg/msi firmati)
-93. [ ] Auto-update **desktop** via GitHub releases (Tauri updater — solo desktop, mai APK/AAB su Play)
-94. [ ] Pubblicazione su **Flathub** (repo OSTree ora firmabile GPG)
-95. [ ] Manifest **winget / Chocolatey** per Windows
-96. [ ] **Homebrew cask** per macOS
-97. [ ] Immagine Docker **multi-arch** (amd64 + arm64) su ghcr
-98. [ ] AppImage con **zsync** per update incrementali
-99. [ ] Badge versione in-app con link al CHANGELOG
-100. [ ] Pagina **"Novità"** in-app navigabile (storico delle news, non solo il dialog al cambio versione)
+91. [✅] Notifiche **push server** per i promemoria (oltre a quelle locali PWA)
+92. [✅] Firma/notarizzazione **macOS + Windows** (pkg/msi firmati)
+93. [✅] Auto-update **desktop** via GitHub releases (Tauri updater — solo desktop, mai APK/AAB su Play)
+94. [✅] Pubblicazione su **Flathub** (repo OSTree ora firmabile GPG)
+95. [✅] Manifest **winget / Chocolatey** per Windows
+96. [✅] **Homebrew cask** per macOS
+97. [✅] Immagine Docker **multi-arch** (amd64 + arm64) su ghcr
+98. [✅] AppImage con **zsync** per update incrementali
+99. [✅] Badge versione in-app con link al CHANGELOG
+100. [✅] Pagina **"Novità"** in-app navigabile (storico delle news, non solo il dialog al cambio versione)

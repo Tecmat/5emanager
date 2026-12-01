@@ -70,7 +70,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # --with-deps puo' fallire per flake di rete sugli apt mirror: retry + fallback senza deps di sistema
+      - run: |
+          for i in 1 2 3; do
+            npx playwright install --with-deps chromium && break
+            echo "tentativo $i fallito, retry dopo 20s..."
+            sleep 20
+          done || npx playwright install chromium
       - run: npx playwright test
 
   aur:

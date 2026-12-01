@@ -46,12 +46,15 @@ jobs:
         with:
           name: desktop-bundles
           path: src-tauri/target/release/bundle
-      - name: AppImage con nome stabile per AUR (deploy/aur/PKGBUILD)
+      - name: AppImage con nome stabile per AUR (deploy/aur/PKGBUILD) + .zsync per update incrementali
         shell: bash
         run: |
           ver="${GITHUB_REF_NAME#v}"
           mkdir -p dist-stable
           cp src-tauri/target/release/bundle/appimage/*.AppImage "dist-stable/5emanager-${ver}-x86_64.AppImage"
+          sudo apt-get update && sudo apt-get install -y zsync
+          # zsync: update incrementali dell'AppImage (il updater desktop pesca il nome stabile)
+          zsyncmake -u "https://github.com/Tecmat/5emanager/releases/download/${GITHUB_REF_NAME}/5emanager-${ver}-x86_64.AppImage" "dist-stable/5emanager-${ver}-x86_64.AppImage"
       - uses: softprops/action-gh-release@v2
         with:
           files: |
@@ -59,6 +62,7 @@ jobs:
             src-tauri/target/release/bundle/rpm/*.rpm
             src-tauri/target/release/bundle/appimage/*.AppImage
             dist-stable/*.AppImage
+            dist-stable/*.AppImage.zsync
 
   desktop-windows:
     runs-on: windows-latest
@@ -87,6 +91,21 @@ jobs:
           $setup = Get-ChildItem -Recurse src-tauri/target -Filter '*-setup.exe' | Where-Object { $_.FullName -match 'bundle[\\/]nsis' } | Select-Object -First 1
           if (-not $setup) { throw "setup nsis non trovato" }
           Copy-Item $setup.FullName "$env:GITHUB_WORKSPACE\$($setup.Name)"
+      # firma Authenticode (solo se WINDOWS_CERT_PFX/PASSWORD sono impostati come secret; altrimenti build non firmata)
+      - shell: pwsh
+        env:
+          WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $setup = Get-ChildItem "$env:GITHUB_WORKSPACE" -Filter '*-setup.exe' | Select-Object -First 1
+          if (-not $setup) { throw "setup.exe non trovato" }
+          if ([string]::IsNullOrEmpty($env:WINDOWS_CERT_PFX)) { Write-Host "WINDOWS_CERT_PFX non configurato: salto firma"; exit 0 }
+          $pfx = "$env:GITHUB_WORKSPACE\cert.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX))
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Sort-Object FullName -Descending | Select-Object -First 1
+          & $signtool.FullName sign /f $pfx /p $env:WINDOWS_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $setup.FullName
+          if ($LASTEXITCODE -ne 0) { throw "signtool fallito" }
+          Remove-Item $pfx -Force
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-windows
@@ -113,7 +132,15 @@ jobs:
         run: |
           npm run tauri:build -- --target aarch64-apple-darwin --bundles app
           cd src-tauri/target/aarch64-apple-darwin/release/bundle/macos
+          # firma code-signing (solo se APPLE_SIGNING_IDENTITY e' configurato come secret; altrimenti .app non firmata)
+          if [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            codesign --deep --force --timestamp --options runtime --sign "$APPLE_SIGNING_IDENTITY" "5e Manager.app"
+          else
+            echo "APPLE_SIGNING_IDENTITY non configurato: salto firma macOS"
+          fi
           zip -rq "$GITHUB_WORKSPACE/5e.Manager-macos-arm64.zip" "5e Manager.app"
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-macos
@@ -281,6 +308,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

@@ -313,7 +313,11 @@ export type ClientAction =
   /** mappa tattica: raggio di luce di un token in celle (solo master; 0 = toglie) */
   | { kind: 'setLight'; tokenId: string; cells: number }
   /** chat: fissa/sfissa un messaggio in cima (solo master) */
-  | { kind: 'pinChat'; id: string; on: boolean };
+  | { kind: 'pinChat'; id: string; on: boolean }
+  /** promemoria server sull'account (gestiti dal server, non dalla campagna): solo per il tipo, intercettati prima di applyCampaignAction */
+  | { kind: 'addReminder'; text: string; at: string }
+  | { kind: 'delReminder'; id: string }
+  | { kind: 'listReminders' };
 
 const EVENT_MAX = 300;
 

@@ -6,6 +6,8 @@
 
 export interface NewsEntry {
   version: string;
+  /** data di rilascio (opzionale, mostrata nella pagina news) */
+  date?: string;
   it: string[];
   en: string[];
 }

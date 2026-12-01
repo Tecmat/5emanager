@@ -61,8 +61,12 @@ import {
   findPasskeyOwner,
   getAccount,
   getAccountPasskey,
+  addServerReminder,
+  deleteServerReminder,
+  dueServerReminders,
   linkAccountCampaign,
   listAccountCampaigns,
+  listServerReminders,
   listAccountPasskeys,
   listPending,
   loadAccountsFile,
@@ -98,6 +102,23 @@ import { handleSetupApi, serveSetupPage } from './setup-api.js';
 import { audit, readAudit } from './audit.js';
 import { moderationEnabled, moderationLog, readModerationLog } from './moderation.js';
 import { sanitizePortrait } from './media.js';
+
+/** sweeper promemoria server: ogni 30s controlla le scadenze e pusha {t:'push'} ai dispositivi online */
+const REMINDER_SWEEP_MS = Math.max(1000, Number(process.env.DND5E_REMINDER_SWEEP_MS ?? 30_000));
+function startReminderSweeper(): void {
+  const iv = setInterval(() => {
+    let due: { username: string; reminder: { id: string; text: string; at: string } }[] = [];
+    try { due = dueServerReminders(); } catch { return; }
+    for (const { username, reminder } of due) {
+      for (const c of conns) {
+        if (c.token && sessionUsername(c.token)?.toLowerCase() === username.toLowerCase()) {
+          send(c.ws, { t: 'push', kind: 'reminder', reminder });
+        }
+      }
+    }
+  }, REMINDER_SWEEP_MS);
+  iv.unref?.();
+}
 
 const PORT = Number(process.env.PORT ?? 3001);
 const HOST = process.env.HOST ?? '0.0.0.0';
@@ -283,7 +304,7 @@ function isPublicPath(path: string): boolean {
     path === '/login' || path === '/login.html' ||
     path === '/api/login' || path === '/api/login-token' || path === '/api/register' ||
     path === '/api/passkey/options' || path === '/api/passkey/verify' ||
-    path === '/api/logout' || path === '/api/me' || path === '/api/campaigns' || path === '/api/info' ||
+    path === '/api/logout' || path === '/api/me' || path === '/api/campaigns' || path === '/api/reminders' || path === '/api/info' ||
     path === '/api/setup' || path === '/setup' || path === '/setup.html' ||
     path === '/invite' || path === '/invite.html' || path === '/api/invite' ||
     path === '/version.json' || path === '/api/update' || path === '/api/update/asset' ||
@@ -782,7 +803,7 @@ function readJsonBody(req: IncomingMessage, limit = 64 * 1024): Promise<Record<s
 /** gestisce /api/login, /api/login-token, /api/register, /api/logout, /api/me. Ritorna true se servita. */
 async function handleAuthApi(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
   const path = new URL(req.url ?? '/', 'http://localhost').pathname;
-  if (!['/api/login', '/api/login-token', '/api/register', '/api/logout', '/api/me', '/api/campaigns', '/api/passkey/options', '/api/passkey/verify'].includes(path)) return false;
+  if (!['/api/login', '/api/login-token', '/api/register', '/api/logout', '/api/me', '/api/campaigns', '/api/reminders', '/api/passkey/options', '/api/passkey/verify'].includes(path)) return false;
   const secure = isSecureReq(req);
   const json = (code: number, obj: unknown, token?: string, remember = false) => {
     if (token) setSessionCookie(res, token, remember, secure);
@@ -801,6 +822,27 @@ async function handleAuthApi(req: IncomingMessage, res: ServerResponse): Promise
       return void json(200, { ok: true }), true;
     }
     return void json(200, { campaigns: listAccountCampaigns(username) }), true;
+  }
+
+  if (path === '/api/reminders') {
+    const tok = sessionTokenOf(req) ?? cookieOf(req, SESSION_COOKIE);
+    const username = tok ? (sessionUsername(tok) ?? loginByRememberToken(tok)?.username) : undefined;
+    if (!username) return void json(401, { error: 'non autenticato' }), true;
+    if (req.method === 'POST') {
+      const body = await readJsonBody(req);
+      const text = String(body?.text ?? '').trim();
+      const at = String(body?.at ?? '');
+      if (!text || !at || Number.isNaN(Date.parse(at))) return void json(400, { error: 'text e at (ISO) obbligatori' }), true;
+      const r = addServerReminder(username, text, at);
+      return void json(200, { reminder: r }), true;
+    }
+    if (req.method === 'DELETE') {
+      const id = new URL(req.url ?? '/', 'http://localhost').searchParams.get('id');
+      if (!id) return void json(400, { error: 'id mancante' }), true;
+      deleteServerReminder(username, id);
+      return void json(200, { ok: true }), true;
+    }
+    return void json(200, { reminders: listServerReminders(username) }), true;
   }
 
   if (path === '/api/me') {
@@ -1694,6 +1736,31 @@ async function handleMessage(conn: Conn, raw: string): Promise<void> {
   }
 
   if (msg.t === 'action') {
+    if (msg.action.kind === 'addReminder' || msg.action.kind === 'delReminder' || msg.action.kind === 'listReminders') {
+      const token = conn.token;
+      const username = token ? sessionUsername(token) : undefined;
+      if (!token || !username) {
+        send(conn.ws, { t: 'error', message: 'Devi fare login (account) per i promemoria server' });
+        return;
+      }
+      if (msg.action.kind === 'addReminder') {
+        const text = String(msg.action.text ?? '').trim();
+        const at = String(msg.action.at ?? '');
+        if (!text || !at || Number.isNaN(Date.parse(at))) {
+          send(conn.ws, { t: 'error', message: 'Promemoria non valido: servono text e at (ISO)' });
+          return;
+        }
+        const r = addServerReminder(username, text, at);
+        send(conn.ws, { t: 'reminderAdded', reminder: r });
+        send(conn.ws, { t: 'reminders', reminders: listServerReminders(username) });
+      } else if (msg.action.kind === 'delReminder') {
+        deleteServerReminder(username, String(msg.action.id ?? ''));
+        send(conn.ws, { t: 'reminders', reminders: listServerReminders(username) });
+      } else {
+        send(conn.ws, { t: 'reminders', reminders: listServerReminders(username) });
+      }
+      return;
+    }
     if (msg.action.kind === 'saveCharacter' || msg.action.kind === 'deleteCharacter' || msg.action.kind === 'saveP2PCampaign' || msg.action.kind === 'deleteP2PCampaign') {
       const token = conn.token;
       const username = token ? sessionUsername(token) : undefined;
@@ -1815,6 +1882,7 @@ async function handleMessage(conn: Conn, raw: string): Promise<void> {
 }
 
 export function createDndServer(port = PORT, host = HOST) {
+  startReminderSweeper();
   ensureDataDir();
   // /api/info serve alla scansione LAN automatica (le app sondano la rete e trovano i server 5emanager)
   let infoHandler: (req: IncomingMessage, res: ServerResponse) => boolean = () => false;

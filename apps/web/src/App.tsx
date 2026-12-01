@@ -8,6 +8,8 @@ import Onboarding, { ONBOARD_KEY } from './Onboarding.js';
 import SetupPage, { isSetupDone, SETUP_KEY, shouldShowClientSetup } from './SetupPage.js';
 import CommandPalette, { type Command } from './CommandPalette.js';
 import Tour, { TOUR_KEY } from './Tour.js';
+import NewsPage from './NewsPage.js';
+import webPkg from '../package.json';
 import { maybeAutoBackup } from './backup.js';
 import { loadJSON } from './storage.js';
 import UpdateButton from './UpdateButton.js';
@@ -49,7 +51,8 @@ function loadLock(): LockRec {
 
 export default function App() {
   const { char, sheets, ready, selectSheet, reg, lang, setLang, t, tf, viewChar, viewLabel, setViewChar, undo, canUndo, campaignMeta } = useStore();
-  const { conn } = useNet();
+  const { conn, lastPush } = useNet();
+  const [pushSeen, setPushSeen] = useState(0);
   // page null = auto: pagina scheda se c'è una scheda attiva, altrimenti home
   const [page, setPage] = useState<Page | null>(null);
   const [sheetTab, setSheetTab] = useState<SheetTabId>('panoramica');
@@ -72,6 +75,8 @@ export default function App() {
   };
   /** tour guidato al primo avvio */
   const [tourStep, setTourStep] = useState<number | null>(null);
+  /** pagina news completa (storico) */
+  const [newsAllOpen, setNewsAllOpen] = useState(false);
   useEffect(() => {
     if (!ready) return;
     try { if (!localStorage.getItem(TOUR_KEY)) setTourStep(0); } catch { /* ignore */ }
@@ -395,7 +400,10 @@ export default function App() {
               <ul style={{ paddingLeft: 18, lineHeight: 1.6 }}>
                 {(lang === 'it' ? news.it : news.en).map((item, i) => <li key={i}>{item}</li>)}
               </ul>
-              <button className="primary" onClick={dismissNews}>{t('app.newsClose', 'Ho capito')}</button>
+              <div className="row" style={{ gap: 8 }}>
+                <button onClick={() => { dismissNews(); setNewsAllOpen(true); }}>{t('app.newsAll', 'Vedi tutte le novità')}</button>
+                <button className="primary" onClick={dismissNews}>{t('app.newsClose', 'Ho capito')}</button>
+              </div>
             </div>
           </div>
         )}
@@ -475,6 +483,17 @@ export default function App() {
           </>
         )}
       </main>
+      <footer className="row" style={{ justifyContent: 'center', gap: 8, padding: '4px 0 10px', fontSize: 11, color: 'var(--muted)' }}>
+        <span className="tag">v{webPkg.version}</span>
+        <button style={{ fontSize: 11, padding: '1px 8px' }} onClick={() => setNewsAllOpen(true)}>{t('app.newsBadge', 'Novità')}</button>
+        <a href="https://github.com/Tecmat/5emanager/releases" target="_blank" rel="noreferrer" style={{ fontSize: 11, color: 'var(--muted)' }}>
+          {t('app.releases', 'Release')}
+        </a>
+        <a href="https://github.com/Tecmat/5emanager/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer" style={{ fontSize: 11, color: 'var(--muted)' }}>
+          CHANGELOG
+        </a>
+      </footer>
+      {newsAllOpen && <NewsPage onClose={() => setNewsAllOpen(false)} />}
       {ready && !creating && sheets.length === 0 && !onboarded && !viewChar && (
         <Onboarding
           onDone={() => setOnboarded(true)}
@@ -486,6 +505,15 @@ export default function App() {
         />
       )}
       {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
+      {lastPush && lastPush.at > pushSeen && (
+        <div
+          role="alert"
+          style={{ position: 'fixed', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 96, padding: '8px 14px', borderRadius: 10, background: 'var(--panel2)', border: '1px solid var(--warn)', fontSize: 13, maxWidth: 420 }}
+          onClick={() => setPushSeen(lastPush.at)}
+        >
+          ⏰ <b>{t('app.pushReminder', 'Promemoria scaduto')}:</b> {lastPush.text}
+        </div>
+      )}
       {rollToast && (
         <div role="status" style={{ position: 'fixed', bottom: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 95, padding: '8px 14px', borderRadius: 10, background: 'var(--panel2)', border: '1px solid var(--accent)', fontSize: 14 }}>
           🎲 {rollToast}

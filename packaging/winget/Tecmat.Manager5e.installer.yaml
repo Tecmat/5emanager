@@ -1,0 +1,23 @@
+# Installer winget: usa l'installer NSIS (*-setup.exe) delle GitHub releases.
+PackageIdentifier: Tecmat.Manager5e
+PackageVersion: 0.2.11
+DefaultLocale: it-IT
+ManifestType: installer
+ManifestVersion: 1.6.0
+Installers:
+  - Architecture: x64
+    InstallerType: exe
+    InstallerUrl: https://github.com/Tecmat/5emanager/releases/download/v0.2.11/5e.Manager_0.2.11_x64-setup.exe
+    InstallerSha256: DA SostituireConHashDellaRelease  #PLACEHOLDER: calcolare con (Get-FileHash *-setup.exe -Algorithm SHA256).Hash
+    Scope: user
+InstallModes:
+  - interactive
+  - silent
+UpgradeBehavior: install
+Commands:
+  - 5e Manager
+AppsAndFeaturesEntries:
+  - DisplayName: 5emanager
+    DisplayVersion: 0.2.11
+    Publisher: Tecmat
+ReleaseNotesUrl: https://github.com/Tecmat/5emanager/blob/main/CHANGELOG.md

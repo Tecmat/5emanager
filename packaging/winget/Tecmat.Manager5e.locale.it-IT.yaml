@@ -1,0 +1,11 @@
+PackageIdentifier: Tecmat.Manager5e
+PackageVersion: 0.2.11
+PackageLocale: it-IT
+Publisher: Tecmat
+ShortDescription: Gestore di schede D&D 5e (PWA + desktop + Android + server multiplayer)
+Description: |-
+  Gestore di schede per D&D 5e: création PG, incantesimi, inventario, combattimento
+  con mappa tattica, campagne multiplayer con chat e mappa condivisa, contenuti custom.
+  Italiano e inglese.
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0
