@@ -532,7 +532,11 @@ export default function Icon({ name, size = 16, className = '', candy = false }:
       if (!bb.width || !bb.height) return;
       const sx = (12 - (bb.x + bb.width / 2)) / 24 * size;
       const sy = (12 - (bb.y + bb.height / 2)) / 24 * size;
-      setGlyphShift(Math.abs(sx) < 0.05 && Math.abs(sy) < 0.05 ? null : { x: sx, y: sy });
+      // sanity check: alcuni WebView restituiscono il bbox in pixel invece che in unita'
+      // viewBox -> shift enorme e glifo spostato fuori centro. I glifi reali sono centrati
+      // nel 24x24 (shift <= ~1px), quindi oltre size/6 la misura e' inaffidabile: niente shift
+      const sane = Math.abs(sx) <= size / 6 && Math.abs(sy) <= size / 6;
+      setGlyphShift(!sane || (Math.abs(sx) < 0.05 && Math.abs(sy) < 0.05) ? null : { x: sx, y: sy });
     } catch { /* getBBox non disponibile (es. test): niente shift */ }
   }, [candy, name, iconSet, size]);
   const paths = iconSet === 'rpg' ? (RPG[name] ?? PATHS[name]) : PATHS[name];

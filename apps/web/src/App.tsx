@@ -510,14 +510,14 @@ export default function App() {
       {lastPush && lastPush.at > pushSeen && (
         <div
           role="alert"
-          style={{ position: 'fixed', top: 'calc(12px + env(safe-area-inset-top, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 96, padding: '8px 14px', borderRadius: 10, background: 'var(--panel2)', border: '1px solid var(--warn)', fontSize: 13, maxWidth: 420 }}
+          style={{ position: 'fixed', top: 'calc(12px + var(--safe-top, env(safe-area-inset-top, 0px)))', left: '50%', transform: 'translateX(-50%)', zIndex: 96, padding: '8px 14px', borderRadius: 10, background: 'var(--panel2)', border: '1px solid var(--warn)', fontSize: 13, maxWidth: 420 }}
           onClick={() => setPushSeen(lastPush.at)}
         >
           ⏰ <b>{t('app.pushReminder', 'Promemoria scaduto')}:</b> {lastPush.text}
         </div>
       )}
       {rollToast && (
-        <div role="status" style={{ position: 'fixed', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', left: '50%', transform: 'translateX(-50%)', zIndex: 95, padding: '8px 14px', borderRadius: 10, background: 'var(--panel2)', border: '1px solid var(--accent)', fontSize: 14 }}>
+        <div role="status" style={{ position: 'fixed', bottom: 'calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)))', left: '50%', transform: 'translateX(-50%)', zIndex: 95, padding: '8px 14px', borderRadius: 10, background: 'var(--panel2)', border: '1px solid var(--accent)', fontSize: 14 }}>
           🎲 {rollToast}
         </div>
       )}
