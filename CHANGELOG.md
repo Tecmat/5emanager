@@ -16,6 +16,7 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 
 ### Corretto
 - **Mappa tattica che si muoveva col mouse**: il pan dello sfondo ora parte solo sulla vista zoomata e solo dopo aver trascinato oltre una soglia di 6 px (i click non spostano più nulla); il trascinamento di un token non attiva più il pan (stopPropagation). Hint aggiornato.
+- **"Clona" delle schede pregen non funzionava**: `createSheet` + `selectSheet` nello stesso click sovrascrivevano lo stato con la closure stantia (`activeId` puntava a una scheda non presente in `sheets`): la vista restava su Home, `char` era null e lo stato corrotto veniva persistito. Ora `persist` accetta updater funzionali su un ref sincronizzato, quindi chiamate multiple nello stesso handler si compongono; test di regressione `apps/web/test/pregen-clone.test.tsx`.
 
 ### Aggiunto
 - **Righello di misura sulla mappa tattica**: pulsante "Misura" — clicca (o trascina su) due celle e vedi la distanza in celle e piedi (movimento a re, 1 cella = 5 ft, helper `measureCells` nel core con test). La misura resta visibile finché non la cancelli; in modalità misura lo sfondo non fa pan.

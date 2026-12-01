@@ -13,7 +13,7 @@ import { loadJSON, saveJSON } from './storage.js';
 import { clearVersions, saveVersion } from './versions.js';
 import { getLang, storeLang, t as translate, tf as translateF, type Lang } from './i18n.js';
 
-const SHEETS_KEY = 'dnd5e.sheets.v2';
+export const SHEETS_KEY = 'dnd5e.sheets.v2';
 const LEGACY_CHAR_KEY = 'dnd5e.character.v1';
 export const CUSTOM_KEY = 'dnd5e.custom.v1';
 
@@ -31,6 +31,9 @@ interface SheetStoreData {
   /** nome/ultima connessione delle campagne viste: campaignId -> { name, server? } */
   campaignMeta?: Record<string, { name: string; server?: string }>;
 }
+
+/** aggiornamento dello store: valore oppure funzione del precedente (così persist multipli nello stesso handler si compongono) */
+type SheetStoreUpdate = SheetStoreData | ((prev: SheetStoreData) => SheetStoreData);
 
 function migrateSheets(data: SheetStoreData): SheetStoreData {
   const sheets: Record<string, Character> = {};
@@ -108,6 +111,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const [data, setData] = useState<SheetStoreData>({ activeId: null, sheets: {}, campaignMeta: {} });
+  // ref sempre sincronizzato con data: due persist nello stesso handler React (es. createSheet +
+  // selectSheet nel "Clona" delle pregen) devono comporsi, non sovrascriversi con la closure stantia
+  const dataRef = useRef(data);
+  useEffect(() => { dataRef.current = data; });
   const [ready, setReady] = useState(false);
   const [customCount, setCustomCount] = useState(0);
   const [srdOverrideCount, setSrdOverrideCount] = useState(0);
@@ -127,7 +134,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const persist = (d: SheetStoreData) => {
+  const persist = (update: SheetStoreUpdate) => {
+    const d = typeof update === 'function' ? update(dataRef.current) : update;
+    dataRef.current = d;
     setData(d);
     saveJSON(SHEETS_KEY, d)
       .then((ok) => { if (!ok) alert("Archiviazione piena: il ritratto è troppo grande? Riprova con un'immagine più piccola."); })
@@ -196,7 +205,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         void saveVersion(data.activeId, prev, 'auto');
       }
     }
-    persist({ ...data, sheets: { ...data.sheets, [data.activeId]: c } });
+    persist((d) => (d.activeId ? { ...d, sheets: { ...d.sheets, [d.activeId]: c } } : d));
   };
 
   const snapshotActive = (label: string) => {
@@ -209,48 +218,54 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const prev = histRef.current.pop();
     if (!prev) return;
     setCanUndo(histRef.current.length > 0);
-    persist({ ...data, sheets: { ...data.sheets, [data.activeId]: prev } });
+    persist((d) => (d.activeId ? { ...d, sheets: { ...d.sheets, [d.activeId]: prev } } : d));
   };
 
   const createSheet = (c: Character) => {
-    persist({ activeId: c.id, sheets: { ...data.sheets, [c.id]: c } });
+    persist((d) => ({ ...d, activeId: c.id, sheets: { ...d.sheets, [c.id]: c } }));
   };
 
   /** importa una lista di schede (merge per id) */
   const importSheets = (list: Character[]) => {
-    const sheets = { ...data.sheets };
-    for (const c of list) sheets[c.id] = migrateCharacter(c);
-    persist({ activeId: data.activeId ?? list[0]?.id ?? null, sheets });
+    persist((d) => {
+      const sheets = { ...d.sheets };
+      for (const c of list) sheets[c.id] = migrateCharacter(c);
+      return { ...d, activeId: d.activeId ?? list[0]?.id ?? null, sheets };
+    });
   };
 
   const selectSheet = (id: string | null) => {
-    persist({ ...data, activeId: id });
+    persist((d) => ({ ...d, activeId: id }));
   };
 
   const getCampaignSheet = (campaignId: string): Character | null => data.sheets[campaignSheetId(campaignId)] ?? null;
 
   const setCampaignSheet = (campaignId: string, c: Character | null) => {
     const id = campaignSheetId(campaignId);
-    const sheets = { ...data.sheets };
-    if (c) sheets[id] = { ...c, id };
-    else delete sheets[id];
-    persist({ ...data, sheets });
+    persist((d) => {
+      const sheets = { ...d.sheets };
+      if (c) sheets[id] = { ...c, id };
+      else delete sheets[id];
+      return { ...d, sheets };
+    });
   };
 
   const setCampaignMeta = (campaignId: string, meta: { name: string; server?: string }) => {
-    persist({ ...data, campaignMeta: { ...(data.campaignMeta ?? {}), [campaignId]: meta } });
+    persist((d) => ({ ...d, campaignMeta: { ...(d.campaignMeta ?? {}), [campaignId]: meta } }));
   };
 
   const deleteSheet = (id: string) => {
     void clearVersions(id);
-    const nextSheets = { ...data.sheets };
-    delete nextSheets[id];
-    let activeId = data.activeId;
-    if (activeId === id) {
-      const rest = Object.values(nextSheets).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
-      activeId = rest[0]?.id ?? null;
-    }
-    persist({ activeId, sheets: nextSheets });
+    persist((d) => {
+      const nextSheets = { ...d.sheets };
+      delete nextSheets[id];
+      let activeId = d.activeId;
+      if (activeId === id) {
+        const rest = Object.values(nextSheets).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+        activeId = rest[0]?.id ?? null;
+      }
+      return { ...d, activeId, sheets: nextSheets };
+    });
   };
 
   const value: Store = {
@@ -266,7 +281,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     importSheets,
     selectSheet,
     deleteSheet,
-    resetChar: () => { if (data.activeId) deleteSheet(data.activeId); },
+    resetChar: () => { const id = dataRef.current.activeId; if (id) deleteSheet(id); },
     getCampaignSheet,
     setCampaignSheet,
     campaignMeta: data.campaignMeta ?? {},
