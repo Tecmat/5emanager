@@ -15,6 +15,7 @@ import {
   logJournal,
   longRest,
   maxHp,
+  duplicateCharacter,
   migrateCharacter,
   passivePerception,
   proficiencyBonus,
@@ -40,6 +41,8 @@ import LevelUpDialog from './LevelUpDialog.js';
 import VersionsCard from './VersionsCard.js';
 import DiceRoller from './DiceRoller.js';
 import { printSheet } from './pdf.js';
+import { sheetToMarkdown } from './sheetMd.js';
+import HpBar from './HpBar.js';
 import { detectPlatform } from './update.js';
 import Icon from './icons.js';
 
@@ -576,8 +579,38 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
               <input type="file" accept="application/json" onChange={importLibrary} style={{ width: 'auto' }} /> {t('ov.importLib', 'Importa libreria')}
             </label>
           </div>
-          <div className="row" style={{ marginTop: 8 }}>
-            <button onClick={() => printSheet(char, reg)} title={t('ov.exportPdfTitle', 'Apre una versione stampabile della scheda: dal browser usa Ctrl+P → Salva come PDF')}>{<Icon name="scroll" size={14} />}{t('ov.exportPdf', '🖨 Esporta PDF')}</button>
+          <div className="row" style={{ marginTop: 8, flexWrap: 'wrap' }}>
+            <button onClick={() => printSheet(char, reg)} title={t('ov.exportPdfTitle', 'Apre una versione stampabile della scheda: dal browser usa Ctrl+P → Salva come PDF')}>{<Icon name="scroll" size={14} />}{t('ov.exportPdf', 'Esporta PDF')}</button>
+            <button
+              onClick={() => {
+                const blob = new Blob([sheetToMarkdown(char, reg)], { type: 'text/markdown' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `${char.name.replace(/\s+/g, '-')}.md`;
+                a.click();
+              }}
+              title={t('ov.exportMdTitle', 'Esporta questa scheda come Markdown (statistiche, incantesimi, inventario, diario)')}
+            >
+              <Icon name="book" size={14} /> {t('ov.exportMd', 'Esporta Markdown')}
+            </button>
+            <button
+              onClick={() => {
+                const blob = new Blob([JSON.stringify(migrateCharacter(char), null, 2)], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `${char.name.replace(/\s+/g, '-')}.json`;
+                a.click();
+              }}
+              title={t('ov.exportJsonTitle', 'Esporta questa scheda come file JSON (reimportabile con "Importa")')}
+            >
+              <Icon name="save" size={14} /> {t('ov.exportJson', 'Esporta JSON')}
+            </button>
+            <button
+              onClick={() => createSheet(duplicateCharacter(char))}
+              title={t('ov.dupTitle', 'Crea una copia di questa scheda (nuovo id, nome + "(copia)") e la apre')}
+            >
+              <Icon name="plus" size={14} /> {t('ov.dup', 'Duplica scheda')}
+            </button>
           </div>
           <div className="row" style={{ marginTop: 8 }}>
             {!lock.enabled ? (

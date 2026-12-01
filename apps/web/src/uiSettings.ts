@@ -71,6 +71,8 @@ export interface UISettings {
   iconSet: IconSet;
   /** animazioni e transizioni UI (rispettano comunque prefers-reduced-motion) */
   animations: boolean;
+  /** scala dell'interfaccia (zoom CSS su :root): 0.85–1.25, default 1 */
+  uiScale: number;
   /** ordinamento tab principali (id delle pagine) */
   mainTabOrder: string[];
   mainTabHidden: string[];
@@ -112,6 +114,7 @@ export function defaultUISettings(): UISettings {
     border: 'soft',
     iconSet: 'classic',
     animations: true,
+    uiScale: 1,
     mainTabOrder: [],
     mainTabHidden: [],
     sheetTabOrder: [],
@@ -147,6 +150,7 @@ export function loadUISettings(): UISettings {
       border: p.border === 'soft' || p.border === 'sharp' || p.border === 'pill' ? p.border : d.border,
       iconSet: p.iconSet === 'classic' || p.iconSet === 'lucide' || p.iconSet === 'rpg' ? p.iconSet : d.iconSet,
       animations: typeof p.animations === 'boolean' ? p.animations : d.animations,
+      uiScale: typeof p.uiScale === 'number' && Number.isFinite(p.uiScale) ? Math.max(0.85, Math.min(1.25, p.uiScale)) : d.uiScale,
       mainTabOrder: strArr(p.mainTabOrder),
       mainTabHidden: strArr(p.mainTabHidden),
       sheetTabOrder: strArr(p.sheetTabOrder),
@@ -218,6 +222,10 @@ export function applyUISettings(s: UISettings): void {
   root.dataset.border = s.border;
   root.dataset.iconSet = s.iconSet;
   root.dataset.animations = s.animations ? 'on' : 'off';
+  // scala UI (accessibilità): zoom CSS sull'elemento root
+  const scale = Math.max(0.85, Math.min(1.25, Number.isFinite(s.uiScale) ? s.uiScale : 1));
+  root.style.zoom = String(scale);
+  root.dataset.uiScale = String(scale);
   try { localStorage.setItem(uiStorageKey(), JSON.stringify(s)); } catch { /* quota */ }
 }
 

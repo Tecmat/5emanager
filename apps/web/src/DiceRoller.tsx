@@ -3,8 +3,8 @@ import { rollDice, type AdvantageMode, type DiceRollResult } from '@dnd5e/core';
 import { useStore } from './store.js';
 import { getUISettings } from './uiSettings.js';
 import Icon from './icons.js';
+import { addMacro, loadMacros, removeMacro, type DiceMacro } from './macros.js';
 
-const MACROS_KEY = 'dnd5e.macros.v1';
 const SOUND_KEY = 'dnd5e.diceSound.v1';
 
 export default function DiceRoller() {
@@ -12,13 +12,8 @@ export default function DiceRoller() {
   const [expr, setExpr] = useState('1d20');
   const [mode, setMode] = useState<AdvantageMode>('none');
   const [history, setHistory] = useState<DiceRollResult[]>([]);
-  const [macros, setMacros] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem(MACROS_KEY) ?? '[]') as string[]; } catch { return []; }
-  });
-  const saveMacros = (m: string[]) => {
-    setMacros(m);
-    try { localStorage.setItem(MACROS_KEY, JSON.stringify(m)); } catch { /* quota */ }
-  };
+  const [macros, setMacros] = useState<DiceMacro[]>(() => loadMacros());
+  const [macroName, setMacroName] = useState('');
 
   const [rolling, setRolling] = useState(false);
   const [preview, setPreview] = useState<number | null>(null);
@@ -73,6 +68,11 @@ export default function DiceRoller() {
     setHistory((h) => [r, ...h].slice(0, 8));
   };
 
+  const rollWith = (e: string) => {
+    const r = rollDice(e, mode);
+    if (r) commit(r);
+  };
+
   const roll = () => {
     const r = rollDice(expr, mode);
     if (!r || !getUISettings().animations) {
@@ -108,9 +108,17 @@ export default function DiceRoller() {
         <button onClick={toggleSound} title={soundOn ? t('dr.soundOff', 'Disattiva il suono del dado') : t('dr.soundOn', 'Attiva il suono del dado')} aria-label={soundOn ? t('dr.soundOff', 'Disattiva il suono del dado') : t('dr.soundOn', 'Attiva il suono del dado')}>
           {soundOn ? <Icon name="volume" size={14} /> : <Icon name="mute" size={14} />}
         </button>
+        <input
+          value={macroName}
+          onChange={(e) => setMacroName(e.target.value)}
+          placeholder={t('dr.macroNamePh', 'nome macro')}
+          style={{ width: 90 }}
+          title={t('dr.macroNameTitle', 'Nome della macro (opzionale: di default è l\'espressione)')}
+        />
         <button
-          title={t('dr.macroAdd', 'Salva espressione come macro')}
-          onClick={() => { const e = expr.trim(); if (e && !macros.includes(e)) saveMacros([...macros, e]); }}
+          title={t('dr.macroAdd', 'Salva l\'espressione corrente come macro')}
+          disabled={!expr.trim()}
+          onClick={() => { setMacros(addMacro(macroName || expr, expr)); setMacroName(''); }}
         >
           + <Icon name="plus" size={12} />
         </button>
@@ -119,12 +127,12 @@ export default function DiceRoller() {
         <div className="row" style={{ marginTop: 6 }}>
           <span className="muted">{t('dr.macro', 'Macro:')}</span>
           {macros.map((m) => (
-            <span key={m} className="tag custom" style={{ cursor: 'pointer' }} title={m} onClick={() => setExpr(m)}>
-              {m}
+            <span key={m.name} className="tag custom" style={{ cursor: 'pointer' }} title={`${m.expr} — ${t('dr.macroRoll', 'clicca per tirare')}`} onClick={() => { setExpr(m.expr); rollWith(m.expr); }}>
+              {m.name}{m.name !== m.expr ? ` (${m.expr})` : ''}
               <button
                 style={{ padding: '0 4px', marginLeft: 2, background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}
-                onClick={(e) => { e.stopPropagation(); saveMacros(macros.filter((x) => x !== m)); }}
-                aria-label={`✕ ${m}`}
+                onClick={(e) => { e.stopPropagation(); setMacros(removeMacro(m.name)); }}
+                aria-label={`✕ ${m.name}`}
               >
                 <Icon name="x" size={12} />
               </button>

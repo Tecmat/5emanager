@@ -37,6 +37,7 @@ import { scanLanPeers, type LanPeer, type LanServer } from './lan.js';
 import { LAN_BEACON_PORT, beaconStart, beaconSetCode, detectLocalIp, detectLocalIps, lanBeaconSupported } from './lanBeacon.js';
 import { listSavedP2P, getSavedP2P, saveP2PCampaign, onResumeRequest, type SavedP2PCampaign } from './p2pSaved.js';
 import Icon from './icons.js';
+import HpBar from './HpBar.js';
 import { campaignSheetId, isCampaignSheetId } from './store.js';
 import TemplateView from './TemplateView.js';
 import TacticalMap from './TacticalMap.js';
@@ -1423,7 +1424,7 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
               const ch = campaign.characters[p.id];
               return (
                 <span key={p.id} className="tag" title={`${ch.name} — liv ${totalLevel(ch)}`}>
-                  {p.name}{p.online === false ? ` \ud83d\udd0c` : ''}: PF {ch.hp.current}/{maxHp(ch, reg)} · CA {armorClass(ch, reg).ac}
+                  {p.name}{p.online === false ? ` \ud83d\udd0c` : ''}: PF {ch.hp.current}/{maxHp(ch, reg)}<HpBar current={ch.hp.current} max={maxHp(ch, reg)} width={44} /> · CA {armorClass(ch, reg).ac}
                 </span>
               );
             })}
@@ -1674,7 +1675,7 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
                     </td>
                     <td>{ch.name}</td>
                     <td>{totalLevel(ch)}</td>
-                    <td>{ch.hp.current}/{maxHp(ch, reg)}</td>
+                    <td>{ch.hp.current}/{maxHp(ch, reg)}<HpBar current={ch.hp.current} max={maxHp(ch, reg)} width={56} /></td>
                     <td>{armorClass(ch, reg).ac}</td>
                     <td>{passivePerception(ch)}</td>
                     <td>{passiveInsight(ch)}</td>
@@ -2106,7 +2107,7 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
                     {c.name} {c.isPlayer && <span className="tag">{t('cb.player', 'PG')}</span>}
                     {c.concentrating && <span className="tag custom" title={t('cb.concTitle', 'Concentrazione attiva')}>{tf('cg.concChip', '🎯 {name}', { name: reg.spells.get(c.concentrating)?.name ?? c.concentrating })}</span>}
                   </td>
-                  <td>{c.hp}/{c.maxHp}</td>
+                  <td>{c.hp}/{c.maxHp}<HpBar current={c.hp} max={c.maxHp} width={56} /></td>
                   <td>{c.ac}</td>
                   <td>{c.conditions.map((cd) => <span key={cd} className="tag custom">{CONDITIONS.find((x) => x.id === cd)?.name ?? cd}{c.conditionRounds[cd] ? ` (${c.conditionRounds[cd]})` : ''}</span>)}</td>
                   <td className="muted" style={{ fontSize: 11 }}>

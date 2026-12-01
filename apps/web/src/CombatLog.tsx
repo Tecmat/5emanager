@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { CombatState } from '@dnd5e/core';
 import { useStore } from './store.js';
 import Icon from './icons.js';
@@ -9,7 +10,9 @@ import Icon from './icons.js';
  */
 export default function CombatLog({ combat }: { combat: CombatState }) {
   const { t, tf } = useStore();
-  const rolls = combat.rollHistory ?? [];
+  const [rollFilter, setRollFilter] = useState<'all' | 'attack' | 'damage' | 'initiative'>('all');
+  const allRolls = combat.rollHistory ?? [];
+  const rolls = rollFilter === 'all' ? allRolls : allRolls.filter((r) => r.kind === rollFilter);
   return (
     <div className="card">
       <h3>{<Icon name="scroll" size={14} />}{t('cg.log', '📜 Log')}</h3>
@@ -18,7 +21,15 @@ export default function CombatLog({ combat }: { combat: CombatState }) {
       </div>
       {rolls.length > 0 && (
         <>
-          <h3 style={{ marginTop: 10 }}>{<Icon name="dice" size={14} />}{t('cl.rolls', '🎲 Tiri')} <span className="muted" style={{ fontSize: 11 }}>({tf('cl.roundN', 'round {n}', { n: combat.round })})</span></h3>
+          <h3 style={{ marginTop: 10 }}>{<Icon name="dice" size={14} />}{t('cl.rolls', 'Tiri')} <span className="muted" style={{ fontSize: 11 }}>({tf('cl.roundN', 'round {n}', { n: combat.round })})</span></h3>
+          <div className="row" style={{ marginBottom: 4, gap: 4 }}>
+            {(['all', 'attack', 'damage', 'initiative'] as const).map((f) => (
+              <button key={f} className={rollFilter === f ? 'seg active' : 'seg'} style={{ fontSize: 11, padding: '1px 8px' }}
+                onClick={() => setRollFilter(f)}>
+                {t(`cl.f.${f}`, f)}
+              </button>
+            ))}
+          </div>
           <div style={{ maxHeight: 180, overflow: 'auto', fontSize: 12 }}>
             {[...rolls].reverse().slice(0, 30).map((r, i) => (
               <div key={i} className="muted">

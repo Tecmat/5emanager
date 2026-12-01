@@ -91,6 +91,15 @@ export default function AppearanceCard() {
           </div>
         </div>
         <div>
+          <label>{t('ui.scale', 'Dimensione interfaccia')}: {Math.round(ui.uiScale * 100)}%</label>
+          <input
+            type="range" min={0.85} max={1.25} step={0.05} value={ui.uiScale}
+            onChange={(e) => updateUISettings({ uiScale: Number(e.target.value) })}
+            style={{ width: '100%' }}
+            aria-label={t('ui.scale', 'Dimensione interfaccia')}
+          />
+        </div>
+        <div>
           <label>{t('ui.border', 'Stile bordi')}</label>
           <select value={ui.border} onChange={(e) => updateUISettings({ border: e.target.value as BorderStyle })}>
             <option value="soft">{t('ui.borderSoft', 'Morbido (arrotondato)')}</option>

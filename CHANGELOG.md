@@ -4,6 +4,16 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Aggiunto
+- **Fog of war sulla mappa tattica** (solo master): modalità "Copri"/"Scopri" — trascina un rettangolo di celle per coprire/scoprire, "Pulisci nebbia" per azzerare. I giocatori vedono le celle coperte nere (token nascosti), il master vede un overlay semitrasparente. Stato in `combat.map.fog`, sincronizzato via WS/P2P, azioni `setFogRect`/`clearFog` + eventi.
+- **Luce/visione dei token**: input "Luce" (celle) per ogni PG nel DM screen → cerchi tratteggiati sulla mappa; azione `setLight` (0 = spento, clamp 1–20).
+- **Pin messaggi chat** (solo master): 📌 fixa un messaggio in cima alla chat di campagna (`campaign.pinned`, cap 20, azione `pinChat`).
+- **Macro dadi nominate**: nel DiceRoller salva {nome, espressione} (max 30, validata con `isValidDice`, migra il vecchio formato), clicca la chip per tirare subito; `macros.ts` con test.
+- **Esporta scheda in Markdown**: bottone in Panoramica → `.md` con statistiche, difesa, incantesimi, inventario, monete, note e diario (`sheetMd.ts`, testato). + **Esporta JSON singola scheda** e **Duplica scheda** (`duplicateCharacter` nel core: nuovo id, copia profonda).
+- **Scala interfaccia** (accessibilità): slider 85–125% in Aspetto → `uiScale` in `dnd5e.ui.v1`, applicato come zoom CSS su `:root`, clampato in `loadUISettings`.
+- **Barra PF colorata** (verde→giallo→rosso, `HpBar`) sotto i PF nel DM screen, tabella combattimento, striscia party e Panoramica; helper `hpColor`/`hpRatio` testati.
+- **Filtro dello storico tiri** nel log di combattimento: chip tutti/attacchi/danni/initiative.
+
 ### Corretto
 - **Mappa tattica che si muoveva col mouse**: il pan dello sfondo ora parte solo sulla vista zoomata e solo dopo aver trascinato oltre una soglia di 6 px (i click non spostano più nulla); il trascinamento di un token non attiva più il pan (stopPropagation). Hint aggiornato.
 

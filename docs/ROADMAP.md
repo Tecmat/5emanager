@@ -65,6 +65,13 @@ Prossimo blocco di lavoro, in ordine di valore/costo. Ogni voce indica dove si i
 - ✅ **Condizioni con durata in round scelta dall'UI** (Unreleased): input round nel selettore condizioni (prima hardcoded 2)
 - ✅ **Fix pan mappa col mouse** (Unreleased): pan solo zoomato + soglia 6px; token stopPropagation — la mappa non segue più il mouse sui click
 - ✅ **Righello di misura sulla mappa** (Unreleased): modalità "Misura", distanza in celle/ft (Chebyshev × 5 ft) con `measureCells` in core + test
+- ✅ **Fog of war + luci token** (Unreleased): master copre/scopre rettangoli di celle (`setFogRect`/`clearFog`), joueurs vedono celle nere; luce per token dal DM screen (`setLight`) con cerchi sulla mappa; sync WS/P2P + eventi
+- ✅ **Pin messaggi chat** (Unreleased): master fija/sfissa in cima (`pinChat`, `campaign.pinned`)
+- ✅ **Macro dadi nominate** (Unreleased): salva {nome,expr} (max 30, validata), click = tira subito; migra il vecchio formato string[]
+- ✅ **Esporta scheda Markdown + JSON singola + Duplica scheda** (Unreleased): `sheetToMarkdown` (testato), export `.json` reimportabile, `duplicateCharacter` (nuovo id, copia profonda)
+- ✅ **Scala UI 85–125%** (Unreleased): slider in Aspetto, `uiScale` in uiSettings, zoom CSS su :root, clamp in load
+- ✅ **Barra PF colorata** (Unreleased): HpBar in DM screen/combat/party/Overview, `hpColor` testato
+- ✅ **Filtro storico tiri** (Unreleased): chip tutti/attacchi/danni/initiative in CombatLog
 - ✅ **Versionamento delle schede** (v0.2.0): snapshot persistenti per scheda (auto max 1/ora, manuali con etichetta, automatico prima del level-up) + ripristino/elimina — `versions.ts`, `VersionsCard.tsx`, hook in `store.tsx`
 - ✅ **E2E multiplayer** (v0.2.0): server di gioco in CI (porta 3999) + host via UI e player via WS: join, scheda, XP del master — `e2e/multiplayer.spec.ts`, `playwright.config.ts`
 - ✅ **Audit dati SRD in CI** (v0.2.0): validazione completa + conteggi (12 classi, ≥3 archetipi/classe, ≥100 incantesimi) — `packages/data-srd/test/audit.test.ts`
