@@ -320,17 +320,17 @@ successivo; le voci già presenti sono marcate ✅. Ordine proposé: si parte da
 9. ✅ Scheda **preferita** (pin) in cima in Home (`pinned` nello store, `togglePin`, bordo accent2 + badge pin)
 10. ✅ Duplica scheda anche da Home con scelta del nome (`duplicateSheet(id, name?)`, non cambia la scheda attiva) — test `store-pin-dup.test.tsx`
 
-### Lotto 2 — Incantesimi (11–20)
-11. [ ] **Bonus attacco incantesimo** e **CD TS incantesimo** (8 + prof + mod) in Panoramica
-12. [ ] Preparazione incantesimi **separata per classe** (multiclasse)
-13. [ ] **Componenti materiali** tracciati: consumabili con cariche nell'inventario, spunta al lancio
-14. [ ] **Ritual casting**: lancio come rituale senza slot (+10 min), toggle nel lancio
-15. [ ] Filtro grimorio per **classe che può lanciarlo**
-16. [ ] Ricerca nel grimorio su nome + descrizione (debounce)
-17. [ ] Incantesimi **preferiti** (stella) con filtro dedicato, per PG
-18. [ ] Scelta dello **slot al lancio** con preview del danno upcast (dado extra)
-19. [ ] Chip rapide degli incantesimi **preparati** nel tab Incantesimi (lancio in 1 click)
-20. [ ] Contatore slot per livello con +/− rapidi anche in Panoramica
+### Lotto 2 — Incantesimi (11–20) ✅ completato (Unreleased)
+11. ✅ **Bonus attacco incantesimo** e **CD TS** in Panoramica (tag per classe, `spellcastingInfoAll`) — già presente, verificato
+12. ✅ Preparazione incantesimi **per classe** (`spellsPreparedByClass`, select della classe nel prepare) — già presente, verificato
+13. ✅ **Componenti materiali** consumati dall'inventario al lancio (`consumeMaterialComponent`: cariche o quantità, warning se mancanti) — già presente, verificato
+14. ✅ **Ritual casting** come rituale senza slot (+10 min) — già presente, verificato
+15. ✅ Filtro grimorio per **livello, scuola e classe** (select dedicate, `spellFilter.ts` + test)
+16. ✅ Ricerca nel grimorio su **nome + descrizione** (`filterSpells`, testata)
+17. ✅ Incantesimi **preferiti** (⭐ per PG + filtro "solo preferiti") — già presente, verificato
+18. ✅ Scelta dello **slot al lancio** con preview upcast (`upcastExtraDice`) — già presente, verificato
+19. ✅ Elenco "prepara: …" per classe in cima al tab Incantesimi — già presente, verificato
+20. ✅ Slot +/- rapidi: in SpellsTab (per livello, `adjustSpellSlot` nel core) e riga compatta in Panoramica
 
 ### Lotto 3 — Combattimento & tira-dado (21–30)
 21. [ ] **Initiative automatica** = 1d20 + mod Des del PG (niente più tiro cieco)

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   addSpellKnown,
+  adjustSpellSlot,
   castersOf,
   castSpell,
   castSpellRitual,
@@ -15,9 +16,11 @@ import {
   toggleFavoriteSpell,
   unprepareSpellForClass,
   upcastExtraDice,
+  type School,
   type SpellDef,
 } from '@dnd5e/core';
 import { useStore } from './store.js';
+import { filterSpells, SCHOOLS } from './spellFilter.js';
 
 function SpellRow({ spell, char, reg, onChange }: { spell: SpellDef; char: ReturnType<typeof useStore>['char']; reg: ReturnType<typeof useStore>['reg']; onChange: (c: NonNullable<ReturnType<typeof useStore>['char']>) => void }) {
   const { t, tf } = useStore();
@@ -48,7 +51,7 @@ function SpellRow({ spell, char, reg, onChange }: { spell: SpellDef; char: Retur
       </td>
       <td>{spell.level === 0 ? t('sp.cantrip', 'trucchetto') : `${spell.level}°`}</td>
       <td className="muted">
-        {spell.school}{spell.concentration ? ` · ${t('sp.concTag', 'conc.')}` : ''}{spell.ritual ? ` · ${t('sp.ritualTag', 'rituale')}` : ''}
+        {t('sp.school.' + spell.school, spell.school)}{spell.concentration ? ` · ${t('sp.concTag', 'conc.')}` : ''}{spell.ritual ? ` · ${t('sp.ritualTag', 'rituale')}` : ''}
         {mat && <div title={isMaterialConsumed(spell) ? 'componente consumato' : 'componente non consumato'}>M: {mat}</div>}
       </td>
       <td>
@@ -135,17 +138,17 @@ export default function SpellsTab() {
   const { reg, char, setChar, t, tf } = useStore();
   const [filter, setFilter] = useState('');
   const [favOnly, setFavOnly] = useState(false);
+  const [filterLevel, setFilterLevel] = useState<number | ''>('');
+  const [filterSchool, setFilterSchool] = useState<School | ''>('');
+  const [filterClass, setFilterClass] = useState('');
   if (!char) return null;
 
   const casters = castersOf(char, reg);
   const maxKnown = maxSpellsKnown(char, reg);
   const learnable = useMemo(() => learnableSpells(char, reg), [char, reg]);
   const known = char.spellsKnown.map((id) => reg.spells.get(id)).filter(Boolean) as SpellDef[];
-  const q = filter.trim().toLowerCase();
   const favs = char.favoriteSpells ?? [];
-  const shown = (q ? learnable.filter((s) => s.name.toLowerCase().includes(q)) : learnable)
-    .filter((s) => !favOnly || favs.includes(s.id))
-    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+  const shown = filterSpells(learnable, { q: filter, level: filterLevel, school: filterSchool, classId: filterClass, favOnly, favs });
 
   const slots = Object.entries(char.spellSlots)
     .map(([k, v]) => ({ level: Number(k), ...v }))
@@ -179,6 +182,8 @@ export default function SpellsTab() {
               {Array.from({ length: s.total }).map((_, i) => (
                 <span key={i} className="tag" style={{ opacity: i < s.used ? 0.35 : 1 }}>{i < s.used ? '✕' : '●'}</span>
               ))}
+              <button aria-label={tf('sp.regainSlot', 'Recupera uno slot di {n}° livello', { n: s.level })} title={tf('sp.regainSlot', 'Recupera uno slot di {n}° livello', { n: s.level })} disabled={s.used <= 0} onClick={() => setChar(adjustSpellSlot(char, s.level, -1))}>−</button>
+              <button aria-label={tf('sp.spendSlot', 'Spendi uno slot di {n}° livello', { n: s.level })} title={tf('sp.spendSlot', 'Spendi uno slot di {n}° livello', { n: s.level })} disabled={s.used >= s.total} onClick={() => setChar(adjustSpellSlot(char, s.level, +1))}>+</button>
             </span>
           ))}
         </div>
@@ -209,8 +214,20 @@ export default function SpellsTab() {
 
       <div className="card">
         <h3>{t('sp.grimoire', 'Grimorio — impara nuovi incantesimi')}</h3>
-        <div className="row" style={{ marginBottom: 8 }}>
-          <input placeholder={t('sp.search', 'Cerca incantesimo...')} value={filter} onChange={(e) => setFilter(e.target.value)} style={{ maxWidth: 300 }} />
+        <div className="row" style={{ marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
+          <input placeholder={t('sp.search', 'Cerca incantesimo...')} value={filter} onChange={(e) => setFilter(e.target.value)} style={{ maxWidth: 240 }} title={t('sp.searchTitle', 'Cerca per nome o descrizione')} />
+          <select value={filterLevel} onChange={(e) => setFilterLevel(e.target.value === '' ? '' : Number(e.target.value))} title={t('sp.filterLevel', 'Filtra per livello')}>
+            <option value="">{t('sp.allLevels', 'tutti i livelli')}</option>
+            {Array.from({ length: 10 }).map((_, l) => <option key={l} value={l}>{l === 0 ? t('sp.cantrip', 'trucchetto') : `${l}°`}</option>)}
+          </select>
+          <select value={filterSchool} onChange={(e) => setFilterSchool(e.target.value as School | '')} title={t('sp.filterSchool', 'Filtra per scuola di magia')}>
+            <option value="">{t('sp.allSchools', 'tutte le scuole')}</option>
+            {SCHOOLS.map((sc) => <option key={sc} value={sc}>{t('sp.school.' + sc, sc)}</option>)}
+          </select>
+          <select value={filterClass} onChange={(e) => setFilterClass(e.target.value)} title={t('sp.filterClass', 'Filtra per classe che può lanciarlo')}>
+            <option value="">{t('sp.allClasses', 'tutte le classi')}</option>
+            {casters.map((c) => <option key={c.classId} value={c.classId}>{reg.classes.get(c.classId)?.name ?? c.classId}</option>)}
+          </select>
           <label style={{ margin: 0 }} className="row">
             <input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} style={{ width: 'auto' }} />
             {t('sp.favOnly', 'solo ⭐ preferiti')}

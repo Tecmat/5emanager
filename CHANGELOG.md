@@ -19,6 +19,8 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 - **Home più ordinata**: ordinamento delle schede locali per ultima modifica / nome / livello (persistito in `dnd5e.homeSort.v1`), **pin "preferita"** (scheda in cima con bordo e badge), **Duplica** direttamente dalla card con scelta del nome (`duplicateSheet` nello store: nuovo id, non cambia la scheda attiva); le card sono ora accessibili da tastiera (role=button + Invio/Spazio).
 - **Tiri della morte completi**: oltre a successi/fallimenti con click, i bottoni **Stabilizza** (azzera i tiri della morte, resta a 0 PF e incosciente) e **Reset**; il **riposo lungo ora stabilizza** il PG. Test in `packages/core/test/death-saves.test.ts`.
 - **Export libreria come `.5elib`**: stesso formato di prima, ma il file si chiama `5emanager-libreria.5elib` (anche su desktop via Tauri).
+- **Grimorio con filtri completi**: ricerca su nome **e descrizione** + filtri per livello, scuola di magia (etichette IT/EN) e classe che può lanciare l'incantesimo (`spellFilter.ts`, testato).
+- **Slot incantesimo +/- rapidi**: spendi/recupera uno slot per livello direttamente nel tab Incantesimi e in una riga compatta in Panoramica (`adjustSpellSlot` nel core, clamp 0..totale, testato).
 
 ### Corretto
 - **Mappa tattica che si muoveva col mouse**: il pan dello sfondo ora parte solo sulla vista zoomata e solo dopo aver trascinato oltre una soglia di 6 px (i click non spostano più nulla); il trascinamento di un token non attiva più il pan (stopPropagation). Hint aggiornato.

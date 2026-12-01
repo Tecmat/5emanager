@@ -210,6 +210,15 @@ export function consumeMaterialComponent(char: Character, spell: SpellDef): { ch
   return { character: updateItem(char, item.id, { quantity: item.quantity - 1 }), consumed: item.name };
 }
 
+/** spende/recupera slot di un livello (delta>0 spende, delta<0 recupera; clamp 0..total) */
+export function adjustSpellSlot(char: Character, level: number, delta: number): Character {
+  const slot = char.spellSlots[level];
+  if (!slot || slot.total <= 0 || delta === 0) return char;
+  const used = Math.max(0, Math.min(slot.total, slot.used + delta));
+  if (used === slot.used) return char;
+  return { ...char, spellSlots: { ...char.spellSlots, [level]: { total: slot.total, used } }, updatedAt: new Date().toISOString() };
+}
+
 /** lancia un incantesimo consumando uno slot di livello >= al livello dell'incantesimo (upcast) */
 export function castSpell(char: Character, spellId: string, slotLevel: number, reg: Registry): CastResult {
   const spell = reg.spells.get(spellId);

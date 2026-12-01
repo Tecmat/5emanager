@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import {
   ABILITIES,
   addXp,
+  adjustSpellSlot,
   armorClass,
   canLevelUp,
   carryingCapacity,
@@ -183,6 +184,10 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
   const hpPct = Math.max(0, Math.min(100, (char.hp.current / Math.max(1, hpMax)) * 100));
   const { ac, breakdown } = armorClass(char, reg);
   const cap = carryingCapacity(char);
+  const slotLevels = Object.entries(char.spellSlots)
+    .map(([k, v]) => ({ level: Number(k), ...v }))
+    .filter((s) => s.level <= 9 && s.total > 0)
+    .sort((a, b) => a.level - b.level);
   const race = reg.races.get(char.raceId);
   const bgName = char.background ? (reg.backgrounds.get(char.background)?.name ?? char.background) : '';
   const subrace = race?.subraces.find((s) => s.id === char.subraceId);
@@ -367,6 +372,18 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
               {spellcastingInfoAll(char, reg).map((si) => (
                 <span key={si.classId} className="tag" title={tf('ov.spellTagTitle', 'Incantesimi di {cls} (caratteristica {ab})', { cls: reg.classes.get(si.classId)?.name ?? si.classId, ab: si.ability.toUpperCase() })}>
                   {<Icon name="wand" size={14} />}{tf('ov.spellTag', '🔮 {cls}: attacco {atk} · CD {dc}', { cls: reg.classes.get(si.classId)?.name ?? si.classId, atk: fmt(si.attackBonus), dc: si.saveDC })}
+                </span>
+              ))}
+            </div>
+          )}
+          {slotLevels.length > 0 && (
+            <div className="row" style={{ marginTop: 6, flexWrap: 'wrap', gap: 6 }}>
+              <span className="muted">{t('ov.slots', 'Slot:')}</span>
+              {slotLevels.map((s) => (
+                <span key={s.level} className="tag">
+                  {s.level}° {s.total - s.used}/{s.total}
+                  <button style={{ marginLeft: 4 }} aria-label={tf('sp.regainSlot', 'Recupera uno slot di {n}° livello', { n: s.level })} title={tf('sp.regainSlot', 'Recupera uno slot di {n}° livello', { n: s.level })} disabled={s.used <= 0} onClick={() => setChar(adjustSpellSlot(char, s.level, -1))}>−</button>
+                  <button aria-label={tf('sp.spendSlot', 'Spendi uno slot di {n}° livello', { n: s.level })} title={tf('sp.spendSlot', 'Spendi uno slot di {n}° livello', { n: s.level })} disabled={s.used >= s.total} onClick={() => setChar(adjustSpellSlot(char, s.level, +1))}>+</button>
                 </span>
               ))}
             </div>
