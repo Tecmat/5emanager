@@ -429,3 +429,129 @@ Test: `packages/core/test/map-features.test.ts` (9) + `packages/server/test/mast
 98. [✅] AppImage con **zsync** per update incrementali
 99. [✅] Badge versione in-app con link al CHANGELOG
 100. [✅] Pagina **"Novità"** in-app navigabile (storico delle news, non solo il dialog al cambio versione)
+
+## 🎯 Backlog 200 — 100 nuove feature in 10 lotti da 10 (dic 2026, bozza)
+
+In gran parte feature **nuove**; alcune voci sono **miglioramenti di feature esistenti**
+(segnalati con 🔄). Stessa regola del Backlog 100: ogni lotto si implementa con test +
+typecheck + CI verde su main prima del successivo.
+
+### Lotto 1 — Scheda & progressione (101–110)
+101. Storico modifiche per caratteristica (audit log con valore precedente/nuovo e causa)
+102. 🔄 PF massimi al 1° livello: dado vita massimo invece della media (house-rule)
+103. 🔄 Conteggio automatico sintonizzazione: oggetti magici attunati vs limite 3 con warning
+104. Velocità alternativa (volo/nuoto/scalata) calcolata dall'equipaggiamento e dai tratti
+105. Sensi speciali (scurovisione, visione nel buio, tremorsense...) con raggio visibile in scheda
+106. Resistenze / vulnerabilità / immunità (danni e condizioni) con badge in Panoramica e filtroCombattimento
+107. 🔄 Competenze (skills) con bonus calcolato e flag proficiency/expertise in un'unica tabella
+108. 🔄 Background completo in scheda: tratti, legame, difetto, ideali editabili
+109. Allineamento e tratti di personalità editabili in scheda
+110. Note rapide di sessione per PG con timestamp (visibili solo al proprietario)
+
+### Lotto 2 — Incantesimi avanzati (111–120)
+111. 🔄 Ripristino slot distinguer per riposo breve vs lungo secondo la classe
+112. 🔄 Tracker di concentration: lanciare un incantesimo con concentration imposta il flag; danno subito → tiro COS CD 10 automatico
+113. Suggerimento automatico di upcast (danno/turni extra per slot superiore)
+114. Incantesimi "sempre preparati" (dominio, initiation) esclusi dal conteggiodaily
+115. Lista incantesimi di reazione (counterspell, shield...) con trigger visibile in combattimento
+116. 🔄 Pergamene/bacchette: cariche tracciate separatamente dall'oggetto
+117. Macro "tira + lancia": dado di attacco e incantesimo in un click
+118. Esporta grimorio in PDF (stile scheda)
+119. 🔄 Filtro grimorio per tipo di azione (azione / bonus / reazione)
+120. 🔄 Checklist componenti V/S/M con evidenziazione di quelli mancanti dall'inventario
+
+### Lotto 3 — Combattimento avanzato (121–130)
+121. Azioni bonus e reazioni tracciate per turno (spunte con reset automatico in `nextTurn`)
+122. Multiattacco automatico dal bonus di attacco (numero di attacchi)
+123. Copertura mezza / tre quarti / totale con modificatore CA selezionabile
+124. Sorpresa: round di sorpresa con relativa appliazione di effetti
+125. Mark "attacco di opportunità" sul token quando un nemico si muove
+126. Danno da caduta automatico (1d6 ogni 20 ft) al movimento verticale
+127. Azione "aiutare" (help): vantaggio al prossimo tiro dell'alleato
+128. Stabilizzare/curare alleato con tiro di Medicina CD 10 tracciato
+129. Disimpegnarsi (disengage) marcato con vantaggio ai tiri di opportunità nemici
+130. 🔄 Export del log di combattimento in Markdown con intestazione round per round
+
+### Lotto 4 — Mappa & strumenti master (131–140)
+131. 🔄 Riordino ordine di turno con drag & drop sulle righe
+132. Fog of war semplice: aree nere che il master rivela con pennello
+133. 🔄 Righello multi-tratto: misura accumulata su più segmenti
+134. Token di taglia multipla (Grande 2×2, Enorme 3×3, Colossale 4×4)
+135. Condizioni visibili come badge colorati direttamente sul token in mappa
+136. Aura/emanazione: raggio colorato attorno al token (es. aura di paladino)
+137. Ping multipli con colori diversi per giocatore
+138. Griglia esagonale (flat-top / pointy-top) oltre a quella quadrata
+139. 🔄 Importa mappa da file con scala impostabile (ft per pixel) oltre all'URL
+140. Salvataggio preset di vista mappa (zoom + centro) riapplicabili con un click
+
+### Lotto 5 — Multiplayer & server (141–150)
+141. 🔄 Riconnessione automatica con resume della campagna (già in parte: completarla con stato战斗 preservato)
+142. "Alza la mano" per i giocatori con indicatore nella party strip
+143. Votazione rapida sì/no in chat con conteggio live
+144. Condivisione file in chat (upload con limite di dimensione, anteprima immagini)
+145. Storico accessi alla campagna (chi è entrato, quando, da quale IP)
+146. 🔄 Snapshot della campagna scaricabile dal pannello master (.5ecampaign)
+147. Timer di pausa con votazione di tutti i giocatori
+148. Menzioni @nome in chat con notifica al giocatore menzionato
+149. Colore personalizzato per il nome di ciascun giocatore in chat e party strip
+150. 🔄 Backup automatico delle campagne sul server a intervalli regolari
+
+### Lotto 6 — Contenuti custom & editor (151–160)
+151. Editor razze con geração automatica dei tratti dal template
+152. 🔄 Editor sottoclassi con anteprima progressione per livello
+153. Spell list custom assegnabile a una classe homebrew
+154. Lint delle regole homebrew: warning su bilanciamento (danno medio vs SRD, CA anomala)
+155. 🔄 Import .5epack con risoluzione conflitti (sostituisci / tieni entrambi / salta)
+156. Batch edit: modifica lo stesso campo su più contenuti custom selezionati
+157. 🔄 Ricerca globale nei contenuti custom (cmd-K esteso)
+158. Tag per contenuti custom con filtro nella libreria
+159. Anteprima statblock stile PDF per nemici e PG
+160. Versionamento dei pacchetti .5epack (v1, v2... con changelog interno)
+
+### Lotto 7 — Dati, export & backup (161–170)
+161. Export campagna completa (stato master + giocatori) in .5ecampaign
+162. Import .5ecampaign con validazione e anteprima del diff
+163. QR code per esportare/importare una singola scheda tra dispositivi
+164. Sync selettivo: scegli quali schede sincronizzare sull'account
+165. Backup crittografato con passphrase (AES-GCM) esportabile in .5ebackup
+166. 🔄 Backup automatico crittografato sul server oltre a quello locale
+167. Export compresso (gzip) per libreria e campagne grandi
+168. Import con dry-run: anteprima di cosa verrebbe creato/modificato prima di confermare
+169. Migrazione automatica dai vecchi formati di export
+170. Checksum di integrità (SHA-256) su ogni file importato
+
+### Lotto 8 — UX, accessibilità & qualità (171–180)
+171. 🔄 Command palette con ricerca fuzzy e comandi recenti in cima
+172. Tema scuro programmato (es. automatico dopo il tramonto)
+173. Scorciatoie da tastiera personalizzabili (mappa tasti in impostazioni)
+174. 🔄 Geste touch: swipe sinistra/destra per cambiare tab
+175. Split view: scheda e grimorio affiancati su schermi larghi
+176. Modalità fullscreen (F11) senza chrome del browser
+177. 🔄 Stampa diretta della scheda (stampa/PDF dal browser) con layout ottimizzato
+178. Font per dislessia (OpenDyslexic) come opzione tipografica
+179. Palette per daltonismo (deuteranopia / protanopia / tritanopia)
+180. Notifiche desktop (Web Notification) per l'inizio del proprio turno in multiplayer
+
+### Lotto 9 — Piattaforme & distribuzione (181–190)
+181. 🔄 Flatpak: finestra che appare con `--device=dri` + `WEBKIT_DISABLE_DMABUF_RENDERER=1` (v0.2.14)
+182. 🔄 AUR: publish automatica della nuova versione a ogni release
+183. Winget: auto-submit della PR su winget-pkgs via CI
+184. Pacchetto macOS DMG (oltre all'AppImage)
+185. Pacchetto MSIX per Microsoft Store (Windows)
+186. CI per build iOS (Capacitor) con TestFlight
+187. 🔄 APK split per ABI (arm64-v8a / armeabi-v7a) per ridurre la dimensione
+188. PWA: prompt di installazione personalizzato al posto di quello del browser
+189. Deep link 5ELAN: condivisibile anche dalla web app (share sheet)
+190. 🔄 Controllo versione all'avvio e ogni 6h con banner non invasivo
+
+### Lotto 10 — Motore regole, house-rules & qualità (191–200)
+191. House-rule: tiri del master visibili a tutti (no tiri nascosti)
+192. House-rule: crítico sempre al 20 naturale
+193. House-rule: massimo al dado vita al 1° livello
+194. House-rule: point-buy esteso (32 punti)
+195. Variante: bonus di competenza = 2 + metà del livello (progressione epica)
+196. Variante: armatura come riduzione del danno (DR) invece che CA
+197. Variante: background concede 2 competenze automaticamente
+198. Property-based tests sul level-up (generazione casuale di PG fino al 20)
+199. Budget di dimensione del bundle in CI (fallisce se il bundle cresce troppo)
+200. Video tutorial integrati nella guida in-app (embed con playlist tematica)
