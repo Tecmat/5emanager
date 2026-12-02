@@ -10,6 +10,8 @@ finish-args:
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
+  - --device=dri              # GPU: senza di essa WebKitGTK non renderizza e la finestra non appare
+  - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1  # il renderer DMA-BUF di WebKitGTK 2.42+ fallisce dentro la sandbox flatpak (finestra nera/assente)
   - --share=network          # P2P LAN e server remoto (ws/wss) configurabili nell'app
   - --talk-name=org.freedesktop.Notifications   # promemoria di sessione (Notification API)
   - --talk-name=org.freedesktop.portal.Desktop  # apertura link esterni via portal
