@@ -60,6 +60,26 @@ jobs:
           cp target/release/emanager ../flatpak/bin/emanager
           ls -la ../flatpak/bin/emanager
 
+      - name: Timbra la versione nel metainfo (evita versione stantia in GNOME Software/Flathub)
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          [ -n "$VERSION" ] || VERSION="dev"
+          TODAY=$(date +%F)
+          python3 - "$VERSION" "$TODAY" <<'PY'
+          import re, sys
+          ver, today = sys.argv[1], sys.argv[2]
+          p = "flatpak/io.github.Tecmat.Manager5e.metainfo.xml"
+          s = open(p).read()
+          entry = ('    <release version="%s" date="%s">\n'
+                   '      <description><p>5e Manager %s.</p></description>\n'
+                   '    </release>\n' % (ver, today, ver))
+          if '<release version="%s"' % ver in s:
+              print("metainfo gia' alla versione", ver); sys.exit(0)
+          s = s.replace("  <releases>\n", "  <releases>\n" + entry, 1)
+          open(p, "w").write(s)
+          print("metainfo aggiornato a", ver)
+          PY
+
       - name: Build (flatpak-builder)
         run: |
           flatpak-builder --force-clean --user --repo=flatpak-repo build-dir flatpak/io.github.Tecmat.Manager5e.yml
