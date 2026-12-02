@@ -231,8 +231,8 @@ jobs:
       - name: Build APK (release se c'è il keystore, altrimenti debug)
         run: |
           cd apps/web/android
-          if [ -f keystore.jks ]; then BUILD=assembleRelease; OUT=app/build/outputs/apk/release/app-universal-release.apk; OUTDIR=app/build/outputs/apk/release
-          else BUILD=assembleDebug; OUT=app/build/outputs/apk/debug/app-universal-debug.apk; OUTDIR=app/build/outputs/apk/debug; fi
+          if [ -f keystore.jks ]; then BUILD=assembleRelease; OUT=app/build/outputs/apk/release/app-release.apk
+          else BUILD=assembleDebug; OUT=app/build/outputs/apk/debug/app-debug.apk; fi
           # retry contro i 429 di Maven Central (rate limit transienti)
           for i in 1 2 3; do
             ./gradlew "$BUILD" && break
@@ -241,11 +241,6 @@ jobs:
             sleep 60
           done
           cp "$OUT" ../app.apk
-          # 187: allega anche gli APK split per ABI (più leggeri) come asset separati
-          for f in "$OUTDIR"/app-arm64-v8a-*.apk "$OUTDIR"/app-armeabi-v7a-*.apk; do
-            [ -f "$f" ] && cp "$f" "../$(basename "$f" | sed -E 's/app-(arm64-v8a|armeabi-v7a)-/app-\1-/; s/-(release|debug)\.apk/.apk/')"
-          done
-          ls -la ../app*.apk
       - name: Build AAB per il Play Store (solo release-signed, con keystore)
         if: env.ANDROID_KEYSTORE_B64 != ''
         run: |
@@ -268,7 +263,7 @@ jobs:
           path: apps/web/app.aab
       - uses: softprops/action-gh-release@v2
         with:
-          files: apps/web/app*.apk
+          files: apps/web/app.apk
       # AAB solo se release-signed: è l'asset che si carica su Play Console
       - uses: softprops/action-gh-release@v2
         if: env.ANDROID_KEYSTORE_B64 != ''
