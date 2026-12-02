@@ -3,6 +3,7 @@ import {
   addCurrency,
   addItem,
   attunedCount,
+  attunementLimitReached,
   buyItem,
   carryingCapacity,
   craftItem,
@@ -143,6 +144,11 @@ export default function InventoryTab() {
             <button onClick={() => setChar(addCurrency(char, { gp }))}>{t('inv.addGold', 'Aggiungi MO')}</button>
           </div>
           <div className="muted" style={{ marginTop: 8 }}>{tf('inv.attunement', 'Sintonizzazione: {a}/{b} oggetti magici', { a: attunedCount(char), b: MAX_ATTUNEMENT })}</div>
+          {attunementLimitReached(char) && (
+            <div style={{ marginTop: 4, color: 'var(--warn)', fontSize: 12 }}>
+              {t('inv.attunementWarn', '⚠️ Limite di sintonizzazione raggiunto: non puoi sintonizzarti ad altri oggetti magici (salvo house-rule).')}
+            </div>
+          )}
           <div style={{ marginTop: 4 }}><b>{tf('inv.treasure', 'Tesoro totale: {gp} mo', { gp: Math.round(totalTreasureGp(char) * 100) / 100 })}</b></div>
         </div>
 

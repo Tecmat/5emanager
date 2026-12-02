@@ -331,6 +331,8 @@ export interface HouseRules {
   bypassXpCheck: boolean;
   bypassLevelCap: boolean;
   bypassPrereq: boolean;
+  /** PF massimi: tutti i dadi vita al valore massimo invece della media/tiro */
+  maxHpDice: boolean;
 }
 
 export const DEFAULT_HOUSE_RULES: HouseRules = {
@@ -340,6 +342,7 @@ export const DEFAULT_HOUSE_RULES: HouseRules = {
   bypassXpCheck: false,
   bypassLevelCap: false,
   bypassPrereq: false,
+  maxHpDice: false,
 };
 
 export interface Character {
@@ -380,6 +383,28 @@ export interface Character {
   /** incantesimi preparati divisi per classe (multiclasse): classId -> spellId[] */
   spellsPreparedByClass: Record<string, string[]>;
   notes: string;
+  /** storico modifiche ai punteggi caratteristica (audit log) */
+  abilityHistory?: AbilityHistoryEntry[];
+  /** velocità alternative in ft (oltre alla base della razza) */
+  speeds?: Partial<Record<'fly' | 'swim' | 'climb', number>>;
+  /** sensi speciali in ft */
+  senses?: Partial<Record<'darkvision' | 'blindsight' | 'tremorsense' | 'truesight', number>>;
+  /** resistenze/vulnerabilità/immunità al danno (tipi di danno, es. 'fire', 'taglio') */
+  damageResistances?: string[];
+  damageVulnerabilities?: string[];
+  damageImmunities?: string[];
+  /** immunità alle condizioni (es. 'avvelenato', 'spaventato') */
+  conditionImmunities?: string[];
+  /** tratti di personalità, ideali, legami, difetti (testo libero) */
+  personality?: { traits?: string; ideals?: string; bonds?: string; flaws?: string };
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AbilityHistoryEntry {
+  at: string;
+  ability: Ability;
+  from: number;
+  to: number;
+  cause: string;
 }

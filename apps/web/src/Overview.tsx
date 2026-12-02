@@ -23,6 +23,7 @@ import {
   recordDeathSave,
   resetDeathSaves,
   savingThrowBonus,
+  setAbilityScore,
   setExhaustion,
   stabilize,
   shortRest,
@@ -66,6 +67,8 @@ const RULE_LABELS: [keyof HouseRules, string][] = [
   ['bypassAttunementLimit', 'Ignora sintonizzazione max 3'],
   ['bypassXpCheck', 'Level-up senza requisiti XP'],
   ['bypassLevelCap', 'Supera il livello 20'],
+  ['bypassPrereq', 'Ignora prerequisiti di multiclasse'],
+  ['maxHpDice', 'PF massimi: tutti i dadi vita al massimo'],
 ];
 
 const ABILITY_IT: Record<Ability, string> = { str: 'Forza', dex: 'Destrezza', con: 'Costituzione', int: 'Intelligenza', wis: 'Saggezza', cha: 'Carisma' };
@@ -482,7 +485,7 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
                     type="number" min={1} max={30}
                     className="score" style={{ width: 52, textAlign: 'center' }}
                     value={char.abilityScores[ab]}
-                    onChange={(e) => setChar({ ...char, abilityScores: { ...char.abilityScores, [ab]: Math.max(1, Math.min(30, Number(e.target.value))) }, updatedAt: new Date().toISOString() })}
+                    onChange={(e) => setChar(setAbilityScore(char, ab, Math.max(1, Math.min(30, Number(e.target.value))), 'edit'))}
                   />
                 ) : (
                   <div className="score">{char.abilityScores[ab]}</div>
@@ -491,6 +494,23 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
               </div>
             ))}
           </div>
+          {(char.abilityHistory?.length ?? 0) > 0 && (
+            <details style={{ marginTop: 8 }}>
+              <summary className="muted">{tf('ov.abilityHistory', 'Storico modifiche caratteristiche ({n})', { n: char.abilityHistory!.length })}</summary>
+              <table style={{ marginTop: 6 }}>
+                <tbody>
+                  {[...char.abilityHistory!].reverse().map((h, i) => (
+                    <tr key={i}>
+                      <td className="muted" style={{ whiteSpace: 'nowrap' }}>{new Date(h.at).toLocaleString()}</td>
+                      <td>{ABILITY_IT[h.ability]}</td>
+                      <td><b>{h.from} → {h.to}</b></td>
+                      <td className="muted">{h.cause}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
         </div>
       </div>
 
@@ -525,6 +545,100 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
               })}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <div className="grid cols2">
+        <div className="card">
+          <h3>{t('ov.details', 'Dettagli PG')}</h3>
+          {char.background && reg.backgrounds.get(char.background) && (
+            <div style={{ marginBottom: 8 }}>
+              <b>{t('ov.backgroundFeature', 'Tratto di background')}: {reg.backgrounds.get(char.background)!.feature.name}</b>
+              <div className="muted" style={{ fontSize: 12 }}>{reg.backgrounds.get(char.background)!.feature.description}</div>
+            </div>
+          )}
+          <div className="grid cols2">
+            <div>
+              <label>{t('ov.traits', 'Tratti di personalità')}</label>
+              <input value={char.personality?.traits ?? ''} onChange={(e) => setChar({ ...char, personality: { ...char.personality, traits: e.target.value }, updatedAt: new Date().toISOString() })} disabled={!editing} />
+            </div>
+            <div>
+              <label>{t('ov.ideals', 'Ideali')}</label>
+              <input value={char.personality?.ideals ?? ''} onChange={(e) => setChar({ ...char, personality: { ...char.personality, ideals: e.target.value }, updatedAt: new Date().toISOString() })} disabled={!editing} />
+            </div>
+            <div>
+              <label>{t('ov.bonds', 'Legami')}</label>
+              <input value={char.personality?.bonds ?? ''} onChange={(e) => setChar({ ...char, personality: { ...char.personality, bonds: e.target.value }, updatedAt: new Date().toISOString() })} disabled={!editing} />
+            </div>
+            <div>
+              <label>{t('ov.flaws', 'Difetti')}</label>
+              <input value={char.personality?.flaws ?? ''} onChange={(e) => setChar({ ...char, personality: { ...char.personality, flaws: e.target.value }, updatedAt: new Date().toISOString() })} disabled={!editing} />
+            </div>
+          </div>
+        </div>
+        <div className="card">
+          <h3>{t('ov.sensesSpeeds', 'Sensi, velocità e resistenze')}</h3>
+          <div className="row" style={{ gap: 6, marginBottom: 6 }}>
+            <span className="tag">{tf('ov.speedBase', 'Velocità {v} ft', { v: speedOf(char, reg) })}</span>
+            {(['fly', 'swim', 'climb'] as const).map((k) => char.speeds?.[k] !== undefined && (
+              <span key={k} className="tag custom">{t('ov.speed.' + k, k)} {char.speeds[k]} ft</span>
+            ))}
+            {(['darkvision', 'blindsight', 'tremorsense', 'truesight'] as const).map((k) => char.senses?.[k] !== undefined && (
+              <span key={k} className="tag custom">{t('ov.sense.' + k, k)} {char.senses[k]} ft</span>
+            ))}
+          </div>
+          {(char.damageResistances?.length || char.damageVulnerabilities?.length || char.damageImmunities?.length || char.conditionImmunities?.length) ? (
+            <div className="row" style={{ gap: 6 }}>
+              {(char.damageResistances ?? []).map((d) => <span key={'r' + d} className="tag">{t('ov.res', 'resistenza')} {d}</span>)}
+              {(char.damageVulnerabilities ?? []).map((d) => <span key={'v' + d} className="tag" style={{ borderColor: 'var(--warn)' }}>{t('ov.vuln', 'vulnerabilità')} {d}</span>)}
+              {(char.damageImmunities ?? []).map((d) => <span key={'i' + d} className="tag custom">{t('ov.imm', 'immunità')} {d}</span>)}
+              {(char.conditionImmunities ?? []).map((d) => <span key={'c' + d} className="tag custom">{t('ov.condImm', 'imm. cond.')} {d}</span>)}
+            </div>
+          ) : (
+            <div className="muted">{t('ov.noSenses', 'Nessun senso speciale o resistenza registrata.')}</div>
+          )}
+          {editing && (
+            <div className="grid cols2" style={{ marginTop: 8 }}>
+              <div>
+                <label>{t('ov.editRes', 'Resistenze al danno (separate da virgola)')}</label>
+                <input value={(char.damageResistances ?? []).join(', ')} onChange={(e) => setChar({ ...char, damageResistances: e.target.value.split(',').map((s) => s.trim()).filter(Boolean), updatedAt: new Date().toISOString() })} />
+              </div>
+              <div>
+                <label>{t('ov.editVuln', 'Vulnerabilità al danno (separate da virgola)')}</label>
+                <input value={(char.damageVulnerabilities ?? []).join(', ')} onChange={(e) => setChar({ ...char, damageVulnerabilities: e.target.value.split(',').map((s) => s.trim()).filter(Boolean), updatedAt: new Date().toISOString() })} />
+              </div>
+              <div>
+                <label>{t('ov.editImm', 'Immunità al danno (separate da virgola)')}</label>
+                <input value={(char.damageImmunities ?? []).join(', ')} onChange={(e) => setChar({ ...char, damageImmunities: e.target.value.split(',').map((s) => s.trim()).filter(Boolean), updatedAt: new Date().toISOString() })} />
+              </div>
+              <div>
+                <label>{t('ov.editCondImm', 'Immunità alle condizioni (separate da virgola)')}</label>
+                <input value={(char.conditionImmunities ?? []).join(', ')} onChange={(e) => setChar({ ...char, conditionImmunities: e.target.value.split(',').map((s) => s.trim()).filter(Boolean), updatedAt: new Date().toISOString() })} />
+              </div>
+              <div>
+                <label>{t('ov.editSpeeds', 'Velocità alternativa fly/swim/climb (ft, es. "60/0/30")')}</label>
+                <input
+                  value={`${char.speeds?.fly ?? ''}/${char.speeds?.swim ?? ''}/${char.speeds?.climb ?? ''}`}
+                  onChange={(e) => {
+                    const [f, s, c] = e.target.value.split('/');
+                    const speeds = { fly: f ? Number(f) : undefined, swim: s ? Number(s) : undefined, climb: c ? Number(c) : undefined };
+                    setChar({ ...char, speeds, updatedAt: new Date().toISOString() });
+                  }}
+                />
+              </div>
+              <div>
+                <label>{t('ov.editSenses', 'Sensi darkvision/blindsight/tremorsense/truesight (ft, es. "60/0/0/0")')}</label>
+                <input
+                  value={`${char.senses?.darkvision ?? ''}/${char.senses?.blindsight ?? ''}/${char.senses?.tremorsense ?? ''}/${char.senses?.truesight ?? ''}`}
+                  onChange={(e) => {
+                    const [d, b, tr, t] = e.target.value.split('/');
+                    const senses = { darkvision: d ? Number(d) : undefined, blindsight: b ? Number(b) : undefined, tremorsense: tr ? Number(tr) : undefined, truesight: t ? Number(t) : undefined };
+                    setChar({ ...char, senses, updatedAt: new Date().toISOString() });
+                  }}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

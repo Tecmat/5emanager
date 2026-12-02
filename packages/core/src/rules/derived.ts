@@ -163,11 +163,12 @@ export function attackBonus(char: Character, weapon: WeaponDef): { bonus: number
 export function maxHp(char: Character, reg: Registry): number {
   const conMod = modifierOf(char, 'con');
   let hp = conMod * totalLevel(char);
+  const allDiceMax = char.houseRules?.maxHpDice ?? false;
   for (const cl of char.classLevels) {
     const cls = reg.classes.get(cl.classId);
     const die = cls?.hitDie ?? 8;
     for (let i = 0; i < cl.hitDiceRolled.length; i++) {
-      hp += i === 0 ? die : cl.hitDiceRolled[i];
+      hp += allDiceMax || i === 0 ? die : cl.hitDiceRolled[i];
     }
   }
   hp += maxHpBonusFromEffects(char, reg);
