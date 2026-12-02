@@ -149,6 +149,8 @@ export interface SpellDef {
   classes?: string[];
   /** icona scelta dal set interno dell'app (nome IconName), mostrata nelle liste */
   icon?: string;
+  /** tag per filtri nella libreria custom */
+  tags?: string[];
   source: 'srd' | 'custom';
 }
 
@@ -333,6 +335,14 @@ export interface HouseRules {
   bypassPrereq: boolean;
   /** PF massimi: tutti i dadi vita al valore massimo invece della media/tiro */
   maxHpDice: boolean;
+  /** 191: i tiri del master restano nascosti ai giocatori */
+  hideMasterRolls: boolean;
+  /** 192: crítico (20 naturale) = danno massimo dei dadi invece del doppio tiro */
+  critMaxDamage: boolean;
+  /** 195: bonus di competenza epico = 2 + metà del livello */
+  epicProficiency: boolean;
+  /** 196: l'armatura dà riduzione del danno (CA-10) invece di alzare solo la CA */
+  armorAsDr: boolean;
 }
 
 export const DEFAULT_HOUSE_RULES: HouseRules = {
@@ -343,6 +353,10 @@ export const DEFAULT_HOUSE_RULES: HouseRules = {
   bypassLevelCap: false,
   bypassPrereq: false,
   maxHpDice: false,
+  hideMasterRolls: false,
+  critMaxDamage: false,
+  epicProficiency: false,
+  armorAsDr: false,
 };
 
 export interface Character {

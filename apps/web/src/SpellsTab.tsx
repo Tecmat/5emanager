@@ -141,6 +141,7 @@ export default function SpellsTab() {
   const [filterLevel, setFilterLevel] = useState<number | ''>('');
   const [filterSchool, setFilterSchool] = useState<School | ''>('');
   const [filterClass, setFilterClass] = useState('');
+  const [filterAction, setFilterAction] = useState<'' | 'azione' | 'bonus' | 'reazione'>('');
   if (!char) return null;
 
   const casters = castersOf(char, reg);
@@ -148,7 +149,7 @@ export default function SpellsTab() {
   const learnable = useMemo(() => learnableSpells(char, reg), [char, reg]);
   const known = char.spellsKnown.map((id) => reg.spells.get(id)).filter(Boolean) as SpellDef[];
   const favs = char.favoriteSpells ?? [];
-  const shown = filterSpells(learnable, { q: filter, level: filterLevel, school: filterSchool, classId: filterClass, favOnly, favs });
+  const shown = filterSpells(learnable, { q: filter, level: filterLevel, school: filterSchool, classId: filterClass, favOnly, favs, action: filterAction });
 
   const slots = Object.entries(char.spellSlots)
     .map(([k, v]) => ({ level: Number(k), ...v }))
@@ -227,6 +228,12 @@ export default function SpellsTab() {
           <select value={filterClass} onChange={(e) => setFilterClass(e.target.value)} title={t('sp.filterClass', 'Filtra per classe che può lanciarlo')}>
             <option value="">{t('sp.allClasses', 'tutte le classi')}</option>
             {casters.map((c) => <option key={c.classId} value={c.classId}>{reg.classes.get(c.classId)?.name ?? c.classId}</option>)}
+          </select>
+          <select value={filterAction} onChange={(e) => setFilterAction(e.target.value as '' | 'azione' | 'bonus' | 'reazione')} title={t('sp.filterAction', 'Filtra per tipo di azione')}>
+            <option value="">{t('sp.allActions', 'tutte le azioni')}</option>
+            <option value="azione">{t('sp.action', 'azione')}</option>
+            <option value="bonus">{t('sp.actionBonus', 'azione bonus')}</option>
+            <option value="reazione">{t('sp.actionReazione', 'reazione')}</option>
           </select>
           <label style={{ margin: 0 }} className="row">
             <input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} style={{ width: 'auto' }} />

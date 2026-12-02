@@ -16,6 +16,13 @@ export function proficiencyBonus(level: number): number {
   return 2 + Math.floor((Math.max(1, level) - 1) / 4);
 }
 
+/** 195: bonus di competenza del PG, con variante epica (2 + metà livello) se house-rule attiva */
+export function proficiencyBonusFor(char: Character): number {
+  const lvl = totalLevel(char);
+  if (char.houseRules?.epicProficiency) return 2 + Math.floor(lvl / 2);
+  return proficiencyBonus(lvl);
+}
+
 export function modifierOf(char: Character, ability: Ability): number {
   return abilityModifier(char.abilityScores[ability]);
 }

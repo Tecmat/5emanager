@@ -353,7 +353,14 @@ export function shortRest(char: Character, reg: Registry, dice = 1): { character
       updatedAt: new Date().toISOString(),
     };
   }
-  const next = logJournal(cur, n > 0 ? `Riposo breve: ${n} dado/i vita (${rolls.join(', ')}) → +${healed} PF` : 'Riposo breve (nessun dado vita speso)', 'session');
+  // 111: il riposo breve recupera anche gli slot di patto (warlock, chiavi > 9)
+  const spellSlots: Character['spellSlots'] = {};
+  for (const [k, v] of Object.entries(cur.spellSlots)) {
+    const key = Number(k);
+    spellSlots[key] = key > 9 ? { total: v.total, used: 0 } : v;
+  }
+  const withSlots = { ...cur, spellSlots, updatedAt: new Date().toISOString() };
+  const next = logJournal(withSlots, n > 0 ? `Riposo breve: ${n} dado/i vita (${rolls.join(', ')}) → +${healed} PF` : 'Riposo breve (nessun dado vita speso)', 'session');
   return { character: next, healed, rolls };
 }
 
@@ -372,4 +379,38 @@ export function srdBaselineDamage(reg: Registry, level: number): number | null {
   }
   if (!avgs.length) return null;
   return avgs.reduce((a, b) => a + b, 0) / avgs.length;
+}
+
+/** 112: tiro di COS per mantenere la concentration dopo aver subito danni: CD = max(10, metà dei danni) */
+export function concentrationCheckOnDamage(char: Character, amount: number): { spellId: string; dc: number } | null {
+  if (!char.concentrationSpellId || amount <= 0) return null;
+  return { spellId: char.concentrationSpellId, dc: Math.max(10, Math.floor(amount / 2)) };
+}
+
+/** 113: suggerimento di upcast: testo higherLevel + dadi extra */
+export function upcastHint(spell: SpellDef, slotLevel: number): string | null {
+  if (slotLevel <= spell.level) return null;
+  const parts: string[] = [];
+  const dice = upcastExtraDice(spell, slotLevel);
+  if (dice) parts.push(`+${dice} danni`);
+  if (spell.higherLevel) parts.push(spell.higherLevel);
+  return parts.length ? parts.join(' — ') : null;
+}
+
+/** 115/119: incantesimi per tipo di azione dal castingTime ("1 azione", "1 azione bonus", "1 reazione") */
+export function spellsByAction(char: Character, reg: Registry, action: 'azione' | 'bonus' | 'reazione'): SpellDef[] {
+  const known = new Set([...char.spellsKnown, ...Object.values(char.spellsPreparedByClass).flat()]);
+  return [...reg.spells.values()].filter((s) => known.has(s.id) && s.castingTime.toLowerCase().includes(action));
+}
+
+/** 120: componenti materiali (M) dell'incantesimo non presenti nell'inventario (match per nome) */
+export function missingMaterialComponents(char: Character, spell: SpellDef): string[] {
+  const m = materialText(spell);
+  if (!m) return [];
+  const inv = char.inventory.map((i) => i.name.toLowerCase());
+  return m.split(/,| e /i).map((s) => s.trim()).filter((part) => {
+    const words = part.toLowerCase().replace(/^\d+\s*/, '').split(/\s+/).filter((w) => w.length > 3 && !['mo', 'ma', 'gp', 'da', 'una', 'un', 'del', 'della'].includes(w));
+    const key = words.join(' ');
+    return key.length > 3 && !inv.some((n) => n.includes(key) || key.includes(n));
+  });
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from './store.js';
+import { fuzzyFilter } from './fuzzy.js';
 import Icon from './icons.js';
 
 export interface Command {
@@ -22,7 +23,8 @@ export default function CommandPalette({ commands, onClose }: { commands: Comman
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (!needle) return commands;
-    return commands.filter((c) => c.label.toLowerCase().includes(needle) || (c.hint ?? '').toLowerCase().includes(needle));
+    // 171: ricerca fuzzy con punteggio (sottostringa + inizio parola + consecutivi)
+    return fuzzyFilter(commands, needle, (c) => `${c.label} ${c.hint ?? ''}`);
   }, [q, commands]);
 
   useEffect(() => {

@@ -107,6 +107,22 @@ shutil.copy(overlay / "LanBeaconPlugin.java", pkg_dir / "LanBeaconPlugin.java")
 # 2b) dipendenze NanoHTTPD (beacon LAN P2P: HTTP /api/info + WebSocket) in app/build.gradle
 gradle = root / "app" / "build.gradle"
 g = gradle.read_text()
+# 187: split per ABI (arm64-v8a + armeabi-v7a) oltre all'APK universale: apk più leggeri
+if "splits {" not in g:
+    splits_block = (
+        "\n    splits {\n"
+        "        abi {\n"
+        "            enable true\n"
+        "            reset()\n"
+        "            include 'arm64-v8a', 'armeabi-v7a'\n"
+        "            universalApk true\n"
+        "        }\n"
+        "    }\n"
+    )
+    if "android {" in g:
+        g = g.replace("android {", "android {" + splits_block, 1)
+    else:
+        g = "android {" + splits_block + "\n" + g
 for dep in [
     "implementation 'org.nanohttpd:nanohttpd:2.3.1'",
     "implementation 'org.nanohttpd:nanohttpd-websocket:2.3.1'",

@@ -50,6 +50,78 @@ export interface PlayerInfo {
   online?: boolean;
   /** true = AFK (visibile nella party e nel pannello master) */
   afk?: boolean;
+  /** true = mano alzata (richiesta di attenzione dal giocatore) */
+  handRaised?: boolean;
+  /** colore personalizzato del nome in chat e party strip */
+  color?: string;
+}
+
+export interface CampaignVote {
+  id: string;
+  question: string;
+  byId: string;
+  at: string;
+  yes: string[];
+  no: string[];
+}
+
+/** 142: alza/abbassa la mano di un giocatore */
+export function setHandRaised(c: Campaign, playerId: string, on: boolean): Campaign {
+  return { ...c, players: c.players.map((p) => (p.id === playerId ? { ...p, handRaised: on } : p)) };
+}
+
+/** 149: colore personalizzato del giocatore */
+export function setPlayerColor(c: Campaign, playerId: string, color: string | null): Campaign {
+  return { ...c, players: c.players.map((p) => (p.id === playerId ? { ...p, color: color ?? undefined } : p)) };
+}
+
+/** 143: avvia una votazione rapida sì/no */
+export function startVote(c: Campaign, playerId: string, question: string): Campaign {
+  const vote: CampaignVote = { id: uid('vote'), question, byId: playerId, at: new Date().toISOString(), yes: [], no: [] };
+  return { ...c, votes: [...(c.votes ?? []), vote].slice(-5) };
+}
+
+/** 143: vota sì/no (un voto per giocatore, modificabile) */
+export function castVote(c: Campaign, playerId: string, voteId: string, yes: boolean): Campaign {
+  return {
+    ...c,
+    votes: (c.votes ?? []).map((v) => {
+      if (v.id !== voteId) return v;
+      const others = (arr: string[]) => arr.filter((x) => x !== playerId);
+      return { ...v, yes: yes ? [...others(v.yes), playerId] : others(v.yes), no: yes ? others(v.no) : [...others(v.no), playerId] };
+    }),
+  };
+}
+
+/** 148: menzioni @nome nei messaggi chat */
+export function mentionsOf(text: string, players: { id: string; name: string }[]): string[] {
+  const ids: string[] = [];
+  for (const p of players) {
+    const esc = p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp('@' + esc + '\\b', 'i').test(text)) ids.push(p.id);
+  }
+  return ids;
+}
+
+/** 145: registra un accesso alla campagna */
+export function logAccess(c: Campaign, user: string, ip?: string): Campaign {
+  const entry = { user, at: new Date().toISOString(), ip };
+  return { ...c, accessLog: [...(c.accessLog ?? []), entry].slice(-100) };
+}
+
+/** 146: export/import della campagna completa (.5ecampaign) */
+export function exportCampaign(c: Campaign): string {
+  return JSON.stringify({ app: '5emanager', kind: 'campaign', version: 1, exportedAt: new Date().toISOString(), campaign: c }, null, 2);
+}
+
+export function importCampaign(json: string): { ok: boolean; campaign?: Campaign; errors: string[] } {
+  try {
+    const data = JSON.parse(json);
+    if (data?.kind !== 'campaign' || !data?.campaign?.id) return { ok: false, errors: ['File .5ecampaign non valido'] };
+    return { ok: true, campaign: migrateCampaign(data.campaign as Campaign), errors: [] };
+  } catch {
+    return { ok: false, errors: ['JSON non valido'] };
+  }
 }
 
 /** marca un giocatore online/offline (usato da server e host P2P su disconnessione/riconnessione) */
@@ -132,6 +204,10 @@ export interface Campaign {
   pinned?: string[];
   /** note private del master: il server le manda solo al master (mai agli altri giocatori) */
   masterNotes?: string;
+  /** votazioni rapide (sì/no) avviate in chat */
+  votes?: CampaignVote[];
+  /** storico accessi alla campagna (chi, quando, da quale IP) */
+  accessLog?: { user: string; at: string; ip?: string }[];
   /** true = campagna in pausa: i giocatori non possono fare azioni (solo chat/reazioni/AFK) */
   paused?: boolean;
   createdAt: string;

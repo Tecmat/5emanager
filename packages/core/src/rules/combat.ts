@@ -25,6 +25,14 @@ export interface Combatant {
   actionUsed: boolean;
   bonusUsed: boolean;
   reactionUsed: boolean;
+  /** round di sorpresa: il combattente salta il primo turno e poi il flag si azzera */
+  surprised?: boolean;
+  /** disengage: niente attacchi di opportunità contro di lui nel turno */
+  disengaged?: boolean;
+  /** help: il prossimo tiro ha vantaggio (consumato da consumeHelp) */
+  helpAdvantage?: boolean;
+  /** copertura: half +2 CA, threeQuarters/total +5 CA (e TS Des) */
+  cover?: 'none' | 'half' | 'threeQuarters' | 'total';
 }
 
 export type TemplateShape = 'cone' | 'sphere' | 'line' | 'cube';
@@ -45,6 +53,8 @@ export interface CombatTemplate {
 export interface MapToken {
   x: number;
   y: number;
+  /** taglia in celle (1 = Medium, 2 = Large 2x2, 3 = Huge, 4 = Gargantuan) */
+  size?: number;
 }
 
 /** mappa tattica del combattimento: griglia cols x rows, un token per combattente */
@@ -60,6 +70,12 @@ export interface TacticalMap {
   bgUrl?: string;
   /** passo della griglia in piedi (default 5); 0 = griglia nascosta */
   gridFt?: number;
+  /** forma della griglia: quadrata (default) o esagonale */
+  gridShape?: 'square' | 'hex';
+  /** scala dello sfondo: ft per pixel (se impostato, la misura usa questa scala) */
+  bgScaleFtPerPx?: number;
+  /** auras/emanazioni: tokenId -> raggio in celle */
+  auras?: Record<string, number>;
   /** colore delle linee di griglia (hex o var CSS) */
   gridColor?: string;
   /** token nascosti ai giocatori (il master li vede semitrasparenti) */
@@ -71,7 +87,7 @@ export interface TacticalMap {
 }
 
 export interface MapStroke { id: string; points: string; color: string; by: string; at: string }
-export interface MapPing { id: string; x: number; y: number; by: string; at: string }
+export interface MapPing { id: string; x: number; y: number; by: string; at: string; color?: string }
 
 export const DEFAULT_MAP_COLS = 16;
 export const DEFAULT_MAP_ROWS = 12;
@@ -154,6 +170,8 @@ export interface CombatState {
   turnTimerSec?: number;
   /** istante (ISO) di inizio del turno corrente: con turnTimerSec dà il countdown sincronizzato */
   turnStartedAt?: string;
+  /** preset vista mappa (zoom + centro) */
+  mapView?: { zoom: number; cx: number; cy: number };
 }
 
 /** crea la mappa di default e mette i combattenti senza token in posizioni a griglia */
@@ -442,7 +460,11 @@ export function nextTurn(state: CombatState): CombatState {
     return { ...c, actionUsed: false, bonusUsed: false, reactionUsed: false, movement: c.speed, conditions: kept, conditionRounds };
   });
   const cur = combatants[turnIndex];
-  if (cur) log.push(`▶️ Round ${round} — turno di ${cur.name} (CA ${cur.ac}, PF ${cur.hp}/${cur.maxHp}).`);
+  if (cur?.surprised) {
+    log.push(`😵 ${cur.name} è colto di sorpresa e perde il turno.`);
+    combatants[turnIndex] = { ...cur, surprised: false };
+  }
+  if (cur) log.push(`▶️ Round ${round} — turno di ${cur.name} (CA ${cur.ac + coverAcBonus(cur.cover)}, PF ${cur.hp}/${cur.maxHp}).`);
   return { ...state, combatants, turnIndex, round, log, turnStartedAt: new Date().toISOString() };
 }
 
@@ -582,7 +604,14 @@ export interface AttackMods {
 }
 
 /** attacco con tiro automatico: d20 + bonus contro la CA del bersaglio; 20 = critico (dadi raddoppiati) */
-export function resolveAttack(attacker: Combatant, target: Combatant, attack: AttackDef, mode: AdvantageMode = 'none', extraDice: string[] = []): AttackOutcome {
+/** dadi al valore massimo (per il crítico con house-rule danno massimo) */
+function maxRolls(expr: string): number[] | null {
+  const m = expr.match(/(\d+)\s*d\s*(\d+)/i);
+  if (!m) return null;
+  return Array.from({ length: Number(m[1]) }, () => Number(m[2]));
+}
+
+export function resolveAttack(attacker: Combatant, target: Combatant, attack: AttackDef, mode: AdvantageMode = 'none', extraDice: string[] = [], opts?: { critMaxDamage?: boolean }): AttackOutcome {
   const roll = rollDice('1d20', mode)!;
   const crit = roll.rolls[0] === 20;
   const total = roll.total + attack.bonus;
@@ -593,14 +622,18 @@ export function resolveAttack(attacker: Combatant, target: Combatant, attack: At
     const times = crit ? 2 : 1;
     const dmg = rollDice(attack.dice);
     if (dmg) {
-      damageRolls = dmg.rolls.map((r) => r * times);
+      // 192: crítico con danno massimo dei dadi (house-rule) invece del doppio tiro
+      const maxed = crit && opts?.critMaxDamage ? maxRolls(attack.dice) : null;
+      damageRolls = maxed ?? dmg.rolls.map((r) => r * times);
       damage = damageRolls.reduce((a, b) => a + b, 0) + dmg.mod;
     }
     for (const extra of extraDice) {
       const ex = rollDice(extra);
       if (ex) {
-        damageRolls.push(...ex.rolls.map((r) => r * times));
-        damage += ex.rolls.reduce((a, b) => a + b, 0) * times + ex.mod;
+        const exMaxed = crit && opts?.critMaxDamage ? maxRolls(extra) : null;
+        const exRolls = exMaxed ?? ex.rolls.map((r) => r * times);
+        damageRolls.push(...exRolls);
+        damage += exRolls.reduce((a, b) => a + b, 0) + ex.mod;
       }
     }
   }
@@ -649,3 +682,115 @@ export function speedOf(char: Character, reg?: Registry): number {
 }
 
 export { carryingCapacity };
+
+/** 122: numero di attacchi dal bonus di attacco base (5e: +1 a BAB 5/11/17) */
+export function attackCount(bab: number): number {
+  return 1 + [5, 11, 17].filter((t) => bab >= t).length;
+}
+
+/** 123: bonus CA dalla copertura */
+export function coverAcBonus(cover?: 'none' | 'half' | 'threeQuarters' | 'total'): number {
+  if (cover === 'half') return 2;
+  if (cover === 'threeQuarters' || cover === 'total') return 5;
+  return 0;
+}
+
+/** 124: marca i combattenti colti di sorpresa (saltano il primo turno) */
+export function markSurprised(state: CombatState, ids: string[]): CombatState {
+  const log = [...state.log, `😵 Sorpresa: ${ids.join(', ')} saltano il primo turno.`];
+  return {
+    ...state,
+    combatants: state.combatants.map((c) => (ids.includes(c.id) ? { ...c, surprised: true } : c)),
+    log,
+  };
+}
+
+/** 129: disengage on/off (niente attacchi di opportunità contro il combattente) */
+export function setDisengaged(state: CombatState, id: string, on: boolean): CombatState {
+  return {
+    ...state,
+    combatants: state.combatants.map((c) => (c.id === id ? { ...c, disengaged: on } : c)),
+    log: [...state.log, on ? `🏃 ${state.combatants.find((c) => c.id === id)?.name ?? id} si disimpegna (niente attacchi di opportunità).` : `⚔️ ${state.combatants.find((c) => c.id === id)?.name ?? id} si è riavvicinato.`],
+  };
+}
+
+/** 127: azione "aiutare": il prossimo tiro del bersaglio ha vantaggio */
+export function grantHelp(state: CombatState, targetId: string): CombatState {
+  return {
+    ...state,
+    combatants: state.combatants.map((c) => (c.id === targetId ? { ...c, helpAdvantage: true } : c)),
+    log: [...state.log, `🤝 ${state.combatants.find((c) => c.id === targetId)?.name ?? targetId} riceve vantaggio al prossimo tiro (azione "aiutare").`],
+  };
+}
+
+/** consuma il vantaggio concesso con "aiutare" (da chiamare quando si tira) */
+export function consumeHelp(state: CombatState, id: string): CombatState {
+  return {
+    ...state,
+    combatants: state.combatants.map((c) => (c.id === id && c.helpAdvantage ? { ...c, helpAdvantage: false } : c)),
+  };
+}
+
+/** 126: danno da caduta (1d6 ogni 20 ft, 0 se cade meno di 20 ft) */
+export function fallingDamage(feet: number): string {
+  const dice = Math.floor(feet / 20);
+  return dice > 0 ? `${dice}d6` : '0';
+}
+
+/** 130: export del log di combattimento in Markdown */
+export function combatLogMarkdown(state: CombatState): string {
+  const lines = [`# Log di combattimento — round ${state.round}`, ''];
+  for (const l of state.log) lines.push(`- ${l}`);
+  return lines.join('\n');
+}
+
+/** 134: taglia del token in celle (1-4) */
+export function setTokenSize(c: CombatState, id: string, size: number): CombatState {
+  if (!c.map) return c;
+  const n = Math.max(1, Math.min(4, Math.round(size)));
+  return { ...c, map: { ...c.map, tokens: { ...c.map.tokens, [id]: { ...c.map.tokens[id], size: n } } } };
+}
+
+/** 136: aura/emanazione attorno a un token (raggio in celle, 0 = rimossa) */
+export function setAura(c: CombatState, tokenId: string, cells: number): CombatState {
+  if (!c.map) return c;
+  const auras = { ...(c.map.auras ?? {}) };
+  if (cells > 0) auras[tokenId] = Math.round(cells); else delete auras[tokenId];
+  return { ...c, map: { ...c.map, auras } };
+}
+
+/** 138: forma della griglia (quadrata/esagonale) */
+export function setGridShape(c: CombatState, shape: 'square' | 'hex'): CombatState {
+  if (!c.map) return c;
+  return { ...c, map: { ...c.map, gridShape: shape } };
+}
+
+/** 139: scala dello sfondo mappa (ft per pixel) */
+export function setMapBgScale(c: CombatState, ftPerPx: number | null): CombatState {
+  if (!c.map) return c;
+  return { ...c, map: { ...c.map, bgScaleFtPerPx: ftPerPx && ftPerPx > 0 ? ftPerPx : undefined } };
+}
+
+/** 133: misura multi-tratto (somma dei segmenti, in celle e ft) */
+export function measurePath(points: [number, number][]): { cells: number; ft: number } {
+  let cells = 0;
+  for (let i = 1; i < points.length; i++) {
+    const [ax, ay] = points[i - 1];
+    const [bx, by] = points[i];
+    cells += Math.max(Math.abs(bx - ax), Math.abs(by - ay)); // movimento su griglia (Chebyshev)
+  }
+  return { cells, ft: cells * 5 };
+}
+
+/** 137: ping colorato */
+export function addPingColored(c: CombatState, x: number, y: number, by: string, color = '#e3a92f'): CombatState {
+  const ping: MapPing = { id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, x, y, by, at: new Date().toISOString(), color } as MapPing;
+  if (!c.map) return c;
+  const pings = [...(c.map.pings ?? []), ping].slice(-20);
+  return { ...c, map: { ...c.map, pings } };
+}
+
+/** 140: preset vista mappa (zoom + centro), salvabile e riapplicabile */
+export function setMapView(c: CombatState, view: { zoom: number; cx: number; cy: number }): CombatState {
+  return { ...c, mapView: view };
+}

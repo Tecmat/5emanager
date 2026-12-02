@@ -31,7 +31,11 @@
     highcontrast: {
       dark: { bg: '#000000', panel: '#0d0d0d', panel2: '#181818', border: '#ffffff', text: '#ffffff', muted: '#e6e6e6', accent: '#ffd60a', accent2: '#00e5ff' },
       light: { bg: '#ffffff', panel: '#ffffff', panel2: '#f0f0f0', border: '#000000', text: '#000000', muted: '#333333', accent: '#0047ab', accent2: '#6a00b8' }
-    }
+    },
+    // palette per daltonismo (sincronizzate con uiSettings.ts)
+    deuteranopia: accentOnly({ accent: '#4f9dd8', accent2: '#e3c13f' }, { accent: '#2273b8', accent2: '#9a7a0c' }),
+    protanopia: accentOnly({ accent: '#5aa3e0', accent2: '#d8b93f' }, { accent: '#2a6fb8', accent2: '#8a6d0c' }),
+    tritanopia: accentOnly({ accent: '#d86f8a', accent2: '#4fc3c9' }, { accent: '#b84a68', accent2: '#1f8f96' })
   };
 
   var HEX_RE = /^#[0-9a-f]{6}$/i;

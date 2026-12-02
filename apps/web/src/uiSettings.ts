@@ -60,6 +60,10 @@ export const PALETTES: PalettePreset[] = [
   accentOnly('ocean', 'ui.pal.ocean', 'Oceano', { accent: '#4f9dd8', accent2: '#d8a03f' }, { accent: '#2273b8', accent2: '#9a7a0c' }),
   accentOnly('mono', 'ui.pal.mono', 'Monocromatico', { accent: '#b8b8c0', accent2: '#8a6fd8' }, { accent: '#55555e', accent2: '#5f43d6' }),
   { id: 'highcontrast', nameKey: 'ui.pal.hc', nameFb: 'Alto contrasto (AAA)', dark: HC_DARK, light: HC_LIGHT },
+  // 179: palette per daltonismo (deuteranopia/protanopia/tritanopia): accenti su asse blu-giallo, mai rosso-verde
+  accentOnly('deuteranopia', 'ui.pal.deuteranopia', 'Deuteranopia', { accent: '#4f9dd8', accent2: '#e3c13f' }, { accent: '#2273b8', accent2: '#9a7a0c' }),
+  accentOnly('protanopia', 'ui.pal.protanopia', 'Protanopia', { accent: '#5aa3e0', accent2: '#d8b93f' }, { accent: '#2a6fb8', accent2: '#8a6d0c' }),
+  accentOnly('tritanopia', 'ui.pal.tritanopia', 'Tritanopia', { accent: '#d86f8a', accent2: '#4fc3c9' }, { accent: '#b84a68', accent2: '#1f8f96' }),
 ];
 
 export interface UISettings {
