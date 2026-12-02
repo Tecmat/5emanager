@@ -16,6 +16,19 @@ export const NEWS_SEEN_KEY = 'dnd5e.newsSeen.v1';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: '0.2.14',
+    it: [
+      'Fix Android (APK): la barra di sistema non copre più i pulsanti in fondo, anche a fondo scroll (safe-area bottom robusta).',
+      'Fix: icone "candy" sempre centrate nella tile colorata su ogni dispositivo.',
+      'Fix Flatpak: la finestra ora appare all\'avvio (renderer WebKitGTK fixato in sandbox).',
+    ],
+    en: [
+      'Fix Android (APK): the system navigation bar no longer covers the bottom buttons, even when scrolled to the end (robust safe-area bottom).',
+      'Fix: "candy" icons always centered in the colored tile on every device.',
+      'Fix Flatpak: the window now appears on launch (WebKitGTK renderer fixed in sandbox).',
+    ],
+  },
+  {
     version: '0.2.13',
     it: [
       'Fix Android: footer e overlay fissi (toast, tour) non finiscono più sotto la barra di navigazione di sistema (safe-area bottom/top).',

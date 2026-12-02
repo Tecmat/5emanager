@@ -4,6 +4,12 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.14] — 2026-12-02
+- Fix Android (APK): la barra di navigazione di sistema non copre più i pulsanti in fondo anche a fondo scroll — safe-area bottom con minimo 48px quando il WebView non espone `env(safe-area-inset-bottom)` (main, footer, modali, toast, tour, promemoria).
+- Fix: icone "candy" sempre centrate nella tile anche su WebView con `getBBox` in pixel (shift misurato ignorato se anomalo).
+- Fix Flatpak: l'app si avviava ma non appariva nessuna finestra — aggiunto `--device=dri` e `WEBKIT_DISABLE_DMABUF_RENDERER=1` nel manifest (renderer DMA-BUF di WebKitGTK falliva nella sandbox).
+- Docs: bozza del Backlog 200 (100 nuove feature in 10 lotti da 10) in `docs/ROADMAP.md`.
+
 ## [0.2.13] — 2026-12-01
 - Fix Android: footer e overlay fissi (toast, tour) rispettano la safe-area: niente più pulsanti sotto la barra di navigazione di sistema.
 - Fix: icone "candy" centrate automaticamente nella tile (misura del glifo reale via getBBox).
