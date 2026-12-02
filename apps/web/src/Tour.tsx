@@ -26,7 +26,7 @@ export default function Tour({
       role="dialog"
       aria-label={t('tour.title', 'Tour guidato')}
       style={{
-        position: 'fixed', left: 12, right: 12, bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', zIndex: 90,
+        position: 'fixed', left: 12, right: 12, bottom: 'calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)))', zIndex: 90,
         maxWidth: 520, margin: '0 auto', padding: '12px 14px',
         background: 'var(--panel2)', border: '1px solid var(--accent)', borderRadius: 12,
         boxShadow: '0 10px 30px rgba(0,0,0,.45)',
