@@ -107,6 +107,14 @@ la CI compila su ubuntu e il manifest lo reimpacchetta), oppure sorgenti vendore
 firmato GPG (commit + summary, vedi sopra), come richiesto dalle linee guida. Vedi le
 [linee guida Flathub](https://docs.flathub.org/docs/for-app-authors/submission).
 
+## Troubleshooting
+
+- **L'app si avvia ma non appare nessuna finestra**: è il renderer DMA-BUF di WebKitGTK
+  (2.42+) che fallisce dentro la sandbox flatpak. Il manifest lo disabilita già con
+  `--env=WEBKIT_DISABLE_DMABUF_RENDERER=1` e concede la GPU con `--device=dri`. Se usi una
+  build vecchia, avvia a mano con:
+  `flatpak run --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 --device=dri io.github.Tecmat.Manager5e`
+
 ## Struttura
 
 - `flatpak/io.github.Tecmat.Manager5e.yml` — manifest: installa il binario Tauri precompilato
