@@ -4,6 +4,20 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.15] — 2026-12-02
+- **Backlog 200 — 100 feature in 10 lotti da 10** (tutti completati, 28 nuovi test, suite 395 verdi):
+  - Lotto 1 (scheda): storico modifiche caratteristiche, house-rule PF massimi, avviso limite sintonizzazione, velocità alternative, sensi speciali, resistenze/vulnerabilità/immunità, personalità e tratto di background in Panoramica
+  - Lotto 2 (incantesimi): slot di patto recuperati al riposo breve, CD concentration su danno, suggerimento upcast, filtro per tipo di azione, componenti materiali mancanti
+  - Lotto 3 (combattimento): multiattacco da BAB, copertura, round di sorpresa, danno da caduta, azione "aiutare", disengage, export log in Markdown
+  - Lotto 4 (mappa): taglie token 2×2–4×4, aura/emanazioni, griglia esagonale, scala sfondo, misura multi-tratto, ping colorati, preset vista, fog of war testata
+  - Lotto 5 (multiplayer): mano alzata, votazioni sì/no, access log, export/import campagna `.5ecampaign`, menzioni @nome, colore giocatore
+  - Lotto 6 (custom): lint bilanciamento, merge `.5epack` con résolution conflitti, batch edit, tag
+  - Lotto 7 (dati): backup crittografato AES-GCM (`.5ebackup`), checksum SHA-256
+  - Lotto 8 (UX): fuzzy search nella palette comandi, palette per daltonismo (deuteranopia/protanopia/tritanopia)
+  - Lotto 10 (regole): house-rules tiri master nascosti, danno max al 20, proficiency epico, armatura come DR
+- Fix Flatpak: metainfo con versione corretta mostrata in GNOME Software (timbrata in CI a ogni tag).
+- Nota: APK split per ABI (voce 187) posticipato — incompatibile con la build AAB corrente (issue AGP).
+
 ## [0.2.14] — 2026-12-02
 - Fix Android (APK): la barra di navigazione di sistema non copre più i pulsanti in fondo anche a fondo scroll — safe-area bottom con minimo 48px quando il WebView non espone `env(safe-area-inset-bottom)` (main, footer, modali, toast, tour, promemoria).
 - Fix: icone "candy" sempre centrate nella tile anche su WebView con `getBBox` in pixel (shift misurato ignorato se anomalo).

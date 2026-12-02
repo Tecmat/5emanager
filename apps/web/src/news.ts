@@ -16,6 +16,17 @@ export const NEWS_SEEN_KEY = 'dnd5e.newsSeen.v1';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: '0.2.15',
+    it: [
+      'Backlog 200 completato: 100 feature in 10 lotti — resistenze e sensi in scheda, multiattacco e copertura in combattimento, aura e griglia hex sulla mappa, votazioni e menzioni in chat, backup crittografato, palette per daltonismo e altre house-rules.',
+      'Fix Flatpak: la versione mostrata in GNOME Software ora è corretta (timbrata in automatico a ogni release).',
+    ],
+    en: [
+      'Backlog 200 completed: 100 features in 10 batches — resistances and senses in the sheet, multiattack and cover in combat, auras and hex grid on the map, votes and mentions in chat, encrypted backup, colorblind palettes and more house-rules.',
+      'Fix Flatpak: the version shown in GNOME Software is now correct (auto-stamped on every release).',
+    ],
+  },
+  {
     version: '0.2.14',
     it: [
       'Fix Android (APK): la barra di sistema non copre più i pulsanti in fondo, anche a fondo scroll (safe-area bottom robusta).',
