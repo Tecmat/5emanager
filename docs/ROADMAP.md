@@ -536,7 +536,7 @@ typecheck + CI verde su main prima del successivo.
 181. 🔄 Flatpak: finestra che appare con `--device=dri` + `WEBKIT_DISABLE_DMABUF_RENDERER=1` (v0.2.14)
 182. 🔄 AUR: publish automatica della nuova versione a ogni release
 183. Winget: auto-submit della PR su winget-pkgs via CI
-184. Pacchetto macOS DMG neben .AppImage-equivalent
+184. Pacchetto macOS DMG (oltre all'AppImage)
 185. Pacchetto MSIX per Microsoft Store (Windows)
 186. CI per build iOS (Capacitor) con TestFlight
 187. 🔄 APK split per ABI (arm64-v8a / armeabi-v7a) per ridurre la dimensione
