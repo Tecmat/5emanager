@@ -539,7 +539,7 @@ typecheck + CI verde su main prima del successivo.
 184. ✅ Pacchetto macOS DMG (oltre all'AppImage)
 185. ✅ Pacchetto MSIX per Microsoft Store (Windows)
 186. ✅ CI per build iOS (Capacitor) con TestFlight
-187. ✅ 🔄 APK split per ABI (arm64-v8a / armeabi-v7a) per ridurre la dimensione
+187. ⏸️ APK split per ABI (arm64-v8a / armeabi-v7a): posticipato — gli split rompono buildReleasePreBundle quando la stessa build produce anche l'AAB (issue AGP 402800800); da rifare con build APK/AAB separati
 188. ✅ PWA: prompt di installazione personalizzato al posto di quello del browser
 189. ✅ Deep link 5ELAN: condivisibile anche dalla web app (share sheet)
 190. ✅ 🔄 Controllo versione all'avvio e ogni 6h con banner non invasivo
