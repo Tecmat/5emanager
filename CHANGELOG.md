@@ -4,6 +4,15 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.16] — 2026-12-03
+- **Rework UI completo**: gerarchia visiva e stati interattivi coerenti su tutta l'app, solo tramite variabili di tema (funziona su dark, light e palette daltonismo):
+  - sfondo con bagliore superiore ad accento, header "vetro smerigliato" (blur + ombra) quando sticky;
+  - card con gradiente morbido, bordo superiore ad accento e hover che le "solleva";
+  - bottoni con glow in hover, pressione in active e anello `focus-visible` per la tastiera; primary con glow più intenso;
+  - input/select/textarea con anello di focus ad accento; tab attive a pill con gradiente e ombra; tag arrotondati; controlli segmentati in "scanalatura"; modali con bordo superiore ad accento;
+  - rispetto di `prefers-reduced-motion` e del toggle animazioni off.
+- Fix: icone "candy" nei titoli delle card di nuovo centrate — il margine dell'icona veniva applicato anche all'SVG interno alla tile, spostando il glifo di 3px a sinistra.
+
 ## [0.2.15] — 2026-12-02
 - **Backlog 200 — 100 feature in 10 lotti da 10** (tutti completati, 28 nuovi test, suite 395 verdi):
   - Lotto 1 (scheda): storico modifiche caratteristiche, house-rule PF massimi, avviso limite sintonizzazione, velocità alternative, sensi speciali, resistenze/vulnerabilità/immunità, personalità e tratto di background in Panoramica

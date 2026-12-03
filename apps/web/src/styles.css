@@ -99,10 +99,10 @@ details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
   --font-display: 'Cinzel Variable', 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, 'Times New Roman', serif;
 }
 :root[data-theme='light'] body { background: var(--bg); }
-.segmented { display: flex; gap: 6px; flex-wrap: wrap; }
-.segmented .seg { background: var(--panel2); border-radius: var(--btn-radius, var(--radius, 8px)); padding: 6px 12px; }
-.segmented .seg.active { background: var(--accent); color: #14161c; font-weight: 600; border-color: var(--accent); }
-:root[data-theme='light'] .segmented .seg.active { color: #fffdf7; }
+.segmented { display: inline-flex; gap: 4px; flex-wrap: wrap; background: var(--bg); border: 1px solid var(--border); border-radius: calc(var(--radius, 8px) + 2px); padding: 3px; }
+.segmented .seg { border: none; background: transparent; border-radius: var(--radius, 8px); padding: 6px 12px; }
+.segmented .seg.active { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, var(--panel2)), color-mix(in srgb, var(--accent) 14%, var(--panel2))); color: var(--accent); font-weight: 600; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3); }
+:root[data-theme='light'] .segmented .seg.active { color: var(--accent); }
 .pb-row { display: flex; align-items: center; gap: 6px; }
 .pb-row input { width: 56px; text-align: center; }
 .pb-row .pb-val { min-width: 64px; text-align: center; font-weight: 600; }
@@ -488,3 +488,61 @@ h1 { text-shadow: 0 2px 14px color-mix(in srgb, var(--accent) 30%, transparent);
   box-shadow: 0 6px 18px rgba(0,0,0,.4);
 }
 .mechtip:hover .tip, .mechtip:focus-within .tip { display: block; }
+
+/* ---- rework UI v0.2.16: gerarchia, profundidad e stati interattivi (solo var di tema) ---- */
+/* sfondo: vignetta + bagliore superiore, resta neutro sulle palette */
+body {
+  background:
+    radial-gradient(900px 320px at 50% -120px, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    var(--bg);
+}
+/* header: vetro smerigliato + ombra morbida quando sticky */
+header.top {
+  backdrop-filter: blur(8px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel2) 88%, transparent), color-mix(in srgb, var(--panel) 92%, transparent));
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 18%, transparent), 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+/* card: superficie con gradiente morbido, bordo superiore ad accento, hover che "solleva" */
+.card {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, #fff 3%), var(--panel));
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--accent-dim);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), 0 10px 28px color-mix(in srgb, var(--accent) 10%, rgba(0, 0, 0, 0.35));
+}
+/* bottoni: hover con glow, active che preme, focus-visible per tastiera */
+button { transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.06s ease, background 0.15s ease; }
+button:hover:not(:disabled) { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 2px 10px rgba(0, 0, 0, 0.3); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+button.primary:hover:not(:disabled) { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent), 0 4px 18px color-mix(in srgb, var(--accent) 38%, transparent); }
+/* input: focus ad accento */
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  outline: none;
+}
+/* tab: pill attiva con gradiente e ombra, hover pulito */
+.tabs { gap: 6px; border-bottom: 1px solid var(--border); }
+.tabs button { border-radius: 8px; padding: 8px 12px; transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease; }
+.tabs button.active {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 26%, var(--panel2)), color-mix(in srgb, var(--accent) 10%, var(--panel2)));
+  border-bottom-color: transparent;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.tabs button:hover:not(.active) { background: var(--stripe); }
+/* tag: più morbidi, con ombra léger */
+.tag { border-radius: 999px; padding: 2px 10px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+/* modali: bordo ad accento più evidente */
+.modal { border-top: 2px solid var(--accent); }
+/* rispetta reduced-motion e il toggle animazioni off */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

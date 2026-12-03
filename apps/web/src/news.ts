@@ -16,6 +16,17 @@ export const NEWS_SEEN_KEY = 'dnd5e.newsSeen.v1';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: '0.2.16',
+    it: [
+      'Rework UI completo: card che si sollevano in hover, bottoni con glow e stati focus per tastiera, tab a pill con gradiente, input con anello ad accento, modali con bordo colorato — tutto su variabili di tema, quindi valido anche per light e palette daltonismo.',
+      'Fix: icone "candy" nei titoli delle card di nuovo perfettamente centrate (il margine veniva applicato anche al glifo interno).',
+    ],
+    en: [
+      'Full UI rework: cards lift on hover, buttons with glow and keyboard focus rings, pill tabs with gradient, accent focus ring on inputs, accent-bordered modals — all via theme variables, so it works with light and colorblind palettes too.',
+      'Fix: "candy" icons in card titles perfectly centered again (the margin was also applied to the inner glyph).',
+    ],
+  },
+  {
     version: '0.2.15',
     it: [
       'Backlog 200 completato: 100 feature in 10 lotti — resistenze e sensi in scheda, multiattacco e copertura in combattimento, aura e griglia hex sulla mappa, votazioni e menzioni in chat, backup crittografato, palette per daltonismo e altre house-rules.',
