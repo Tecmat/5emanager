@@ -342,8 +342,9 @@ button.danger:hover:not(:disabled) { background: rgba(176, 64, 64, 0.15); border
 input[type='checkbox'], input[type='radio'] { width: auto; accent-color: var(--accent); }
 
 /* ---- rifiniture estetiche v0.1.88 ---- */
-/* icone nei titoli delle card allineate al testo */
-.card h3 svg, .card h3 .candy-icon, .home-h svg, .home-h .candy-icon { margin-right: 6px; vertical-align: -2px; }
+/* icone nei titoli delle card allineate al testo — il selettore figlio > evita che il
+   margin-right finisca anche sull'svg INTERNO della tile candy (glifo spostato a sinistra) */
+.card h3 > svg, .card h3 > .candy-icon, .home-h > svg, .home-h > .candy-icon { margin-right: 6px; vertical-align: -2px; }
 /* tile "candy" delle icone: gradiente del tema (accent -> accent2), glifo perfettamente centrato */
 .candy-icon {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
