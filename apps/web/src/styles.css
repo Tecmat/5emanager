@@ -546,3 +546,214 @@ input:focus, select:focus, textarea:focus {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---- rework grafico v0.2.17 (branch vibe/graphic-rework): profondita', tipografia display, stati interattivi ---- */
+/* token derivati: ombre coerenti con la profondita' (valgono per dark e light) */
+:root {
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.22);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.3), 0 16px 36px rgba(0, 0, 0, 0.38);
+  --ring-focus: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+  --glow-accent: 0 0 24px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* sfondo: doppio bagliore (accento in alto, accent2 in basso) + vignetta + grana, su entrambi i temi */
+body {
+  background:
+    radial-gradient(1000px 380px at 50% -140px, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(720px 320px at 88% 112%, color-mix(in srgb, var(--accent2) 10%, transparent), transparent 65%),
+    radial-gradient(ellipse 120% 90% at 50% -10%, transparent 55%, rgba(0, 0, 0, 0.3) 100%),
+    var(--noise),
+    var(--bg);
+  background-attachment: fixed;
+  min-height: 100vh;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+:root[data-theme='light'] body {
+  background:
+    radial-gradient(1000px 380px at 50% -140px, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%),
+    radial-gradient(720px 320px at 88% 112%, color-mix(in srgb, var(--accent2) 9%, transparent), transparent 65%),
+    radial-gradient(ellipse 120% 90% at 50% -10%, transparent 60%, rgba(122, 90, 40, 0.14) 100%),
+    var(--noise),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* tipografia display: titoli con gradiente accento -> accent2 e glow morbido */
+h1, .home-title {
+  background: linear-gradient(100deg, var(--accent) 20%, var(--accent2) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 10px color-mix(in srgb, var(--accent) 30%, transparent));
+}
+h2 { color: var(--text); }
+
+/* header: vetro piu' marcato, hairline ad accento e ombra profonda */
+header.top {
+  backdrop-filter: blur(12px) saturate(1.25);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel2) 82%, transparent), color-mix(in srgb, var(--panel) 90%, transparent));
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+.brand-badge {
+  border-top-color: var(--accent);
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* card: bordo superiore piu' spesso con glow, hover che solleva di 3px */
+.card {
+  border-top-width: 3px;
+  box-shadow: var(--shadow-1), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-top-color: var(--accent);
+  box-shadow: var(--shadow-2), var(--glow-accent);
+}
+.card h3 { text-shadow: 0 1px 8px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* bottoni: primary con riflesso che scorre in hover; base con ombra di profondita' */
+button { box-shadow: var(--shadow-1); }
+button:hover:not(:disabled) { box-shadow: var(--shadow-1), var(--glow-accent); }
+button.primary { position: relative; overflow: hidden; }
+button.primary::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  background-size: 220% 100%;
+  background-position: 120% 0;
+  transition: background-position 0.55s ease;
+}
+button.primary:hover:not(:disabled)::after { background-position: -120% 0; }
+
+/* tab: contenitore a pill, attiva con gradiente ad accento piu' saturo */
+.tabs {
+  gap: 4px; padding: 4px;
+  background: color-mix(in srgb, var(--bg) 72%, var(--panel));
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius, 8px) + 6px);
+  margin-bottom: 16px;
+}
+.tabs button { border-radius: calc(var(--radius, 8px) + 3px); border-bottom: none; }
+.tabs button.active {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 36%, var(--panel2)), color-mix(in srgb, var(--accent) 16%, var(--panel2)));
+  color: var(--accent);
+  border-bottom-color: transparent;
+  box-shadow: 0 3px 14px color-mix(in srgb, var(--accent) 28%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* input: superficie leggermente rialzata + anello focus */
+input, select, textarea {
+  background: color-mix(in srgb, var(--panel2) 45%, var(--bg));
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: var(--ring-focus);
+}
+
+/* modale: alone ad accento + ombra teatrale */
+.modal {
+  box-shadow:
+    0 0 0 1px var(--bg),
+    0 0 0 2px color-mix(in srgb, var(--accent) 45%, var(--border)),
+    0 24px 64px rgba(0, 0, 0, 0.6),
+    0 0 44px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* hero Home: superficie da "poster" con bordo e ombra da card */
+.home-hero {
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: calc(var(--radius, 8px) + 6px);
+  box-shadow: var(--shadow-1), 0 0 40px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.home-title { font-size: 32px; }
+
+/* progress bar: shine gia' presente, bordo piu' morbido */
+.xpbar, .hpbar { box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35); }
+
+/* ---- rework v0.2.17 (fase 2): identita' "placca incisa" — angoli ad accento, bottoni game-style, sigillo d20 ---- */
+/* titres display: maiuscoli con tracking ampio + gradiente (gia' in fase 1) */
+h1 { font-size: 21px; text-transform: uppercase; letter-spacing: 0.12em; }
+.home-title { font-size: 40px; text-transform: uppercase; letter-spacing: 0.14em; }
+h2 { font-variant: small-caps; letter-spacing: 0.05em; }
+
+/* modale: angoli incisi ad accento */
+.modal { position: relative; }
+.modal::before, .modal::after {
+  content: ''; position: absolute; width: 18px; height: 18px; pointer-events: none;
+  border: 0 solid var(--accent);
+}
+.modal::before { top: -2px; left: -2px; border-top-width: 3px; border-left-width: 3px; }
+.modal::after { bottom: -2px; right: -2px; border-bottom-width: 3px; border-right-width: 3px; }
+
+/* bottoni game-style: bordo inferiore spesso che si "comprime" al click */
+button { border-bottom-width: 3px; }
+button:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 1px; }
+button.primary:active:not(:disabled) { transform: translateY(2px); }
+
+/* home hero: sigillo d20 watermark (mask SVG inline, colore = accento del tema) che ruota lentamente */
+.home-hero { position: relative; overflow: hidden; }
+.home-hero::before {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 260px; height: 260px; transform: translate(-50%, -50%);
+  background: var(--accent); opacity: 0.09; pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='black' stroke-width='2.5'%3E%3Cpath d='M50 6 L94 84 L6 84 Z'/%3E%3Cpath d='M50 28 L74 72 L26 72 Z'/%3E%3Cpath d='M50 6 L50 28 M94 84 L74 72 M6 84 L26 72'/%3E%3Ccircle cx='50' cy='60' r='5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='black' stroke-width='2.5'%3E%3Cpath d='M50 6 L94 84 L6 84 Z'/%3E%3Cpath d='M50 28 L74 72 L26 72 Z'/%3E%3Cpath d='M50 6 L50 28 M94 84 L74 72 M6 84 L26 72'/%3E%3Ccircle cx='50' cy='60' r='5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  animation: sigilSpin 70s linear infinite;
+}
+@keyframes sigilSpin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+/* tabelle: testata con velo ad accento; link tematizzati */
+th { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+a { color: var(--accent); }
+a:hover { color: var(--accent2); }
+
+/* ---- rework v0.2.17 (fase 3): medaglioni, plaquette dado, micro-dettagli incisi ---- */
+/* caratteristica: score dentro un medaglione inciso ad accento */
+.abil .score {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; height: 44px; padding: 0 6px; margin: 2px auto 4px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-dim);
+  background: radial-gradient(circle at 50% 30%, var(--panel2), var(--panel));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  font-size: 19px;
+  text-shadow: 0 1px 6px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.abil:hover .score { border-color: var(--accent); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* dado: riquadro "plaquette" con bordo superiore ad accento */
+.dice-preview {
+  width: fit-content; margin: 6px auto 2px; padding: 10px 26px;
+  border: 1px solid var(--border); border-top: 2px solid var(--accent);
+  border-radius: calc(var(--radius, 8px) + 4px);
+  background: linear-gradient(180deg, var(--panel2), var(--panel));
+  box-shadow: var(--shadow-1);
+}
+
+/* righe tabella: barretta laterale ad accento in hover */
+tbody tr { transition: background 0.12s ease; }
+tbody tr:hover { background: var(--panel2); box-shadow: inset 3px 0 0 var(--accent); }
+
+/* tag: rombo ad accent2 prima del testo (pseudo-elemento, nessun glifo extra) */
+.tag::before {
+  content: ''; flex: none; width: 5px; height: 5px;
+  background: var(--accent2); border-radius: 1px; transform: rotate(45deg);
+  opacity: 0.9;
+}
+
+/* bottoni grandi: capitoline con tracking (stile "titolo di azione") */
+.big-btn { text-transform: uppercase; letter-spacing: 0.07em; font-size: 14px; }
+
+/* ritratto: anello ad accento in hover */
+.portrait, .portrait-ph { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.portrait:hover, .portrait-ph:hover { border-color: var(--accent); box-shadow: var(--glow-accent); }
+
+/* summary dei details: accento in hover */
+details summary { transition: color 0.12s ease; }
+details summary:hover { color: var(--accent); }
