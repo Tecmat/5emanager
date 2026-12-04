@@ -10,7 +10,8 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
   - titoli display con gradiente accento→accent2 e glow morbido (`h1`, titolo Home);
   - sfondo con doppio bagliore (accento in alto, accent2 in basso) + vignetta + grana su entrambi i temi;
   - header in vetro più marcato con hairline ad accento; card con bordo superiore da 3px, hover che solleva di 3px con glow; tab in contenitore a pill;
-  - bottone primary con riflesso che scorre in hover; input con superficie rialzata e anello focus; modali con alone ad accento; hero Home stile poster.
+  - bottone primary con riflesso che scorre in hover; input con superficie rialzata e anello focus; modali con alone ad accento; hero Home stile poster;
+  - identita' "placca incisa": angoli a brackets ad accento su card e modali, bottoni con bordo inferiore spesso che si comprime al click, titoli display maiuscoli con gradiente, sigillo d20 watermark ruotante nella Home, testate tabella con velo ad accento.
 
 ## [0.2.16] — 2026-12-03
 - **Rework UI completo**: gerarchia visiva e stati interattivi coerenti su tutta l'app, solo tramite variabili di tema (funziona su dark, light e palette daltonismo):

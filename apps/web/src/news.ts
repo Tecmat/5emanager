@@ -18,10 +18,10 @@ export const NEWS: NewsEntry[] = [
   {
     version: '0.2.17',
     it: [
-      'Rework grafico sperimentale: 3 nuove palette complete (Mezzanotte, Brace, Smeraldo), titoli con gradiente accento, card che si sollevano con glow, tab a pill, bottone primary con riflesso scorrevole e modali con alone colorato \u2014 tutto su variabili di tema.',
+      'Rework grafico sperimentale: 3 nuove palette complete (Mezzanotte, Brace, Smeraldo), titoli maiuscoli con gradiente, card "placca incisa" con angoli ad accento, bottoni con bordo spesso che si comprimono al click, sigillo d20 nella Home e modali con alone colorato \u2014 tutto su variabili di tema.',
     ],
     en: [
-      'Experimental graphic rework: 3 new full palettes (Midnight, Ember, Verdant), gradient accent titles, cards that lift with a glow on hover, pill tabs, primary button with a sweeping shine and accent-glow modals \u2014 all via theme variables.',
+      'Experimental graphic rework: 3 new full palettes (Midnight, Ember, Verdant), uppercase gradient titles, "engraved plaque" cards with accent corner brackets, chunky buttons that press down on click, rotating d20 sigil on the Home page and accent-glow modals \u2014 all via theme variables.',
     ],
   },
   {
