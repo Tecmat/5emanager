@@ -682,18 +682,7 @@ h1 { font-size: 21px; text-transform: uppercase; letter-spacing: 0.12em; }
 .home-title { font-size: 40px; text-transform: uppercase; letter-spacing: 0.14em; }
 h2 { font-variant: small-caps; letter-spacing: 0.05em; }
 
-/* card: angoli "a brackets" ad accento (pseudo-elementi liberi, compatibili con qualsiasi radius) */
-.card { position: relative; }
-.card::before, .card::after {
-  content: ''; position: absolute; width: 14px; height: 14px; pointer-events: none;
-  border: 0 solid var(--accent); opacity: 0.85;
-  transition: width 0.15s ease, height 0.15s ease, opacity 0.15s ease;
-}
-.card::before { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; }
-.card::after { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; }
-.card:hover::before, .card:hover::after { width: 22px; height: 22px; opacity: 1; }
-
-/* modale: stessi angoli incisi */
+/* modale: angoli incisi ad accento */
 .modal { position: relative; }
 .modal::before, .modal::after {
   content: ''; position: absolute; width: 18px; height: 18px; pointer-events: none;
