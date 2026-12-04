@@ -44,6 +44,13 @@ const ARCANE_LIGHT: ThemeColors = { bg: '#eeebfa', panel: '#faf8ff', panel2: '#e
 /** alto contrasto WCAG AAA: nero puro + giallo (15:1) / bianco puro + blu scuro (8.6:1) */
 const HC_DARK: ThemeColors = { bg: '#000000', panel: '#0d0d0d', panel2: '#181818', border: '#ffffff', text: '#ffffff', muted: '#e6e6e6', accent: '#ffd60a', accent2: '#00e5ff' };
 const HC_LIGHT: ThemeColors = { bg: '#ffffff', panel: '#ffffff', panel2: '#f0f0f0', border: '#000000', text: '#000000', muted: '#333333', accent: '#0047ab', accent2: '#6a00b8' };
+/* rework v0.2.17: nuovi temi completi (superfici + accenti, dark e light) */
+const MIDNIGHT_DARK: ThemeColors = { bg: '#0b1020', panel: '#131a30', panel2: '#1c2646', border: '#2e3c66', text: '#e7edff', muted: '#93a1c8', accent: '#7aa8ff', accent2: '#c792ea' };
+const MIDNIGHT_LIGHT: ThemeColors = { bg: '#edf1fb', panel: '#ffffff', panel2: '#e2e9f8', border: '#c2cfe9', text: '#1b2440', muted: '#5a6690', accent: '#2f5fd0', accent2: '#8a4fb8' };
+const EMBER_DARK: ThemeColors = { bg: '#141216', panel: '#1e1a21', panel2: '#2a242e', border: '#463c48', text: '#f4ece6', muted: '#b3a49e', accent: '#ff8c42', accent2: '#ff5d6c' };
+const EMBER_LIGHT: ThemeColors = { bg: '#faf3ec', panel: '#fffaf4', panel2: '#f3e7d9', border: '#ddc9b3', text: '#33241a', muted: '#7d6a58', accent: '#c2571a', accent2: '#a02c3c' };
+const VERDANT_DARK: ThemeColors = { bg: '#0c1611', panel: '#132219', panel2: '#1b2f23', border: '#2d4a37', text: '#e8f4ea', muted: '#9db8a5', accent: '#5fd68a', accent2: '#e3c13f' };
+const VERDANT_LIGHT: ThemeColors = { bg: '#eef5ea', panel: '#fbfdf7', panel2: '#e3efdd', border: '#c1d6b7', text: '#1f3023', muted: '#5d7261', accent: '#237a4b', accent2: '#9a7a0c' };
 
 /** palette = tema completo (superfici + accenti); le "solo accento" riusan le superfici classiche */
 function accentOnly(id: string, nameKey: string, nameFb: string, dark: PaletteColors, light: PaletteColors): PalettePreset {
@@ -54,6 +61,9 @@ function accentOnly(id: string, nameKey: string, nameFb: string, dark: PaletteCo
 export const PALETTES: PalettePreset[] = [
   { id: 'tavern', nameKey: 'ui.pal.tavern', nameFb: 'Taverna', dark: TAVERN_DARK, light: PARCHMENT_LIGHT },
   { id: 'arcane', nameKey: 'ui.pal.arcane', nameFb: 'Arcano', dark: ARCANE_DARK, light: ARCANE_LIGHT },
+  { id: 'midnight', nameKey: 'ui.pal.midnight', nameFb: 'Mezzanotte', dark: MIDNIGHT_DARK, light: MIDNIGHT_LIGHT },
+  { id: 'ember', nameKey: 'ui.pal.ember', nameFb: 'Brace', dark: EMBER_DARK, light: EMBER_LIGHT },
+  { id: 'verdant', nameKey: 'ui.pal.verdant', nameFb: 'Smeraldo', dark: VERDANT_DARK, light: VERDANT_LIGHT },
   { id: 'gold', nameKey: 'ui.pal.gold', nameFb: 'Classico (oro)', dark: CLASSIC_DARK, light: CLASSIC_LIGHT },
   accentOnly('forest', 'ui.pal.forest', 'Foresta', { accent: '#4caf7d', accent2: '#d8a03f' }, { accent: '#2e7d4f', accent2: '#9a7a0c' }),
   accentOnly('blood', 'ui.pal.blood', 'Sangue', { accent: '#d05a5a', accent2: '#8a6fd8' }, { accent: '#a82f2f', accent2: '#5f43d6' }),

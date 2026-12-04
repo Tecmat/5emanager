@@ -16,6 +16,15 @@ export const NEWS_SEEN_KEY = 'dnd5e.newsSeen.v1';
 
 export const NEWS: NewsEntry[] = [
   {
+    version: '0.2.17',
+    it: [
+      'Rework grafico sperimentale: 3 nuove palette complete (Mezzanotte, Brace, Smeraldo), titoli con gradiente accento, card che si sollevano con glow, tab a pill, bottone primary con riflesso scorrevole e modali con alone colorato \u2014 tutto su variabili di tema.',
+    ],
+    en: [
+      'Experimental graphic rework: 3 new full palettes (Midnight, Ember, Verdant), gradient accent titles, cards that lift with a glow on hover, pill tabs, primary button with a sweeping shine and accent-glow modals \u2014 all via theme variables.',
+    ],
+  },
+  {
     version: '0.2.16',
     it: [
       'Rework UI completo: card che si sollevano in hover, bottoni con glow e stati focus per tastiera, tab a pill con gradiente, input con anello ad accento, modali con bordo colorato — tutto su variabili di tema, quindi valido anche per light e palette daltonismo.',

@@ -23,6 +23,18 @@
       dark: { bg: '#0e0c1e', panel: '#1b1633', panel2: '#262052', border: '#3d3476', text: '#e9e5fa', muted: '#9d95c8', accent: '#a06cd5', accent2: '#e0b34a' },
       light: { bg: '#eeebfa', panel: '#faf8ff', panel2: '#e7e1f6', border: '#cfc5ea', text: '#2b2450', muted: '#6f679c', accent: '#7d3fc4', accent2: '#9a7a0c' }
     },
+    midnight: {
+      dark: { bg: '#0b1020', panel: '#131a30', panel2: '#1c2646', border: '#2e3c66', text: '#e7edff', muted: '#93a1c8', accent: '#7aa8ff', accent2: '#c792ea' },
+      light: { bg: '#edf1fb', panel: '#ffffff', panel2: '#e2e9f8', border: '#c2cfe9', text: '#1b2440', muted: '#5a6690', accent: '#2f5fd0', accent2: '#8a4fb8' }
+    },
+    ember: {
+      dark: { bg: '#141216', panel: '#1e1a21', panel2: '#2a242e', border: '#463c48', text: '#f4ece6', muted: '#b3a49e', accent: '#ff8c42', accent2: '#ff5d6c' },
+      light: { bg: '#faf3ec', panel: '#fffaf4', panel2: '#f3e7d9', border: '#ddc9b3', text: '#33241a', muted: '#7d6a58', accent: '#c2571a', accent2: '#a02c3c' }
+    },
+    verdant: {
+      dark: { bg: '#0c1611', panel: '#132219', panel2: '#1b2f23', border: '#2d4a37', text: '#e8f4ea', muted: '#9db8a5', accent: '#5fd68a', accent2: '#e3c13f' },
+      light: { bg: '#eef5ea', panel: '#fbfdf7', panel2: '#e3efdd', border: '#c1d6b7', text: '#1f3023', muted: '#5d7261', accent: '#237a4b', accent2: '#9a7a0c' }
+    },
     gold: { dark: CLASSIC_DARK, light: CLASSIC_LIGHT },
     forest: accentOnly({ accent: '#4caf7d', accent2: '#d8a03f' }, { accent: '#2e7d4f', accent2: '#9a7a0c' }),
     blood: accentOnly({ accent: '#d05a5a', accent2: '#8a6fd8' }, { accent: '#a82f2f', accent2: '#5f43d6' }),
