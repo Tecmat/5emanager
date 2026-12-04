@@ -723,3 +723,48 @@ button.primary:active:not(:disabled) { transform: translateY(2px); }
 th { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 a { color: var(--accent); }
 a:hover { color: var(--accent2); }
+
+/* ---- rework v0.2.17 (fase 3): medaglioni, plaquette dado, micro-dettagli incisi ---- */
+/* caratteristica: score dentro un medaglione inciso ad accento */
+.abil .score {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; height: 44px; padding: 0 6px; margin: 2px auto 4px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-dim);
+  background: radial-gradient(circle at 50% 30%, var(--panel2), var(--panel));
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  font-size: 19px;
+  text-shadow: 0 1px 6px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.abil:hover .score { border-color: var(--accent); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* dado: riquadro "plaquette" con bordo superiore ad accento */
+.dice-preview {
+  width: fit-content; margin: 6px auto 2px; padding: 10px 26px;
+  border: 1px solid var(--border); border-top: 2px solid var(--accent);
+  border-radius: calc(var(--radius, 8px) + 4px);
+  background: linear-gradient(180deg, var(--panel2), var(--panel));
+  box-shadow: var(--shadow-1);
+}
+
+/* righe tabella: barretta laterale ad accento in hover */
+tbody tr { transition: background 0.12s ease; }
+tbody tr:hover { background: var(--panel2); box-shadow: inset 3px 0 0 var(--accent); }
+
+/* tag: rombo ad accent2 prima del testo (pseudo-elemento, nessun glifo extra) */
+.tag::before {
+  content: ''; flex: none; width: 5px; height: 5px;
+  background: var(--accent2); border-radius: 1px; transform: rotate(45deg);
+  opacity: 0.9;
+}
+
+/* bottoni grandi: capitoline con tracking (stile "titolo di azione") */
+.big-btn { text-transform: uppercase; letter-spacing: 0.07em; font-size: 14px; }
+
+/* ritratto: anello ad accento in hover */
+.portrait, .portrait-ph { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.portrait:hover, .portrait-ph:hover { border-color: var(--accent); box-shadow: var(--glow-accent); }
+
+/* summary dei details: accento in hover */
+details summary { transition: color 0.12s ease; }
+details summary:hover { color: var(--accent); }
