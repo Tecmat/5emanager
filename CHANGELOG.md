@@ -4,6 +4,9 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.18] — 2026-12-07
+- **Fix Flatpak "non si apre"**: `WEBKIT_DISABLE_COMPOSITING_MODE=1` nei finish-args del manifest — su runtime 24.08 (WebKitGTK 2.46+) su alcuni driver il solo `WEBKIT_DISABLE_DMABUF_RENDERER` non basta e la finestra restava nera/assente. Docs FLATPAK.md aggiornate con i comandi diagnostici (`flatpak run`, `flatpak info`).
+
 ## [0.2.18-dev] — branch `vibe/sviluppo-0d3ec1`
 - **PF temporanei visibili nella barra HP**: segmento ad accent2 oltre i PF attuali (cappato al 100%) in `HpBar` e nella barra di Panoramica, e nelle barre dei giocatori in Campagna online; test `hpbar-temp.test.tsx`
 - **Polish UI**: hover sui segmenti non attivi dei controlli segmentati, tracking leggero sui bottoni primary
