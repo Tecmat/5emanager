@@ -748,3 +748,12 @@ tbody tr:hover { background: var(--panel2); box-shadow: inset 3px 0 0 var(--acce
 /* summary dei details: accento in hover */
 details summary { transition: color 0.12s ease; }
 details summary:hover { color: var(--accent); }
+
+/* ---- v0.2.18-dev: PF temporanei nella barra HP + polish ---- */
+/* barra HP in flex: segmento corrente + segmento temp (accent2) affiancati, cappati al 100% */
+.hpbar { display: flex; }
+.hpbar > .hpbar-temp { background: var(--accent2); box-shadow: 0 0 8px color-mix(in srgb, var(--accent2) 45%, transparent); }
+
+/* polish: hover sui segmenti non attivi + primary con tracking leggero */
+.segmented .seg:not(.active):hover { background: var(--stripe); }
+button.primary { letter-spacing: 0.02em; }

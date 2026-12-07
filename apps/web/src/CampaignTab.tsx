@@ -1450,7 +1450,7 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
               const ch = campaign.characters[p.id];
               return (
                 <span key={p.id} className="tag" title={`${ch.name} — liv ${totalLevel(ch)}`}>
-                  {p.name}{p.online === false ? ` \ud83d\udd0c` : ''}{p.afk ? ' 😴' : ''}: PF {ch.hp.current}/{maxHp(ch, reg)}<HpBar current={ch.hp.current} max={maxHp(ch, reg)} width={44} /> · CA {armorClass(ch, reg).ac}
+                  {p.name}{p.online === false ? ` \ud83d\udd0c` : ''}{p.afk ? ' 😴' : ''}: PF {ch.hp.current}/{maxHp(ch, reg)}<HpBar current={ch.hp.current} max={maxHp(ch, reg)} temp={ch.hp.temp} width={44} /> · CA {armorClass(ch, reg).ac}
                 </span>
               );
             })}
@@ -1713,7 +1713,7 @@ export default function CampaignTab({ onGoAccount = () => {} }: { onGoAccount?: 
                     </td>
                     <td>{ch.name}</td>
                     <td>{totalLevel(ch)}</td>
-                    <td>{ch.hp.current}/{maxHp(ch, reg)}<HpBar current={ch.hp.current} max={maxHp(ch, reg)} width={56} /></td>
+                    <td>{ch.hp.current}/{maxHp(ch, reg)}<HpBar current={ch.hp.current} max={maxHp(ch, reg)} temp={ch.hp.temp} width={56} /></td>
                     <td>{armorClass(ch, reg).ac}</td>
                     <td>{passivePerception(ch)}</td>
                     <td>{passiveInsight(ch)}</td>

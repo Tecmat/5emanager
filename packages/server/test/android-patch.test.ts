@@ -158,6 +158,17 @@ describe('patch_android.py su progetto Capacitor finto', () => {
     expect(g).toContain(`versionName "${webPkg.version}"`);
   });
 
+  it('inserisce lo split ABI condizionale (-PabiSplit, roadmap 187)', () => {
+    const root = makeFakeProject();
+    roots.push(root);
+    execFileSync('python3', [PATCH_ANDROID, root]);
+    const g = readFileSync(join(root, 'app/build.gradle'), 'utf8');
+    expect(g).toContain('splits {');
+    expect(g).toContain("enable project.hasProperty('abiSplit')");
+    expect(g).toContain("include 'arm64-v8a', 'armeabi-v7a'");
+    expect(g).toContain('universalApk true');
+  });
+
   it('e idempotente (seconda run non duplica blocchi)', () => {
     const root = makeFakeProject();
     roots.push(root);
@@ -166,6 +177,7 @@ describe('patch_android.py su progetto Capacitor finto', () => {
     const g = readFileSync(join(root, 'app/build.gradle'), 'utf8');
     expect(g.match(/signingConfigs/g)?.length).toBe(1);
     expect(g.match(/storeFile file\('\.\.\/debug\.keystore'\)/g)?.length).toBe(1);
+    expect(g.match(/splits \{/g)?.length).toBe(1);
     const ma = readFileSync(join(root, 'app/src/main/java/com/tecmat/emanager/MainActivity.java'), 'utf8');
     expect(ma.match(/registerPlugin\(/g)?.length).toBe(2); // AppSettings + LanBeacon, una volta sola
     const v = readFileSync(join(root, 'variables.gradle'), 'utf8');

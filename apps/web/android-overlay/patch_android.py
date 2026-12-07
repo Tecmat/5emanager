@@ -158,6 +158,27 @@ if "signingConfigs" not in g:
         g = g.replace("android {", "android {" + debug_block, 1)
     else:
         g = "android {" + debug_block + "\n" + g
+# 2f) APK split per ABI (roadmap 187) — CONDIZIONALE: attivo solo con -PabiSplit.
+#     Gli split rompono bundleRelease quando APK e AAB si buildano nella stessa konfigurazione
+#     (issue AGP 402800800), quindi in CI l'APK si builda con -PabiSplit e l'AAB senza:
+#     con la property assente `enable` e' false e il comportamento resta quello di prima.
+if "splits {" not in g:
+    splits_block = """
+    // split per ABI solo su richiesta (-PabiSplit): vedi roadmap voce 187
+    splits {
+        abi {
+            enable project.hasProperty('abiSplit')
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a'
+            universalApk true
+        }
+    }
+"""
+    if "android {" in g:
+        g = g.replace("android {", "android {" + splits_block, 1)
+    else:
+        g = "android {" + splits_block + "\n" + g
+
 gradle.write_text(g)
 
 # 2e) SDK 36 (requisito Play Store): compileSdk/targetSdk -> 36, AGP 9.0.1 (repackaging delle classi

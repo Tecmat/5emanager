@@ -4,6 +4,12 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.2.18-dev] — branch `vibe/sviluppo-0d3ec1`
+- **PF temporanei visibili nella barra HP**: segmento ad accent2 oltre i PF attuali (cappato al 100%) in `HpBar` e nella barra di Panoramica, e nelle barre dei giocatori in Campagna online; test `hpbar-temp.test.tsx`
+- **Polish UI**: hover sui segmenti non attivi dei controlli segmentati, tracking leggero sui bottoni primary
+- **Roadmap 187 ✅ — APK split per ABI**: split condizionale `-PabiSplit` in `app/build.gradle` via `patch_android.py`; in CI l'APK release produce `app.apk` (universale) + `app-arm64-v8a.apk` + `app-armeabi-v7a.apk` in build separato dall'AAB (issue AGP 402800800 aggirato); artifact e release GitHub aggiornati; test di patch + idempotenza
+- Test: suite package 395 verdi, suite web 109 verdi (inclusi 4 nuovi), typecheck OK
+
 ## [0.2.17] — branch `vibe/graphic-rework-0d3ec1`
 - **Rework grafico sperimentale** (solo variabili di tema: funziona su dark, light, alto contrasto e palette daltonismo):
   - 3 nuove palette complete: **Mezzanotte** (indaco/luna), **Brace** (brace/arancione) e **Smeraldo** (foresta/oro), chacune con variante scura e chiara;

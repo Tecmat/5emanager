@@ -379,8 +379,14 @@ export default function Overview({ editing = false }: { editing?: boolean }) {
               <Icon name="star" size={13} /> {char.inspiration ? t('ov.inspirationOn', 'Ispirazione attiva') : t('ov.inspiration', 'Ispirazione')}
             </button>
           </div>
-          <div className={`hpbar${hpPct <= 25 ? ' low' : ''}`} style={{ marginTop: 8 }} title={tf('ov.hp', 'PF {cur}/{max}{temp}', { cur: char.hp.current, max: hpMax, temp: '' })}>
+          <div className={`hpbar${hpPct <= 25 ? ' low' : ''}`} style={{ marginTop: 8 }} title={tf('ov.hp', 'PF {cur}/{max}{temp}', { cur: char.hp.current, max: hpMax, temp: char.hp.temp > 0 ? ` (+${char.hp.temp} temp)` : '' })}>
             <div style={{ width: `${hpPct}%` }} />
+            {char.hp.temp > 0 && (
+              <div
+                className="hpbar-temp"
+                style={{ width: `${Math.max(0, Math.min(100, ((char.hp.current + char.hp.temp) / Math.max(1, hpMax)) * 100) - hpPct)}%` }}
+              />
+            )}
           </div>
           <div className="muted" style={{ marginTop: 6 }} title={breakdown.join('\n')}>CA: {breakdown.join(' · ')}</div>
           {spellcastingInfoAll(char, reg).length > 0 && (

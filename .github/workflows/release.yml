@@ -231,16 +231,29 @@ jobs:
       - name: Build APK (release se c'è il keystore, altrimenti debug)
         run: |
           cd apps/web/android
-          if [ -f keystore.jks ]; then BUILD=assembleRelease; OUT=app/build/outputs/apk/release/app-release.apk
-          else BUILD=assembleDebug; OUT=app/build/outputs/apk/debug/app-debug.apk; fi
           # retry contro i 429 di Maven Central (rate limit transienti)
-          for i in 1 2 3; do
-            ./gradlew "$BUILD" && break
-            echo "::warning::gradle tentativo $i/3 fallito, attendo 60s e riprovo"
-            [ "$i" -eq 3 ] && exit 1
-            sleep 60
-          done
-          cp "$OUT" ../app.apk
+          if [ -f keystore.jks ]; then
+            # release: APK split per ABI (roadmap 187) — build SEPARATO dall'AAB perché
+            # gli split rompono bundleRelease (issue AGP 402800800); -PabiSplit attiva
+            # lo splits block patchato in app/build.gradle, l'AAB resta senza split
+            for i in 1 2 3; do
+              ./gradlew assembleRelease -PabiSplit && break
+              echo "::warning::gradle assembleRelease tentativo $i/3 fallito, attendo 60s e riprovo"
+              [ "$i" -eq 3 ] && exit 1
+              sleep 60
+            done
+            cp app/build/outputs/apk/release/app-universal-release.apk ../app.apk
+            cp app/build/outputs/apk/release/app-arm64-v8a-release.apk ../app-arm64-v8a.apk
+            cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk ../app-armeabi-v7a.apk
+          else
+            for i in 1 2 3; do
+              ./gradlew assembleDebug && break
+              echo "::warning::gradle assembleDebug tentativo $i/3 fallito, attendo 60s e riprovo"
+              [ "$i" -eq 3 ] && exit 1
+              sleep 60
+            done
+            cp app/build/outputs/apk/debug/app-debug.apk ../app.apk
+          fi
       - name: Build AAB per il Play Store (solo release-signed, con keystore)
         if: env.ANDROID_KEYSTORE_B64 != ''
         run: |
@@ -259,11 +272,25 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: env.ANDROID_KEYSTORE_B64 != ''
         with:
+          name: app-apk-split
+          path: |
+            apps/web/app-arm64-v8a.apk
+            apps/web/app-armeabi-v7a.apk
+      - uses: actions/upload-artifact@v4
+        if: env.ANDROID_KEYSTORE_B64 != ''
+        with:
           name: app-aab
           path: apps/web/app.aab
       - uses: softprops/action-gh-release@v2
         with:
           files: apps/web/app.apk
+      # APK split per ABI (roadmap 187): solo build release-signed
+      - uses: softprops/action-gh-release@v2
+        if: env.ANDROID_KEYSTORE_B64 != ''
+        with:
+          files: |
+            apps/web/app-arm64-v8a.apk
+            apps/web/app-armeabi-v7a.apk
       # AAB solo se release-signed: è l'asset che si carica su Play Console
       - uses: softprops/action-gh-release@v2
         if: env.ANDROID_KEYSTORE_B64 != ''
