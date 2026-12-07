@@ -11,7 +11,7 @@ Tutte le versioni notevoli di 5e Manager. Il formato segue [Keep a Changelog](ht
   - sfondo con doppio bagliore (accento in alto, accent2 in basso) + vignetta + grana su entrambi i temi;
   - header in vetro più marcato con hairline ad accento; card con bordo superiore da 3px, hover che solleva di 3px con glow; tab in contenitore a pill;
   - bottone primary con riflesso che scorre in hover; input con superficie rialzata e anello focus; modali con alone ad accento; hero Home stile poster;
-  - identita' "placca incisa": angoli a brackets ad accento sui modali, bottoni con bordo inferiore spesso che si comprime al click, titoli display maiuscoli con gradiente, sigillo d20 watermark ruotante nella Home, testate tabella con velo ad accento;
+  - identita' "placca incisa": bottoni con bordo inferiore spesso che si comprime al click, titoli display maiuscoli con gradiente, sigillo d20 watermark ruotante nella Home, testate tabella con velo ad accento;
   - fase 3: caratteristiche dentro medaglioni incisi, riquadro plaquette per il dado, barretta laterale ad accento sulle righe tabella in hover, rombo ad accent2 nei tag, bottoni grandi in capitoline, anello ad accento sui ritratti in hover.
 
 ## [0.2.16] — 2026-12-03

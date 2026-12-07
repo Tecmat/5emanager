@@ -682,15 +682,6 @@ h1 { font-size: 21px; text-transform: uppercase; letter-spacing: 0.12em; }
 .home-title { font-size: 40px; text-transform: uppercase; letter-spacing: 0.14em; }
 h2 { font-variant: small-caps; letter-spacing: 0.05em; }
 
-/* modale: angoli incisi ad accento */
-.modal { position: relative; }
-.modal::before, .modal::after {
-  content: ''; position: absolute; width: 18px; height: 18px; pointer-events: none;
-  border: 0 solid var(--accent);
-}
-.modal::before { top: -2px; left: -2px; border-top-width: 3px; border-left-width: 3px; }
-.modal::after { bottom: -2px; right: -2px; border-bottom-width: 3px; border-right-width: 3px; }
-
 /* bottoni game-style: bordo inferiore spesso che si "comprime" al click */
 button { border-bottom-width: 3px; }
 button:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 1px; }
