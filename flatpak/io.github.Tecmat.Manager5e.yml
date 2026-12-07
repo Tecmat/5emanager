@@ -13,6 +13,7 @@ finish-args:
   - --device=dri              # GPU: senza di essa WebKitGTK non renderizza e la finestra non appare
   - --env=WEBKIT_DISABLE_DMABUF_RENDERER=1  # il renderer DMA-BUF di WebKitGTK 2.42+ fallisce dentro la sandbox flatpak (finestra nera/assente)
   - --env=WEBKIT_DISABLE_COMPOSITING_MODE=1 # su alcuni driver (runtime 24.08 / WebKitGTK 2.46+) il DMA-BUF disabilitato da solo non basta: compositing mode off evita finestra nera/assente
+  - --env=WEBKIT_FORCE_SANDBOX=0  # la sandbox di WebKitGTK (bubblewrap) fallisce annidata dentro flatpak: disabilitarla evita "processo vivo ma nessuna finestra"
   - --share=network          # P2P LAN e server remoto (ws/wss) configurabili nell'app
   - --talk-name=org.freedesktop.Notifications   # promemoria di sessione (Notification API)
   - --talk-name=org.freedesktop.portal.Desktop  # apertura link esterni via portal
