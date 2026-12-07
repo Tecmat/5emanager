@@ -111,9 +111,14 @@ firmato GPG (commit + summary, vedi sopra), come richiesto dalle linee guida. Ve
 
 - **L'app si avvia ma non appare nessuna finestra**: è il renderer DMA-BUF di WebKitGTK
   (2.42+) che fallisce dentro la sandbox flatpak. Il manifest lo disabilita già con
-  `--env=WEBKIT_DISABLE_DMABUF_RENDERER=1` e concede la GPU con `--device=dri`. Se usi una
-  build vecchia, avvia a mano con:
-  `flatpak run --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 --device=dri io.github.Tecmat.Manager5e`
+  `--env=WEBKIT_DISABLE_DMABUF_RENDERER=1` + `--env=WEBKIT_DISABLE_COMPOSITING_MODE=1`
+  (su alcuni driver il primo da solo non basta) e concede la GPU con `--device=dri`.
+  Se usi una build vecchia, avvia a mano con:
+  `flatpak run --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 --env=WEBKIT_DISABLE_COMPOSITING_MODE=1 --device=dri io.github.Tecmat.Manager5e`
+- **L'app non parte proprio / crasha all'avvio**: raccogli i log con
+  `flatpak run io.github.Tecmat.Manager5e` (da terminale) e verifica la versione installata
+  con `flatpak info io.github.Tecmat.Manager5e` — se è vecchia, aggiorna con
+  `flatpak update io.github.Tecmat.Manager5e`.
 
 ## Struttura
 
